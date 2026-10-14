@@ -1,0 +1,477 @@
+// ============================================================================
+// Dream Learning Center - Comprehensive Prisma Database Schema
+// Database Engine: PostgreSQL (Compatible with MySQL / Supabase)
+// ============================================================================
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------------------------------
+// Enums
+// ----------------------------------------------------------------------------
+
+enum UserRole {
+  SUPER_ADMIN // Principal / Management with full administrative and financial rights
+  TUTOR       // Teachers managing assigned classes, attendance, grading
+  STUDENT     // Students attending classes, submitting homework
+  PARENT      // Parents managing multiple children, reviewing bills and academic progress
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum SyllabusType {
+  TADIKA // Malaysian Kindergarten / Preschool (幼教启蒙)
+  SJKC   // Malaysian Chinese Primary School syllabus (华小)
+  SK     // Malaysian National Primary School syllabus (国小)
+  SMK    // Malaysian National Secondary School syllabus (国中)
+  IGCSE  // Cambridge International syllabus
+  UEC    // Unified Examination Certificate
+  OTHER
+}
+
+enum EducationLevel {
+  TADIKA_4YO
+  TADIKA_5YO
+  TADIKA_6YO
+  PRIMARY_1
+  PRIMARY_2
+  PRIMARY_3
+  PRIMARY_4
+  PRIMARY_5
+  PRIMARY_6
+  FORM_1
+  FORM_2
+  FORM_3
+  FORM_4
+  FORM_5
+  YEAR_7
+  YEAR_8
+  YEAR_9
+  YEAR_10
+  YEAR_11
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  FPX_ONLINE_BANKING // ToyyibPay / Billplz / Malaysian FPX
+  CREDIT_CARD
+  DUITNOW_QR
+  BANK_TRANSFER_MANUAL
+  CASH
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+  LATE
+  GRADING_IN_PROGRESS
+  GRADED
+  RETURNED_FOR_REVISION
+}
+
+enum MaterialType {
+  SLIDES_PPT
+  PDF_WORKSHEET
+  VIDEO_RECORDING
+  EXTERNAL_LINK
+  DOCUMENT
+}
+
+// ----------------------------------------------------------------------------
+// Core User & Authentication
+// ----------------------------------------------------------------------------
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String
+  role           UserRole  @default(STUDENT)
+  firstName      String
+  lastName       String
+  phoneNumber    String?
+  avatarUrl      String?
+  preferredLang  String    @default("en") // 'en', 'zh-CN', 'ms'
+  isActive       Boolean   @default(true)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Role-specific relations
+  studentProfile Student?
+  parentProfile  Parent?
+  tutorProfile   Tutor?
+
+  // Auditing
+  issuedInvoices Invoice[] @relation("InvoiceIssuer")
+  gradedSubmissions HomeworkSubmission[] @relation("TutorGraded")
+
+  @@index([role])
+  @@index([email])
+}
+
+// ----------------------------------------------------------------------------
+// Student & Parent CRM
+// ----------------------------------------------------------------------------
+
+model Student {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentCode    String         @unique // e.g. "DLC-2026-0042"
+  icOrPassport   String?
+  dateOfBirth    DateTime?
+  gender         Gender         @default(MALE)
+  schoolName     String?
+  level          EducationLevel @default(PRIMARY_6)
+  syllabus       SyllabusType   @default(SJKC)
+  medicalNotes   String?
+  emergencyPhone String?
+
+  // Parent links (Multiple students can link to one parent)
+  parentId       String?
+  parent         Parent?        @relation(fields: [parentId], references: [id], onDelete: SetNull)
+
+  // Academic relations
+  enrollments    ClassEnrollment[]
+  attendances    AttendanceRecord[]
+  submissions    HomeworkSubmission[]
+  invoices       Invoice[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([studentCode])
+  @@index([parentId])
+}
+
+model Parent {
+  id               String    @id @default(uuid())
+  userId           String    @unique
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occupation       String?
+  emergencyContact String?
+  billingAddress   String?
+
+  students         Student[]
+  invoices         Invoice[]
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Tutor {
+  id             String    @id @default(uuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorCode      String    @unique // e.g. "DLC-TUTOR-08"
+  specialization String[]  // e.g. ["Mathematics", "Science", "Chinese"]
+  hourlyRate     Decimal?  @db.Decimal(10, 2)
+  bio            String?
+
+  assignedClasses Class[]
+  createdMaterials LearningMaterial[]
+  assignments     Assignment[]
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+// ----------------------------------------------------------------------------
+// Class, Subject & Timetable Engine
+// ----------------------------------------------------------------------------
+
+model Subject {
+  id          String         @id @default(uuid())
+  code        String         @unique // e.g. "SJKC-MATH-P6"
+  name        String         // "Primary 6 Mathematics (SJKC)"
+  description String?
+  syllabus    SyllabusType   @default(SJKC)
+  level       EducationLevel @default(PRIMARY_6)
+  colorCode   String         @default("#3B82F6") // Hex color for timetable display
+
+  classes     Class[]
+
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Classroom {
+  id          String   @id @default(uuid())
+  name        String   // "Room Einstein (A-102)"
+  capacity    Int      @default(20)
+  hasProjector Boolean @default(true)
+  isOnline    Boolean  @default(false)
+  meetingLink String?
+
+  classes     Class[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Class {
+  id              String            @id @default(uuid())
+  code            String            @unique // "CLASS-2026-M6A"
+  name            String            // "P6 Advanced Maths A"
+  subjectId       String
+  subject         Subject           @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  tutorId         String
+  tutor           Tutor             @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  classroomId     String?
+  classroom       Classroom?        @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+
+  // Scheduling details
+  dayOfWeek       Int               // 1 = Monday, 7 = Sunday
+  startTime       String            // "14:30" (24-hour format)
+  endTime         String            // "16:00"
+  startDate       DateTime
+  endDate         DateTime?
+  maxCapacity     Int               @default(25)
+  monthlyFeeMYR   Decimal           @db.Decimal(10, 2) // Monthly tuition rate in MYR
+
+  // Relations
+  enrollments     ClassEnrollment[]
+  attendances     AttendanceRecord[]
+  materials       LearningMaterial[]
+  assignments     Assignment[]
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([tutorId])
+  @@index([subjectId])
+  @@index([dayOfWeek, startTime])
+}
+
+model ClassEnrollment {
+  id          String    @id @default(uuid())
+  studentId   String
+  student     Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classId     String
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  enrolledAt  DateTime  @default(now())
+  isActive    Boolean   @default(true)
+  customFee   Decimal?  @db.Decimal(10, 2) // Optional tailored scholarship/discounted fee
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([studentId, classId])
+  @@index([studentId])
+  @@index([classId])
+}
+
+// ----------------------------------------------------------------------------
+// Attendance Tracking
+// ----------------------------------------------------------------------------
+
+model AttendanceRecord {
+  id           String           @id @default(uuid())
+  classId      String
+  class        Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonDate   DateTime         @db.Date
+  status       AttendanceStatus @default(PRESENT)
+  remarks      String?          // e.g. "Sick leave with MC submitted"
+  recordedById String?          // Tutor or Admin who marked the attendance
+  recordedAt   DateTime         @default(now())
+
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([classId, studentId, lessonDate])
+  @@index([classId, lessonDate])
+  @@index([studentId])
+}
+
+// ----------------------------------------------------------------------------
+// Billing, Invoicing & Receipts
+// ----------------------------------------------------------------------------
+
+model Invoice {
+  id             String         @id @default(uuid())
+  invoiceNumber  String         @unique // e.g. "DLC-INV-202610-0189"
+  studentId      String
+  student        Student        @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  parentId       String?
+  parent         Parent?        @relation(fields: [parentId], references: [id], onDelete: SetNull)
+  billingMonth   String         // "2026-10"
+  issueDate      DateTime       @default(now())
+  dueDate        DateTime
+  subtotalAmount Decimal        @db.Decimal(10, 2)
+  discountAmount Decimal        @default(0.00) @db.Decimal(10, 2)
+  taxAmount      Decimal        @default(0.00) @db.Decimal(10, 2)
+  totalAmount    Decimal        @db.Decimal(10, 2)
+  status         InvoiceStatus  @default(ISSUED)
+  notes          String?        @default("Dream Learning Center Official Tuition Invoice")
+
+  // Issuer metadata
+  issuedById     String?
+  issuedBy       User?          @relation("InvoiceIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+
+  // Payment Tracking
+  paymentMethod  PaymentMethod?
+  paidAt         DateTime?
+  receiptNumber  String?        @unique // e.g. "DLC-RCP-202610-0189"
+  paymentRefCode String?        // ToyyibPay BillCode, Stripe Charge ID, or Bank Transfer Ref
+  slipReceiptUrl String?        // Direct URL to uploaded bank payment slip image/PDF
+
+  items          InvoiceItem[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([studentId])
+  @@index([status])
+  @@index([billingMonth])
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  title       String   // "P6 Mathematics (October 2026 - 4 Sessions)"
+  quantity    Int      @default(1)
+  unitPrice   Decimal  @db.Decimal(10, 2)
+  totalPrice  Decimal  @db.Decimal(10, 2)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([invoiceId])
+}
+
+// ----------------------------------------------------------------------------
+// LMS: Teaching Materials & Courseware
+// ----------------------------------------------------------------------------
+
+model LearningMaterial {
+  id           String       @id @default(uuid())
+  classId      String
+  class        Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  tutorId      String
+  tutor        Tutor        @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  title        String       // "Chapter 4: Ratio and Proportions Worksheets"
+  description  String?
+  type         MaterialType @default(PDF_WORKSHEET)
+  fileUrl      String       // S3 or Cloudflare R2 object URL
+  fileSizeBytes BigInt?
+  weekNumber   Int?         // Week 1 to 52
+  chapterName  String?
+  releaseAt    DateTime     @default(now()) // Can be scheduled for future unlock
+  isLocked     Boolean      @default(false)
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([classId])
+  @@index([weekNumber])
+}
+
+// ----------------------------------------------------------------------------
+// Homework Pipeline & Digital Grading
+// ----------------------------------------------------------------------------
+
+model Assignment {
+  id          String           @id @default(uuid())
+  classId     String
+  class       Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  tutorId     String
+  tutor       Tutor            @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  title       String           // "Mid-Term Exam Practice Paper 2"
+  instructions String?         // Markdown or text guidelines
+  maxScore    Decimal          @default(100.00) @db.Decimal(5, 2)
+  dueDate     DateTime
+  status      AssignmentStatus @default(PUBLISHED)
+  worksheetUrl String?         // Optional reference PDF/worksheet
+
+  submissions HomeworkSubmission[]
+
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([classId])
+  @@index([dueDate])
+}
+
+model HomeworkSubmission {
+  id             String            @id @default(uuid())
+  assignmentId   String
+  assignment     Assignment        @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status         SubmissionStatus  @default(SUBMITTED)
+  submittedAt    DateTime          @default(now())
+  studentNotes   String?           // "Completed questions 1 through 15"
+
+  // Grading Details
+  gradedById     String?
+  gradedBy       User?             @relation("TutorGraded", fields: [gradedById], references: [id], onDelete: SetNull)
+  gradedAt       DateTime?
+  score          Decimal?          @db.Decimal(5, 2) // e.g. 92.50
+  tutorFeedback  String?           // Written evaluation summary
+
+  // Files uploaded by student & tutor annotations
+  files          SubmissionFile[]
+
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@unique([assignmentId, studentId])
+  @@index([assignmentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+model SubmissionFile {
+  id              String             @id @default(uuid())
+  submissionId    String
+  submission      HomeworkSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  pageIndex       Int                // 0-indexed order (re-orderable by student)
+  originalName    String
+  originalFileUrl String             // High-res S3 / R2 compressed image URL (~600KB)
+  fileSizeBytes   Int
+  mimeType        String             @default("image/jpeg")
+
+  // Tutor Canvas Annotation Layer
+  annotatedFileUrl String?           // Flattened marked image with red pen & stamps
+  annotationJson   String?           @db.Text // Fabric.js raw serialized vector layer for editable reload
+  pageScore        Decimal?          @db.Decimal(5, 2)
+
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@unique([submissionId, pageIndex])
+  @@index([submissionId])
+}

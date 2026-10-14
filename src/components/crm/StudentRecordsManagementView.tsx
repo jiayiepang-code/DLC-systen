@@ -1,0 +1,902 @@
+import React, { useState } from 'react';
+import {
+  Search,
+  Filter,
+  Plus,
+  User,
+  GraduationCap,
+  Calendar,
+  CreditCard,
+  Phone,
+  Mail,
+  MapPin,
+  School,
+  Edit3,
+  Trash2,
+  CheckCircle2,
+  Clock,
+  ChevronRight,
+  Shield,
+  Layers,
+  Sparkles,
+  Award,
+  AlertCircle,
+  FileText,
+  DollarSign,
+  ArrowRight,
+  BookOpen,
+} from 'lucide-react';
+import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
+
+interface StudentRecordsManagementViewProps {
+  students: StudentProfile[];
+  classes: ClassItem[];
+  invoices?: InvoiceRecord[];
+  activeStudent: StudentProfile | null;
+  onSelectStudent: (student: StudentProfile) => void;
+  onAddStudentClick: () => void;
+  onEditStudentClick: (student: StudentProfile) => void;
+  onDeleteStudentClick: (student: StudentProfile) => void;
+  onUpdateStudent: (student: StudentProfile) => void;
+  onNavigateToBilling?: (studentId: string) => void;
+  onOpenTimetable?: (student: StudentProfile) => void;
+}
+
+export const StudentRecordsManagementView: React.FC<StudentRecordsManagementViewProps> = ({
+  students,
+  classes,
+  invoices = [],
+  activeStudent,
+  onSelectStudent,
+  onAddStudentClick,
+  onEditStudentClick,
+  onDeleteStudentClick,
+  onUpdateStudent,
+  onNavigateToBilling,
+  onOpenTimetable,
+}) => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
+  const [detailTab, setDetailTab] = useState<'profile' | 'enrolment' | 'billing' | 'timetable'>('profile');
+
+  // Filter students
+  const filteredStudents = students.filter((st) => {
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      st.user.firstName.toLowerCase().includes(q) ||
+      st.user.lastName.toLowerCase().includes(q) ||
+      st.studentCode.toLowerCase().includes(q) ||
+      (st.alternateName && st.alternateName.toLowerCase().includes(q)) ||
+      (st.parentPhone && st.parentPhone.includes(q)) ||
+      st.schoolName.toLowerCase().includes(q);
+
+    const matchesSyllabus = syllabusFilter === 'ALL' || st.syllabus === syllabusFilter;
+    return matchesSearch && matchesSyllabus;
+  });
+
+  // Selected student (fallback to first filtered student if activeStudent is null)
+  const currentStudent = activeStudent || filteredStudents[0] || students[0];
+
+  // Invoices for current student
+  const studentInvoices = invoices.filter(
+    (inv) => inv.studentId === currentStudent?.id || inv.studentName.includes(currentStudent?.user.firstName || '')
+  );
+
+  const unpaidBalance =
+    studentInvoices
+      .filter((inv) => inv.status !== 'PAID')
+      .reduce((sum, inv) => sum + inv.totalAmount, 0) || currentStudent?.unpaidTuition || 0;
+
+  // Enrolled classes for current student
+  const enrolledClassesList = classes.filter((c) => currentStudent?.enrolledClasses.includes(c.id));
+
+  return (
+    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col lg:flex-row min-h-[780px]">
+      {/* ========================================================================= */}
+      {/* LEFT PANE: STUDENT DIRECTORY LIST                                         */}
+      {/* ========================================================================= */}
+      <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/50 flex flex-col">
+        {/* Top Controls: Search, Filter & New Button */}
+        <div className="p-4 border-b border-slate-200/80 bg-white space-y-3">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#0f2b5c]/20 focus:border-[#0f2b5c] transition"
+              />
+            </div>
+
+            <button
+              onClick={() => {
+                const nextSyllabus: Record<string, 'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'> = {
+                  ALL: 'TADIKA',
+                  TADIKA: 'SJKC',
+                  SJKC: 'SK',
+                  SK: 'SMK',
+                  SMK: 'ALL',
+                };
+                setSyllabusFilter(nextSyllabus[syllabusFilter]);
+              }}
+              title={`Filter syllabus: currently ${syllabusFilter}`}
+              className={`p-2 rounded-xl border text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                syllabusFilter !== 'ALL'
+                  ? 'bg-blue-50 border-blue-200 text-blue-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Filter className="w-4 h-4" />
+              {syllabusFilter !== 'ALL' && <span className="text-[10px]">{syllabusFilter}</span>}
+            </button>
+
+            <button
+              onClick={onAddStudentClick}
+              className="px-3 py-2 bg-gradient-to-r from-[#0f2b5c] to-blue-700 hover:from-blue-900 hover:to-blue-800 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold px-1">
+            <span>
+              Total: <strong className="text-slate-800">{filteredStudents.length}</strong> students
+            </span>
+            <span className="text-slate-400">Select to inspect profile</span>
+          </div>
+        </div>
+
+        {/* Students Scrollable List */}
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1 max-h-[750px] scrollbar-thin">
+          {filteredStudents.map((st) => {
+            const isSelected = currentStudent?.id === st.id;
+            const studentDue =
+              st.unpaidTuition !== undefined
+                ? st.unpaidTuition
+                : invoices
+                    .filter((i) => i.studentId === st.id && i.status !== 'PAID')
+                    .reduce((sum, i) => sum + i.totalAmount, 0);
+
+            return (
+              <div
+                key={st.id}
+                onClick={() => onSelectStudent(st)}
+                className={`p-3 rounded-2xl transition cursor-pointer flex items-center justify-between gap-3 relative select-none ${
+                  isSelected
+                    ? 'bg-cyan-50/70 border-2 border-cyan-400/80 shadow-xs'
+                    : 'bg-white hover:bg-slate-100/80 border border-transparent'
+                }`}
+              >
+                {/* Active Indicator Bar on Left */}
+                {isSelected && (
+                  <div className="absolute left-0 top-3 bottom-3 w-1 bg-cyan-600 rounded-r-full" />
+                )}
+
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* Avatar / Photo Frame */}
+                  <div className="relative flex-shrink-0">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-xs text-white shadow-xs ${
+                        st.gender === 'FEMALE'
+                          ? 'bg-gradient-to-br from-pink-500 to-rose-600'
+                          : 'bg-gradient-to-br from-[#0f2b5c] to-blue-600'
+                      }`}
+                    >
+                      {st.user.firstName.charAt(0)}
+                      {st.user.lastName ? st.user.lastName.charAt(0) : ''}
+                    </div>
+                    {/* Gender badge */}
+                    <span
+                      className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black border border-white text-white ${
+                        st.gender === 'FEMALE' ? 'bg-pink-500' : 'bg-blue-600'
+                      }`}
+                    >
+                      {st.gender === 'FEMALE' ? '♀' : '♂'}
+                    </span>
+                  </div>
+
+                  {/* Student Info */}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <h4
+                        className={`text-xs font-black truncate leading-tight ${
+                          isSelected ? 'text-slate-900' : 'text-slate-800'
+                        }`}
+                      >
+                        {st.user.firstName} {st.user.lastName}
+                      </h4>
+                      {st.alternateName && (
+                        <span className="text-[10px] text-slate-500 font-normal truncate">
+                          ({st.alternateName})
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className="text-[10px] font-mono text-slate-400 font-semibold">
+                        {st.studentCode}
+                      </span>
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 uppercase">
+                        {st.level.startsWith('TADIKA_')
+                          ? 'K1'
+                          : st.level.replace('PRIMARY_', 'P').replace('FORM_', 'F')}
+                      </span>
+                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700">
+                        Active
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Badges: Outstanding Tuition */}
+                <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                  {studentDue > 0 ? (
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap shadow-2xs">
+                      MYR {studentDue.toFixed(2)}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">
+                      Paid
+                    </span>
+                  )}
+                  <ChevronRight
+                    className={`w-3.5 h-3.5 transition ${
+                      isSelected ? 'text-cyan-600 translate-x-0.5' : 'text-slate-300'
+                    }`}
+                  />
+                </div>
+              </div>
+            );
+          })}
+
+          {filteredStudents.length === 0 && (
+            <div className="p-8 text-center text-slate-400 text-xs">
+              No students match "{searchQuery}"
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* RIGHT PANE: MASTER-DETAIL STUDENT RECORD (SIMTRAIN STYLE)                 */}
+      {/* ========================================================================= */}
+      {currentStudent ? (
+        <div className="flex-1 flex flex-col bg-white overflow-hidden">
+          {/* Sub Navigation Bar: Profile, Enrolment, Billing, Timetable */}
+          <div className="border-b border-slate-200/80 bg-slate-50/70 px-6 flex items-center justify-between overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setDetailTab('profile')}
+                className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  detailTab === 'profile'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <User className="w-4 h-4 text-blue-600" />
+                <span>Profile</span>
+              </button>
+
+              <button
+                onClick={() => setDetailTab('enrolment')}
+                className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  detailTab === 'enrolment'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="w-4 h-4 text-emerald-600" />
+                <span>Enrolment</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#0f2b5c]">
+                  {enrolledClassesList.length}
+                </span>
+              </button>
+
+              <button
+                onClick={() => setDetailTab('billing')}
+                className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  detailTab === 'billing'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <CreditCard className="w-4 h-4 text-amber-500" />
+                <span>Billing</span>
+                {unpaidBalance > 0 && (
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                    MYR {unpaidBalance.toFixed(2)}
+                  </span>
+                )}
+              </button>
+
+              <button
+                onClick={() => setDetailTab('timetable')}
+                className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                  detailTab === 'timetable'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
+                    : 'border-transparent text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Calendar className="w-4 h-4 text-purple-600" />
+                <span>Timetable & Dates</span>
+              </button>
+            </div>
+
+            {/* Quick Action Buttons on Right */}
+            <div className="flex items-center gap-2 py-2">
+              <button
+                onClick={() => onEditStudentClick(currentStudent)}
+                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-blue-600" />
+                <span>Edit</span>
+              </button>
+              <button
+                onClick={() => onDeleteStudentClick(currentStudent)}
+                className="px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Tab Content Area */}
+          <div className="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+            {/* ================================================================= */}
+            {/* 1. PROFILE TAB                                                    */}
+            {/* ================================================================= */}
+            {detailTab === 'profile' && (
+              <div className="space-y-6 animate-in fade-in">
+                {/* Top Student Hero Card (Matching SimTrain Callout Illustration) */}
+                <div className="relative rounded-3xl bg-gradient-to-r from-slate-50 via-blue-50/40 to-indigo-50/40 border border-slate-200/80 p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 overflow-hidden shadow-xs">
+                  {/* Background decoration */}
+                  <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-blue-100/40 to-transparent pointer-events-none" />
+
+                  {/* Student Avatar Illustration Frame */}
+                  <div className="relative flex-shrink-0">
+                    <div className="w-24 h-24 md:w-28 md:h-28 rounded-3xl bg-white border-2 border-slate-200 shadow-md flex items-center justify-center overflow-hidden p-2">
+                      <div
+                        className={`w-full h-full rounded-2xl flex items-center justify-center text-3xl font-black text-white shadow-inner ${
+                          currentStudent.gender === 'FEMALE'
+                            ? 'bg-gradient-to-br from-pink-400 via-rose-500 to-pink-600'
+                            : 'bg-gradient-to-br from-[#0f2b5c] via-blue-600 to-indigo-600'
+                        }`}
+                      >
+                        {currentStudent.user.firstName.charAt(0)}
+                        {currentStudent.user.lastName ? currentStudent.user.lastName.charAt(0) : ''}
+                      </div>
+                    </div>
+
+                    {/* Gender badge icon */}
+                    <div
+                      className={`absolute -bottom-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center text-xs font-black border-2 border-white shadow-sm text-white ${
+                        currentStudent.gender === 'FEMALE' ? 'bg-pink-500' : 'bg-blue-600'
+                      }`}
+                    >
+                      {currentStudent.gender === 'FEMALE' ? '♀' : '♂'}
+                    </div>
+                  </div>
+
+                  {/* Hero Information */}
+                  <div className="text-center md:text-left flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                      <span className="text-xs font-mono font-bold text-slate-500 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
+                        {currentStudent.studentCode}
+                      </span>
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-200/80 text-slate-700">
+                        {currentStudent.level.startsWith('TADIKA_')
+                          ? 'K1'
+                          : currentStudent.level.replace('_', ' ')}
+                      </span>
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        Active
+                      </span>
+                    </div>
+
+                    <h2 className="text-2xl md:text-3xl font-black text-slate-900 mt-2 tracking-tight">
+                      {currentStudent.user.firstName} {currentStudent.user.lastName}
+                    </h2>
+                    {currentStudent.alternateName && (
+                      <p className="text-sm font-semibold text-slate-500">
+                        Alternate / Chinese: {currentStudent.alternateName}
+                      </p>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-slate-600 mt-3 pt-3 border-t border-slate-200/60 font-medium">
+                      <div className="flex items-center gap-1.5">
+                        <School className="w-3.5 h-3.5 text-blue-600" />
+                        <span>{currentStudent.schoolName}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>
+                          {currentStudent.city || 'Malaysia'}, {currentStudent.area || ''}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <DollarSign className="w-3.5 h-3.5 text-amber-600" />
+                        <span>
+                          Monthly Tuition: <strong>RM {currentStudent.monthlyFee}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 4 Clean Grouped Section Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* SECTION 1: Personal Details */}
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-extrabold text-sm text-slate-900">Personal Details</h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Alternate Name</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.alternateName || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">IC Number</span>
+                        <span className="font-bold text-slate-800 font-mono">
+                          {currentStudent.icOrPassport || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Date Of Birth</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.dob || '27/01/2018'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Race</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.race || 'Chinese'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Religion</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.religion || 'Buddhist'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Gender</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.gender === 'FEMALE' ? 'Female (♀)' : 'Male (♂)'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 2: Academy Details */}
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-extrabold text-sm text-slate-900">Academy Details</h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Join Date</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.joinDate || '27/06/2024'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Level</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.level.startsWith('TADIKA_')
+                            ? 'Kinder 1 (K1)'
+                            : currentStudent.level.replace('_', ' ')}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Student Group</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.studentGroup || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">ID Card No</span>
+                        <span className="font-bold text-slate-800 font-mono">
+                          {currentStudent.idCardNo || currentStudent.studentCode}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">School</span>
+                        <span className="font-bold text-slate-800 truncate block">
+                          {currentStudent.schoolName}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Agent / Referral</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.agent || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Leave Date</span>
+                        <span className="font-bold text-emerald-600">
+                          {currentStudent.leaveDate || '- (Active)'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 3: Contact Details */}
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+                        <Phone className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-extrabold text-sm text-slate-900">Contact Details</h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Mobile No</span>
+                        <span className="font-bold text-slate-800 font-mono">
+                          {currentStudent.user.phoneNumber || currentStudent.parentPhone || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Email</span>
+                        <span className="font-bold text-slate-800 truncate block font-mono">
+                          {currentStudent.user.email}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">Address Line 1</span>
+                        <span className="font-bold text-slate-800 block">
+                          {currentStudent.addressLine1 || 'No. 70, Jasmine Street 2'}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">Address Line 2</span>
+                        <span className="font-bold text-slate-800 block">
+                          {currentStudent.addressLine2 || 'Spring Residence'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">City</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.city || 'Johor Bahru'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Post Code</span>
+                        <span className="font-bold text-slate-800 font-mono">
+                          {currentStudent.postcode || '81100'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Country</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.country || 'Malaysia'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Area</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.area || 'Tebrau'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SECTION 4: Parent / Emergency Contact */}
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                      <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                        <Shield className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-extrabold text-sm text-slate-900">Parent / Guardian</h3>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">Parent / Guardian Name</span>
+                        <span className="font-bold text-slate-900 text-sm">
+                          {currentStudent.parentName || 'Mr. Wong Teck Lim'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Contact Number</span>
+                        <span className="font-bold text-slate-800 font-mono">
+                          {currentStudent.parentPhone || '+60 12-888 9900'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Relationship</span>
+                        <span className="font-bold text-slate-800">
+                          {currentStudent.relationship || 'Father'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* 2. ENROLMENT TAB                                                  */}
+            {/* ================================================================= */}
+            {detailTab === 'enrolment' && (
+              <div className="space-y-6 animate-in fade-in">
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Enrolled Classes ({enrolledClassesList.length})
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Total Monthly Tuition: <strong className="text-blue-700 font-mono">RM {currentStudent.monthlyFee}</strong>
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => onEditStudentClick(currentStudent)}
+                    className="px-3.5 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-bold hover:bg-blue-900 transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Manage Classes</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {enrolledClassesList.map((cls) => (
+                    <div
+                      key={cls.id}
+                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-2 relative overflow-hidden"
+                    >
+                      <div
+                        className="absolute left-0 top-0 bottom-0 w-1.5"
+                        style={{ backgroundColor: cls.colorCode || '#2563eb' }}
+                      />
+                      <div className="pl-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                            {cls.code}
+                          </span>
+                          <span className="text-xs font-bold text-slate-900 font-mono">
+                            RM {cls.monthlyFeeMYR}/mo
+                          </span>
+                        </div>
+
+                        <h4 className="text-sm font-black text-slate-900 mt-1">{cls.name}</h4>
+
+                        <div className="text-xs text-slate-500 space-y-1 mt-2">
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-slate-400" />
+                            <span>
+                              {cls.dayName} {cls.startTime} - {cls.endTime}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <School className="w-3.5 h-3.5 text-slate-400" />
+                            <span>
+                              {cls.classroom} • {cls.tutorName}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {enrolledClassesList.length === 0 && (
+                    <div className="col-span-2 p-8 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                      No classes currently enrolled. Click "Manage Classes" to enroll this student.
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* 3. BILLING TAB                                                    */}
+            {/* ================================================================= */}
+            {detailTab === 'billing' && (
+              <div className="space-y-6 animate-in fade-in">
+                {/* Billing Summary Banner */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+                    <span className="text-xs font-bold text-rose-700 uppercase tracking-wider block">
+                      Outstanding Balance
+                    </span>
+                    <span className="text-2xl font-black text-rose-900 font-mono mt-1 block">
+                      MYR {unpaidBalance.toFixed(2)}
+                    </span>
+                    <span className="text-[10px] text-rose-600 font-medium">
+                      {unpaidBalance > 0 ? 'Pending payment' : 'All clear!'}
+                    </span>
+                  </div>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                    <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block">
+                      Monthly Tuition Rate
+                    </span>
+                    <span className="text-2xl font-black text-blue-900 font-mono mt-1 block">
+                      RM {currentStudent.monthlyFee.toFixed(2)}
+                    </span>
+                    <span className="text-[10px] text-blue-600 font-medium">Recurring tuition</span>
+                  </div>
+
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider block">
+                      Total Invoices
+                    </span>
+                    <span className="text-2xl font-black text-emerald-900 font-mono mt-1 block">
+                      {studentInvoices.length}
+                    </span>
+                    <span className="text-[10px] text-emerald-600 font-medium">Recorded in system</span>
+                  </div>
+                </div>
+
+                {/* Invoices List */}
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                  <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Invoices & Tuition Receipts
+                    </h3>
+                    {onNavigateToBilling && (
+                      <button
+                        onClick={() => onNavigateToBilling(currentStudent.id)}
+                        className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>Open Billing Module</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {studentInvoices.map((inv) => (
+                      <div
+                        key={inv.id}
+                        className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black text-slate-900 font-mono">
+                              {inv.invoiceNumber}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                inv.status === 'PAID'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : 'bg-rose-100 text-rose-700'
+                              }`}
+                            >
+                              {inv.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Issued: {inv.issueDate} • Due: {inv.dueDate}
+                          </p>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="text-sm font-black text-slate-900 font-mono block">
+                            RM {inv.totalAmount.toFixed(2)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {inv.receiptNumber ? `RCP: ${inv.receiptNumber}` : 'Unpaid'}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {studentInvoices.length === 0 && (
+                      <div className="p-6 text-center text-slate-400 text-xs">
+                        No invoices generated for this student yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ================================================================= */}
+            {/* 4. TIMETABLE TAB                                                  */}
+            {/* ================================================================= */}
+            {detailTab === 'timetable' && (
+              <div className="space-y-6 animate-in fade-in">
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      Weekly Timetable & Schedule Sessions
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Time slot: {currentStudent.preferredTimeSlot || '09:00 - 11:00'}
+                    </p>
+                  </div>
+                  {onOpenTimetable && (
+                    <button
+                      onClick={() => onOpenTimetable(currentStudent)}
+                      className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-xs font-bold hover:shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span>Full Schedule Calendar</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Day sessions */}
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day, idx) => {
+                    const dayClasses = enrolledClassesList.filter((c) => c.dayOfWeek === idx + 1);
+
+                    return (
+                      <div
+                        key={day}
+                        className="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs space-y-2"
+                      >
+                        <div className="text-xs font-black text-slate-900 border-b border-slate-100 pb-1.5">
+                          {day}
+                        </div>
+
+                        {dayClasses.map((c) => (
+                          <div
+                            key={c.id}
+                            className="p-2 rounded-xl text-[11px] font-bold text-white shadow-2xs space-y-1"
+                            style={{ backgroundColor: c.colorCode || '#2563eb' }}
+                          >
+                            <div className="truncate">{c.name}</div>
+                            <div className="text-[10px] font-normal opacity-90">
+                              {c.startTime} - {c.endTime}
+                            </div>
+                            <div className="text-[9px] opacity-75 truncate">{c.classroom}</div>
+                          </div>
+                        ))}
+
+                        {dayClasses.length === 0 && (
+                          <div className="text-[10px] text-slate-300 italic text-center py-4">
+                            No class
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center p-12 text-slate-400 text-xs">
+          Select a student from the directory to inspect their full record.
+        </div>
+      )}
+    </div>
+  );
+};
