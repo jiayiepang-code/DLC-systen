@@ -21,12 +21,13 @@ import {
   Send,
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
-import type { UserRole } from '../types';
+import type { UserRole, User } from '../types';
 
 interface SidebarProps {
   currentModule: string;
   onSelectModule: (module: string) => void;
   currentRole: UserRole;
+  currentUser?: User | null;
   pendingGradingCount: number;
 }
 
@@ -34,6 +35,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentModule,
   onSelectModule,
   currentRole,
+  currentUser,
   pendingGradingCount,
 }) => {
   const { t } = useI18n();
@@ -214,19 +216,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Bottom Student Profile & Learning Streak */}
         <div className="space-y-3 pt-4 border-t border-slate-100">
           {/* Student Profile Pill */}
-          <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f2b5c] to-blue-700 text-white flex items-center justify-center font-black text-xs shadow-sm">
-              WL
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-black text-slate-900 truncate">
-                Tan Wei Lun (陈伟伦)
+          {(() => {
+            const studentDisplayName = currentUser
+              ? `${currentUser.lastName || ''} ${currentUser.firstName || ''}`.trim() || 'Xiaobai'
+              : 'Xiaobai';
+            const initials = (currentUser?.firstName ? currentUser.firstName.slice(0, 2) : 'XB').toUpperCase();
+            const subtitle = currentUser?.email || 'Primary 6 SJKC • DLC-0042';
+
+            return (
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f2b5c] to-blue-700 text-white flex items-center justify-center font-black text-xs shadow-sm">
+                  {initials}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-black text-slate-900 truncate">
+                    {studentDisplayName}
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-semibold truncate">
+                    {subtitle}
+                  </div>
+                </div>
               </div>
-              <div className="text-[10px] text-slate-500 font-semibold truncate">
-                Primary 6 SJKC • DLC-0042
-              </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Learning Streak Card */}
           <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-200/80 space-y-2">

@@ -19,11 +19,12 @@ import {
   Award,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import type { ClassItem, HomeworkSubmissionItem, StudentProfile, UserRole, MaterialItem } from '../../types';
+import type { ClassItem, HomeworkSubmissionItem, StudentProfile, UserRole, MaterialItem, User } from '../../types';
 import { StudentDashboardView } from '../student/StudentDashboardView';
 
 interface DashboardModuleProps {
   currentRole: UserRole;
+  currentUser?: User | null;
   students: StudentProfile[];
   classes: ClassItem[];
   submissions: HomeworkSubmissionItem[];
@@ -33,6 +34,7 @@ interface DashboardModuleProps {
 
 export const DashboardModule: React.FC<DashboardModuleProps> = ({
   currentRole,
+  currentUser,
   students,
   classes,
   submissions,
@@ -246,6 +248,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
   if (currentRole === 'STUDENT') {
     return (
       <StudentDashboardView
+        currentUser={currentUser}
         classes={classes}
         submissions={submissions}
         materials={materials}

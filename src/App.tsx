@@ -260,6 +260,7 @@ const MainApplication: React.FC = () => {
           currentModule={currentModule}
           onSelectModule={handleNavigate}
           currentRole={currentRole}
+          currentUser={currentUser}
           pendingGradingCount={pendingGradingCount}
         />
 
@@ -309,8 +310,9 @@ const MainApplication: React.FC = () => {
             <>
               {/* Module Router View */}
               {currentModule === 'dashboard' && (
-                <DashboardModule
+                 <DashboardModule
                   currentRole={currentRole}
+                  currentUser={currentUser}
                   students={students}
                   classes={classes}
                   submissions={submissions}

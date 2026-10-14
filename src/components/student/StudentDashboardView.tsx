@@ -22,9 +22,10 @@ import {
   Send,
   Download,
 } from 'lucide-react';
-import type { ClassItem, HomeworkSubmissionItem, StudentProfile, MaterialItem } from '../../types';
+import type { ClassItem, HomeworkSubmissionItem, StudentProfile, MaterialItem, User } from '../../types';
 
 interface StudentDashboardViewProps {
+  currentUser?: User | null;
   classes: ClassItem[];
   submissions: HomeworkSubmissionItem[];
   materials?: MaterialItem[];
@@ -32,6 +33,7 @@ interface StudentDashboardViewProps {
 }
 
 export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
+  currentUser,
   classes,
   submissions,
   materials = [],
@@ -39,6 +41,10 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
 }) => {
   const [isInboxOpen, setIsInboxOpen] = useState(false);
   const [selectedMessage, setSelectedMessage] = useState<string | null>(null);
+
+  const studentDisplayName = currentUser
+    ? (currentUser.firstName || currentUser.lastName || 'Xiaobai')
+    : 'Xiaobai';
 
   // Today's date display formatted (e.g. THURSDAY • 24 SEPTEMBER or local date)
   const today = new Date();
@@ -87,7 +93,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Good morning, Wei Lun ...
+              Good morning, {studentDisplayName} ...
             </h1>
 
             <p className="text-blue-100 text-sm sm:text-base font-medium flex items-center gap-2">
@@ -413,7 +419,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
 
             <div className="pt-3 border-t border-slate-100 text-center">
               <p className="text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5">
-                <span>You're doing great, Wei Lun!</span>
+                <span>You're doing great, {studentDisplayName}!</span>
                 <span className="text-amber-500">🌟</span>
               </p>
               <span className="text-[10px] text-slate-400 block mt-0.5">Keep your 3-day learning streak going</span>

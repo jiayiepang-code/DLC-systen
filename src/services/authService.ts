@@ -124,10 +124,10 @@ const DEFAULT_ACCOUNTS: StoredAccount[] = [
   {
     user: {
       id: 'usr-student-1',
-      email: 'tan.weilun@dlc.edu.my',
+      email: 'xiaobai@dlc.edu.my',
       role: 'STUDENT',
-      firstName: 'Wei Lun',
-      lastName: 'Tan (陈伟伦)',
+      firstName: 'Xiaobai',
+      lastName: '',
       phoneNumber: '+60 19-882 1234',
       preferredLang: 'zh-CN',
     },
