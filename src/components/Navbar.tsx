@@ -1,10 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Globe,
-  GraduationCap,
-  Shield,
-  UserCheck,
-  Users,
   ChevronDown,
   Bell,
   LogOut,
@@ -13,7 +9,6 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import type { LanguageCode } from '../i18n/translations';
 import type { User, UserRole } from '../types';
-import { DEMO_ACCOUNTS } from '../data/mockData';
 
 interface NavbarProps {
   currentRole: UserRole;
@@ -74,21 +69,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-extrabold text-lg text-slate-900 tracking-tight leading-tight">
                 {t.brand.name}
               </span>
-              <span
-                className={`hidden sm:inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                  currentRole === 'SUPER_ADMIN'
-                    ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                    : currentRole === 'TUTOR'
-                    ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
-                    : 'bg-amber-100 text-amber-800 border border-amber-300'
-                }`}
-              >
-                {currentRole === 'SUPER_ADMIN'
-                  ? 'Admin Portal'
-                  : currentRole === 'TUTOR'
-                  ? 'Teacher Portal'
-                  : 'Student Portal'}
-              </span>
             </div>
             <p className="text-[11px] text-slate-500 hidden sm:block">
               {t.brand.subtitle}
@@ -96,59 +76,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Right Side Controls: Locked Portal Badge + Language + User Profile + Logout */}
+        {/* Right Side Controls: Language + User Profile */}
         <div className="flex items-center gap-2.5">
-          {/* Active Portal Badge (Strict RBAC - Locked to Authenticated Session) */}
-          <div className="hidden lg:flex items-center">
-            {currentRole === 'TUTOR' && (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold shadow-2xs">
-                <UserCheck className="w-4 h-4 text-indigo-600" />
-                <span>👨‍🏫 Teacher Portal</span>
-              </div>
-            )}
-            {currentRole === 'STUDENT' && (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold shadow-2xs">
-                <GraduationCap className="w-4 h-4 text-amber-600" />
-                <span>🎓 Student Portal</span>
-              </div>
-            )}
-            {currentRole === 'SUPER_ADMIN' && (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold shadow-2xs">
-                <Shield className="w-4 h-4 text-rose-600" />
-                <span>🛡️ Super Admin Suite</span>
-              </div>
-            )}
-
-            {/* 1-Click Fast Switcher Button */}
-            {onSwitchUser && (
-              currentRole !== 'STUDENT' ? (
-                <button
-                  onClick={() => {
-                    const studentUser = DEMO_ACCOUNTS.find((a) => a.user.role === 'STUDENT')?.user;
-                    if (studentUser) onSwitchUser(studentUser);
-                  }}
-                  className="ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 text-xs font-black shadow-xs transition active:scale-95 cursor-pointer"
-                  title="Switch to Student Portal view"
-                >
-                  <GraduationCap className="w-3.5 h-3.5 text-slate-950" />
-                  <span>Student Portal (学生端)</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    const adminUser = DEMO_ACCOUNTS.find((a) => a.user.role === 'SUPER_ADMIN')?.user;
-                    if (adminUser) onSwitchUser(adminUser);
-                  }}
-                  className="ml-2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer"
-                  title="Switch to Super Admin suite"
-                >
-                  <Shield className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Admin Suite (管理端)</span>
-                </button>
-              )
-            )}
-          </div>
-
           {/* Language Switcher Dropdown */}
           <div className="relative" ref={langRef}>
             <button
@@ -234,44 +163,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     Role: {currentRole}
                   </div>
                 </div>
-
-                {/* Switch Role Quick Links */}
-                {onSwitchUser && (
-                  <div className="p-1.5 border-b border-slate-100 mb-1 space-y-1">
-                    <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider px-2 py-1">
-                      Switch Active Portal:
-                    </div>
-                    {DEMO_ACCOUNTS.map((acc) => {
-                      const isCurrent = currentUser?.email === acc.user.email;
-                      return (
-                        <button
-                          key={acc.user.id}
-                          type="button"
-                          onClick={() => {
-                            onSwitchUser(acc.user);
-                            setIsProfileOpen(false);
-                          }}
-                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center justify-between transition cursor-pointer active:scale-95 ${
-                            isCurrent
-                              ? 'bg-[#0f2b5c] text-white shadow-sm'
-                              : 'text-slate-700 hover:bg-blue-50 hover:text-blue-900'
-                          }`}
-                        >
-                          <span className="truncate flex items-center gap-2">
-                            <span>
-                              {acc.user.role === 'STUDENT'
-                                ? '🎓 Student Portal'
-                                : acc.user.role === 'TUTOR'
-                                ? '👨‍🏫 Teacher Desk'
-                                : '🛡️ Admin Suite'}
-                            </span>
-                          </span>
-                          {isCurrent && <span className="text-amber-400 text-[10px] font-black">● Active</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
 
                 {/* Logout Button */}
                 <button
