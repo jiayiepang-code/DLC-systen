@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Users,
   Search,
@@ -79,6 +79,9 @@ interface GoogleFormResponseRow {
   email: string;
   selectedClassIds: string[];
   imported: boolean;
+  tuitionPackage?: string;
+  subject?: string;
+  schedule?: string;
 }
 
 const INITIAL_GOOGLE_SHEET_RESPONSES: GoogleFormResponseRow[] = [
@@ -209,8 +212,11 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [notificationMsg, setNotificationMsg] = useState<string | null>(null);
 
   // Live Google Sheet Connection URL State
+  const DEFAULT_USER_SHEET_URL =
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vTx3Npn3aZfoR1qNLNAb6Rxf6GygWWoBWkIpjVcGo_kcLsNKmHEQnrJxRuT4vgvPn_gu5nDPKYT2tGa/pub?gid=1605866642&single=true&output=csv';
+
   const [sheetCsvUrl, setSheetCsvUrl] = useState<string>(() => {
-    return localStorage.getItem('dlc_google_sheet_csv_url') || '';
+    return localStorage.getItem('dlc_google_sheet_csv_url') || DEFAULT_USER_SHEET_URL;
   });
   const [sheetInputUrl, setSheetInputUrl] = useState<string>(sheetCsvUrl);
   const [showSheetSettings, setShowSheetSettings] = useState<boolean>(false);
@@ -542,6 +548,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     const targetClasses = classes.filter((c) => row.selectedClassIds.includes(c.id));
     const calculatedFee = targetClasses.reduce((sum, c) => sum + c.monthlyFeeMYR, 0) || 160;
 
+    // Auto-detect fee from package if specified (e.g., RM280 or RM80)
+    const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
+    const finalMonthlyFee = feeMatch ? parseInt(feeMatch[1], 10) : calculatedFee;
+
     const newStudent: StudentProfile = {
       id: `std-${Date.now()}`,
       userId: `u-std-${Date.now()}`,
@@ -564,7 +574,8 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       parentPhone: row.parentPhone,
       enrolledClasses: row.selectedClassIds.length > 0 ? row.selectedClassIds : ['cls-1'],
       attendanceRate: 100,
-      monthlyFee: calculatedFee,
+      monthlyFee: finalMonthlyFee,
+      preferredTimeSlot: row.schedule || undefined,
     };
 
     onAddStudent(newStudent);
@@ -587,11 +598,22 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const normalizeGoogleSheetCsvUrl = (url: string): string => {
     const trimmed = url.trim();
     if (!trimmed) return '';
-    if (trimmed.includes('/pub?output=csv') || trimmed.includes('/pub?output=csv&')) {
+    // If it's already a published CSV export (contains /pub and output=csv)
+    if (trimmed.includes('/pub') && trimmed.includes('output=csv')) {
       return trimmed;
     }
+    // If it's a published web link without output=csv, append output=csv
+    if (trimmed.includes('/pub')) {
+      const separator = trimmed.includes('?') ? '&' : '?';
+      return `${trimmed}${separator}output=csv`;
+    }
+    // Avoid matching /d/e/ which is publish-to-web path
+    if (trimmed.includes('/d/e/')) {
+      const separator = trimmed.includes('?') ? '&' : '?';
+      return `${trimmed}${separator}output=csv`;
+    }
     const match = trimmed.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-    if (match && match[1]) {
+    if (match && match[1] && match[1] !== 'e') {
       const sheetId = match[1];
       const gidMatch = trimmed.match(/gid=([0-9]+)/);
       const gid = gidMatch ? gidMatch[1] : '0';
@@ -600,26 +622,44 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     return trimmed;
   };
 
+  // Robust RFC-4180 state-machine CSV parser that handles quotes and embedded newlines
   const parseCsvToRows = (csvText: string): string[][] => {
     const rows: string[][] = [];
-    const lines = csvText.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    for (const line of lines) {
-      const row: string[] = [];
-      let insideQuote = false;
-      let entry = '';
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        if (char === '"') {
-          insideQuote = !insideQuote;
-        } else if (char === ',' && !insideQuote) {
-          row.push(entry.trim().replace(/^"|"$/g, '').trim());
-          entry = '';
+    let currentRow: string[] = [];
+    let currentField = '';
+    let insideQuotes = false;
+
+    for (let i = 0; i < csvText.length; i++) {
+      const char = csvText[i];
+      const nextChar = csvText[i + 1];
+
+      if (char === '"') {
+        if (insideQuotes && nextChar === '"') {
+          currentField += '"';
+          i++;
         } else {
-          entry += char;
+          insideQuotes = !insideQuotes;
         }
+      } else if (char === ',' && !insideQuotes) {
+        currentRow.push(currentField.trim());
+        currentField = '';
+      } else if ((char === '\r' || char === '\n') && !insideQuotes) {
+        if (char === '\r' && nextChar === '\n') i++;
+        currentRow.push(currentField.trim());
+        if (currentRow.some((cell) => cell.length > 0)) {
+          rows.push(currentRow);
+        }
+        currentRow = [];
+        currentField = '';
+      } else {
+        currentField += char;
       }
-      row.push(entry.trim().replace(/^"|"$/g, '').trim());
-      rows.push(row);
+    }
+    if (currentField || currentRow.length > 0) {
+      currentRow.push(currentField.trim());
+      if (currentRow.some((cell) => cell.length > 0)) {
+        rows.push(currentRow);
+      }
     }
     return rows;
   };
@@ -628,87 +668,136 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     const matrix = parseCsvToRows(csvText);
     if (matrix.length <= 1) return [];
 
-    const headers = matrix[0].map((h) => h.toLowerCase());
+    // Dynamically locate the actual header row (some sheets have title in row 0)
+    let headerRowIdx = -1;
+    for (let r = 0; r < Math.min(matrix.length, 6); r++) {
+      const nonEmpties = matrix[r].filter((c) => c.trim().length > 0);
+      if (nonEmpties.length >= 3) {
+        const lower = matrix[r].map((c) => c.toLowerCase());
+        if (lower.some((c) => c.includes('name') || c.includes('nama') || c.includes('student'))) {
+          headerRowIdx = r;
+          break;
+        }
+      }
+    }
+    if (headerRowIdx === -1) headerRowIdx = 0;
+
+    const headers = matrix[headerRowIdx].map((h) => h.toLowerCase().trim());
     const findColIdx = (keywords: string[]): number => {
       return headers.findIndex((h) => keywords.some((k) => h.includes(k)));
     };
 
     const idxTimestamp = findColIdx(['timestamp', 'waktu', 'masa', 'date', 'tarikh']);
-    const idxStudentName = findColIdx(['nama pelajar', 'student', 'nama murid']);
-    const idxGender = findColIdx(['jantina', 'gender']);
-    const idxSchool = findColIdx(['sekolah', 'school']);
-    const idxGrade = findColIdx(['darjah', 'tingkatan', 'level', 'grade', 'tahun']);
-    const idxParentName = findColIdx(['nama ibu', 'penjaga', 'parent']);
-    const idxParentPhone = findColIdx(['telefon', 'phone', 'nombor', 'hp']);
+    const idxStudentName = findColIdx(['name', 'nama pelajar', 'student', 'nama murid']);
+    const idxGender = findColIdx(['gender', 'jantina']);
+    const idxAge = findColIdx(['age', 'umur']);
+    const idxSchool = findColIdx(['school', 'sekolah']);
+    const idxGrade = findColIdx(['grade', 'darjah', 'tingkatan', 'level', 'tahun']);
+    const idxParentName = findColIdx(["parent's name", 'nama ibu', 'penjaga', 'parent']);
+    const idxParentPhone = findColIdx(['contact', 'telefon', 'phone', 'nombor', 'hp']);
+    const idxPackage = findColIdx(['package', 'pakej']);
+    const idxSubject = findColIdx(['subject', 'subjek', 'mata pelajaran']);
+    const idxSchedule = findColIdx(['schedule', 'jadual']);
+    const idxTime = findColIdx(['time', 'masa']);
 
     const results: GoogleFormResponseRow[] = [];
 
-    for (let r = 1; r < matrix.length; r++) {
+    for (let r = headerRowIdx + 1; r < matrix.length; r++) {
       const row = matrix[r];
       if (!row || row.length < 2) continue;
 
-      const rawName = (idxStudentName >= 0 ? row[idxStudentName] : row[1]) || `Student ${r}`;
-      if (!rawName.trim()) continue;
+      let rawName = (idxStudentName >= 0 ? row[idxStudentName] : row[0]) || '';
+      rawName = rawName.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!rawName || rawName.toLowerCase() === 'name') continue;
 
-      const rawTimestamp = (idxTimestamp >= 0 ? row[idxTimestamp] : row[0]) || new Date().toISOString();
-      const rawGender = (idxGender >= 0 ? row[idxGender] : '').toLowerCase();
-      const gender: 'MALE' | 'FEMALE' = rawGender.includes('lelaki') || rawGender.includes('male') ? 'MALE' : 'FEMALE';
-      const rawSchool = (idxSchool >= 0 ? row[idxSchool] : '') || 'Primary School';
-      const rawGrade = (idxGrade >= 0 ? row[idxGrade] : '') || '';
-      const rawParentName = (idxParentName >= 0 ? row[idxParentName] : '') || 'Parent / Guardian';
-      const rawParentPhone = (idxParentPhone >= 0 ? row[idxParentPhone] : '') || '+60 12-345 6789';
+      let rawParentName = (idxParentName >= 0 ? row[idxParentName] : '') || '';
+      rawParentName = rawParentName.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+      let rawPhone = (idxParentPhone >= 0 ? row[idxParentPhone] : '') || '';
+      rawPhone = rawPhone.replace(/[\r\n]+/g, ' ').trim();
+      if (rawPhone && !rawPhone.startsWith('+') && !rawPhone.startsWith('0')) {
+        rawPhone = '0' + rawPhone;
+      }
+
+      const rawGender = (idxGender >= 0 ? row[idxGender] : '').toUpperCase().trim();
+      const gender: 'MALE' | 'FEMALE' =
+        rawGender.startsWith('M') || rawGender.includes('LELAKI') ? 'MALE' : 'FEMALE';
+
+      const rawSchool =
+        (idxSchool >= 0 ? row[idxSchool] : '').replace(/[\r\n]+/g, ' ').trim() || 'Primary School';
+      const rawGrade = (idxGrade >= 0 ? row[idxGrade] : '').trim();
+      const rawAge = (idxAge >= 0 ? row[idxAge] : '').trim();
+      const rawPackage = (idxPackage >= 0 ? row[idxPackage] : '').replace(/[\r\n]+/g, ' ').trim();
+      const rawSubject = (idxSubject >= 0 ? row[idxSubject] : '').replace(/[\r\n]+/g, ' ').trim();
+      const rawSchedule = (idxSchedule >= 0 ? row[idxSchedule] : '').replace(/[\r\n]+/g, ' ').trim();
+      const rawTime = (idxTime >= 0 ? row[idxTime] : '').trim();
+
+      // Map syllabus & level
       let syllabus: SyllabusType = 'SJKC';
       let level: EducationLevel = 'PRIMARY_6';
 
-      const gLower = rawGrade.toLowerCase();
-      if (gLower.includes('kindergarten') || gLower.includes('tadika') || gLower.includes('taska')) {
-        syllabus = 'TADIKA';
-        level = 'TADIKA_6YO';
-      } else if (gLower.includes('darjah 1') || gLower.includes('tahun 1') || gLower.includes('primary 1')) {
+      const checkStr = `${rawGrade} ${rawSchool} ${rawPackage} ${rawAge}`.toLowerCase();
+      if (checkStr.includes('sjkc') || checkStr.includes('sjk (c)')) {
         syllabus = 'SJKC';
-        level = 'PRIMARY_1';
-      } else if (gLower.includes('darjah 2') || gLower.includes('tahun 2') || gLower.includes('primary 2')) {
-        syllabus = 'SJKC';
-        level = 'PRIMARY_2';
-      } else if (gLower.includes('darjah 3') || gLower.includes('tahun 3') || gLower.includes('primary 3')) {
-        syllabus = 'SJKC';
-        level = 'PRIMARY_3';
-      } else if (gLower.includes('darjah 4') || gLower.includes('tahun 4') || gLower.includes('primary 4')) {
+      } else if (checkStr.includes('smk')) {
+        syllabus = 'SMK';
+      } else if (checkStr.includes('sk ') || checkStr.includes('kebangsaan')) {
         syllabus = 'SK';
+      } else if (checkStr.includes('tadika') || checkStr.includes('kindergarten')) {
+        syllabus = 'TADIKA';
+      }
+
+      if (checkStr.includes('tadika') || checkStr.includes('kindergarten') || rawAge === '6' || rawGrade === '6') {
+        level = 'TADIKA_6YO';
+      } else if (checkStr.includes('primary 1') || checkStr.includes('darjah 1') || rawAge === '7') {
+        level = 'PRIMARY_1';
+      } else if (checkStr.includes('primary 2') || checkStr.includes('darjah 2') || rawAge === '8') {
+        level = 'PRIMARY_2';
+      } else if (checkStr.includes('primary 3') || checkStr.includes('darjah 3') || rawAge === '9') {
+        level = 'PRIMARY_3';
+      } else if (checkStr.includes('primary 4') || checkStr.includes('darjah 4') || rawAge === '10') {
         level = 'PRIMARY_4';
-      } else if (gLower.includes('darjah 5') || gLower.includes('tahun 5') || gLower.includes('primary 5')) {
-        syllabus = 'SJKC';
+      } else if (checkStr.includes('primary 5') || checkStr.includes('darjah 5') || rawAge === '11') {
         level = 'PRIMARY_5';
-      } else if (gLower.includes('darjah 6') || gLower.includes('tahun 6') || gLower.includes('primary 6')) {
-        syllabus = 'SJKC';
+      } else if (checkStr.includes('primary 6') || checkStr.includes('darjah 6') || rawAge === '12') {
         level = 'PRIMARY_6';
-      } else if (gLower.includes('tingkatan 1') || gLower.includes('form 1')) {
-        syllabus = 'SMK';
+      } else if (checkStr.includes('form 1') || rawAge === '13') {
         level = 'FORM_1';
-      } else if (gLower.includes('tingkatan 2') || gLower.includes('form 2')) {
-        syllabus = 'SMK';
+      } else if (checkStr.includes('form 2') || rawAge === '14') {
         level = 'FORM_2';
-      } else if (gLower.includes('tingkatan 3') || gLower.includes('form 3')) {
-        syllabus = 'SMK';
+      } else if (checkStr.includes('form 3') || rawAge === '15') {
         level = 'FORM_3';
       }
 
+      const emailPrefix = rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || `student${r}`;
+
+      // Pick matching class based on subject / level if possible
+      const matchedClass = classes.find((c) => {
+        const subLower = rawSubject.toLowerCase();
+        return subLower.includes(c.subject.toLowerCase()) || c.level === level;
+      });
+
       results.push({
-        id: `gform-live-${r}-${Date.now()}`,
-        timestamp: rawTimestamp,
-        studentName: rawName.trim(),
+        id: `gform-live-${r}-${rawName.replace(/\s+/g, '-').toLowerCase()}`,
+        timestamp:
+          idxTimestamp >= 0 && row[idxTimestamp]
+            ? row[idxTimestamp]
+            : new Date().toISOString().replace('T', ' ').substring(0, 19),
+        studentName: rawName,
         chineseName: '',
         icNumber: `140000-10-${String(r).padStart(4, '0')}`,
         gender,
-        schoolName: rawSchool.trim(),
+        schoolName: rawSchool,
         syllabus,
         level,
-        parentName: rawParentName.trim(),
-        parentPhone: rawParentPhone.trim(),
-        email: `${rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'student'}@gmail.com`,
-        selectedClassIds: ['cls-1'],
+        parentName: rawParentName || 'Parent / Guardian',
+        parentPhone: rawPhone || '+60 12-345 6789',
+        email: `${emailPrefix}@gmail.com`,
+        selectedClassIds: [matchedClass ? matchedClass.id : 'cls-1'],
         imported: false,
+        tuitionPackage: rawPackage,
+        subject: rawSubject,
+        schedule: `${rawSchedule} ${rawTime}`.trim(),
       });
     }
 
@@ -727,24 +816,62 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     }
 
     try {
-      const response = await fetch(targetUrl);
-      if (!response.ok) {
-        throw new Error(`Google Sheet returned HTTP status ${response.status}`);
+      let csvText = '';
+      let fetchSuccess = false;
+
+      // 1. Direct fetch
+      try {
+        const response = await fetch(targetUrl);
+        if (response.ok) {
+          csvText = await response.text();
+          if (csvText && csvText.length > 20) {
+            fetchSuccess = true;
+          }
+        }
+      } catch (directErr) {
+        console.warn('Direct Google Sheet fetch blocked by CORS/network, attempting proxy...', directErr);
       }
-      const csvText = await response.text();
+
+      // 2. CORS fallback proxies
+      if (!fetchSuccess) {
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+        ];
+        for (const pUrl of proxies) {
+          try {
+            const pResp = await fetch(pUrl);
+            if (pResp.ok) {
+              const text = await pResp.text();
+              if (text && text.length > 20) {
+                csvText = text;
+                fetchSuccess = true;
+                break;
+              }
+            }
+          } catch (pErr) {
+            console.warn('Proxy fetch attempt failed:', pErr);
+          }
+        }
+      }
+
+      if (!fetchSuccess || !csvText) {
+        throw new Error('Google Sheet returned empty data or was unreachable. Please verify Publish to web is active.');
+      }
+
       const parsedRows = parseGoogleSheetCsv(csvText);
 
       if (parsedRows.length === 0) {
         showNotice('Connected to Google Sheet, but no student submission rows were detected yet.');
       } else {
         setGoogleResponses((prev) => {
-          const prevMap = new Map(prev.map((r) => [r.studentName + r.timestamp, r.imported]));
+          const prevMap = new Map(prev.map((r) => [r.studentName.toLowerCase(), r.imported]));
           return parsedRows.map((r) => ({
             ...r,
-            imported: prevMap.get(r.studentName + r.timestamp) || false,
+            imported: prevMap.get(r.studentName.toLowerCase()) || false,
           }));
         });
-        showNotice(`🎉 Successfully synced ${parsedRows.length} real responses directly from your Google Sheet!`);
+        showNotice(`🎉 Successfully synced ${parsedRows.length} real students directly from your Google Sheet!`);
       }
     } catch (err: any) {
       console.error('Fetch Google Sheet failed:', err);
@@ -771,6 +898,13 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       }, 200);
     }
   };
+
+  // Auto-sync Google Sheet responses on initial component mount
+  useEffect(() => {
+    if (sheetCsvUrl) {
+      handleSyncGoogleSheet();
+    }
+  }, []);
 
   const handleImportAllPending = () => {
     const pendingRows = googleResponses.filter((r) => !r.imported);
@@ -910,6 +1044,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
               onClick={() => {
                 setShowGoogleModal(true);
                 setGoogleActiveTab('sheet_inbox');
+                handleSyncGoogleSheet();
               }}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl transition shadow-xs active:scale-95"
             >
@@ -2161,14 +2296,14 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                   </div>
 
                   {/* Responses Table */}
-                  <div className="border border-slate-200 rounded-xl overflow-hidden">
-                    <table className="w-full text-left text-xs">
+                  <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                    <table className="w-full text-left text-xs min-w-[700px]">
                       <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                         <tr>
-                          <th className="py-2.5 px-3">Timestamp</th>
                           <th className="py-2.5 px-3">Student Name</th>
-                          <th className="py-2.5 px-3">Syllabus & Level</th>
-                          <th className="py-2.5 px-3">School</th>
+                          <th className="py-2.5 px-3">Level & School</th>
+                          <th className="py-2.5 px-3">Tuition Package & Subject</th>
+                          <th className="py-2.5 px-3">Schedule / Time</th>
                           <th className="py-2.5 px-3">Parent Contact</th>
                           <th className="py-2.5 px-3 text-right">Action</th>
                         </tr>
@@ -2176,20 +2311,49 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                       <tbody className="divide-y divide-slate-100 text-slate-700">
                         {googleResponses.map((row) => (
                           <tr key={row.id} className="hover:bg-slate-50/50">
-                            <td className="py-3 px-3 text-[11px] text-slate-400 font-mono">{row.timestamp}</td>
                             <td className="py-3 px-3">
-                              <div className="font-bold text-slate-900">{row.studentName}</div>
-                              {row.chineseName && <div className="text-[11px] text-slate-500">{row.chineseName}</div>}
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
+                                    row.gender === 'FEMALE'
+                                      ? 'bg-pink-100 text-pink-700'
+                                      : 'bg-blue-100 text-blue-700'
+                                  }`}
+                                >
+                                  {row.gender === 'FEMALE' ? 'F' : 'M'}
+                                </span>
+                                <span className="font-bold text-slate-900">{row.studentName}</span>
+                              </div>
+                              {row.chineseName && (
+                                <div className="text-[11px] text-slate-500 pl-5">{row.chineseName}</div>
+                              )}
                             </td>
-                            <td className="py-3 px-3 font-semibold">
-                              {row.syllabus} • {row.level.replace('_', ' ')}
-                            </td>
-                            <td className="py-3 px-3 text-slate-600">{row.schoolName}</td>
                             <td className="py-3 px-3">
-                              <div>{row.parentName}</div>
-                              <div className="text-[11px] text-slate-500">{row.parentPhone}</div>
+                              <div className="font-semibold text-slate-800">
+                                {row.syllabus} • {row.level.replace('_', ' ')}
+                              </div>
+                              <div className="text-[11px] text-slate-500">{row.schoolName}</div>
                             </td>
-                            <td className="py-3 px-3 text-right">
+                            <td className="py-3 px-3 max-w-[220px]">
+                              {row.tuitionPackage && (
+                                <div className="text-[11px] font-semibold text-emerald-800 line-clamp-1" title={row.tuitionPackage}>
+                                  {row.tuitionPackage}
+                                </div>
+                              )}
+                              {row.subject && (
+                                <div className="text-[10px] text-slate-600 bg-slate-100 inline-block px-1.5 py-0.5 rounded mt-0.5">
+                                  {row.subject}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 text-[11px] text-slate-600">
+                              {row.schedule || 'Standard Hours'}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="font-medium text-slate-800">{row.parentName}</div>
+                              <div className="text-[11px] text-slate-500 font-mono">{row.parentPhone}</div>
+                            </td>
+                            <td className="py-3 px-3 text-right whitespace-nowrap">
                               {row.imported ? (
                                 <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full">
                                   <CheckCircle className="w-3.5 h-3.5" />
@@ -2198,7 +2362,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                               ) : (
                                 <button
                                   onClick={() => handleImportGoogleResponse(row)}
-                                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px] shadow-xs transition"
+                                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px] shadow-xs transition active:scale-95"
                                 >
                                   Import to CRM
                                 </button>
