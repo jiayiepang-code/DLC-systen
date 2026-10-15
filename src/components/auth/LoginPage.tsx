@@ -26,6 +26,7 @@ import {
   getStoredAccounts,
   type StoredAccount,
 } from '../../services/authService';
+import { sendRealVerificationEmail } from '../../services/emailService';
 
 interface LoginPageProps {
   onLogin: (user: User) => void;
@@ -65,9 +66,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   const [resetEmail, setResetEmail] = useState('');
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const [simulatedEmailNotification, setSimulatedEmailNotification] = useState<{
-    code: string;
-    email: string;
+  const [emailNotice, setEmailNotice] = useState<{
+    text: string;
+    isActivationNotice?: boolean;
   } | null>(null);
   const [countdown, setCountdown] = useState(0);
 
@@ -155,24 +156,31 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     }, 600);
   };
 
-  const handleSendResetCode = (e: React.FormEvent) => {
+  const handleSendResetCode = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
     setIsLoading(true);
 
-    setTimeout(() => {
-      const res = requestPasswordReset(resetEmail);
-      setIsLoading(false);
+    const cleanEmail = resetEmail.trim().toLowerCase();
+    const res = requestPasswordReset(cleanEmail);
 
-      if (res.success && res.code) {
-        setSimulatedEmailNotification({ code: res.code, email: resetEmail });
-        setCountdown(60);
-        setOtpDigits(['', '', '', '', '', '']);
-        setMode('VERIFY_CODE');
-      } else {
-        setErrorMessage(res.error || 'Email address not registered in system.');
-      }
-    }, 600);
+    if (!res.success || !res.code) {
+      setIsLoading(false);
+      setErrorMessage(res.error || 'Email address not registered in system.');
+      return;
+    }
+
+    // Send REAL verification email to actual inbox
+    const dispatchRes = await sendRealVerificationEmail(cleanEmail, res.code);
+    setIsLoading(false);
+
+    setCountdown(60);
+    setOtpDigits(['', '', '', '', '', '']);
+    setEmailNotice({
+      text: dispatchRes.message,
+      isActivationNotice: dispatchRes.isFirstTimeActivation,
+    });
+    setMode('VERIFY_CODE');
   };
 
   const handleOtpChange = (index: number, val: string) => {
@@ -253,7 +261,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
         setEmail(resetEmail);
         setPassword(newPassword);
         setMode('LOGIN');
-        setSimulatedEmailNotification(null);
+        setEmailNotice(null);
       } else {
         setErrorMessage(res.error || 'Failed to update password.');
       }
@@ -315,38 +323,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
           </div>
         </div>
       </div>
-
-      {/* Simulated Email Verification Banner (Only during password reset) */}
-      {simulatedEmailNotification && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-md px-4 animate-in slide-in-from-top-4 duration-300">
-          <div className="bg-[#0D2D63] border-2 border-[#FBC403] rounded-2xl p-4 shadow-2xl text-white flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#FBC403] text-[#0D2D63] flex items-center justify-center flex-shrink-0 font-bold">
-              <Mail className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#FBC403]">DLC Email Dispatch</span>
-                <span className="text-[10px] text-slate-300">Just now</span>
-              </div>
-              <p className="text-xs text-slate-200 mt-1">
-                Sent to: <span className="font-mono text-white">{simulatedEmailNotification.email}</span>
-              </p>
-              <div className="mt-2 p-2 bg-slate-900/60 rounded-lg flex items-center justify-between border border-slate-700">
-                <span className="text-xs text-slate-300">6-Digit Code:</span>
-                <span className="text-base font-black tracking-widest text-[#FBC403] font-mono bg-[#FBC403]/10 px-2.5 py-0.5 rounded border border-[#FBC403]/40">
-                  {simulatedEmailNotification.code}
-                </span>
-              </div>
-            </div>
-            <button
-              onClick={() => setSimulatedEmailNotification(null)}
-              className="text-slate-400 hover:text-white text-xs p-1"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* =================================================================== */}
       {/* MAIN CENTER CONTAINER (FIGMA 1:1 REPLICA)                          */}
@@ -792,6 +768,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                 <span className="font-bold text-[#0D2D63]">{resetEmail}</span>
               </p>
             </div>
+
+            {/* Real Email Dispatch Status Notice */}
+            {emailNotice && (
+              <div
+                className={`mb-5 p-3.5 rounded-xl border text-xs flex items-start gap-2.5 transition animate-in fade-in ${
+                  emailNotice.isActivationNotice
+                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}
+              >
+                <Mail className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 leading-relaxed font-medium">
+                  {emailNotice.text}
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleVerifyCodeSubmit} className="space-y-5">
               <div className="flex justify-between gap-2 sm:gap-2.5" onPaste={handleOtpPaste}>

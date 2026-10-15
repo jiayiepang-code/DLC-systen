@@ -120,13 +120,28 @@ const DEFAULT_ACCOUNTS: StoredAccount[] = [
     gradeOrSubject: 'Chemistry / Add Maths',
     isPreSet: true,
   },
-  // Default Student
+  // Default Student (Xiaobai)
+  {
+    user: {
+      id: 'usr-student-xiaobai',
+      email: 'haowhao0725@gmail.com',
+      role: 'STUDENT',
+      firstName: 'xiaobai',
+      lastName: '',
+      phoneNumber: '+60 19-882 1234',
+      preferredLang: 'zh-CN',
+    },
+    password: 'student123',
+    roleDescription: 'Student • Primary 6 SJKC',
+    gradeOrSubject: 'Primary 6',
+    isPreSet: false,
+  },
   {
     user: {
       id: 'usr-student-1',
       email: 'xiaobai@dlc.edu.my',
       role: 'STUDENT',
-      firstName: 'Xiaobai',
+      firstName: 'xiaobai',
       lastName: '',
       phoneNumber: '+60 19-882 1234',
       preferredLang: 'zh-CN',
@@ -150,6 +165,23 @@ export const getStoredAccounts = (): StoredAccount[] => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
       return DEFAULT_ACCOUNTS;
     }
+
+    // Merge in any missing defaults (e.g. newly added haowhao0725@gmail.com)
+    let updated = false;
+    DEFAULT_ACCOUNTS.forEach((def) => {
+      const exists = parsed.some(
+        (p) => p.user.email.toLowerCase() === def.user.email.toLowerCase()
+      );
+      if (!exists) {
+        parsed.push(def);
+        updated = true;
+      }
+    });
+
+    if (updated) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
+
     return parsed;
   } catch {
     return DEFAULT_ACCOUNTS;
