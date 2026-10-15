@@ -65,7 +65,7 @@ export const StudentReplaysView: React.FC<StudentReplaysViewProps> = ({
     }));
   };
 
-  const filtered = sampleReplays.filter((rep) => {
+  const filtered = classes.length === 0 ? [] : sampleReplays.filter((rep) => {
     if (activeTab === 'ready' && watchedMap[rep.id]) return false;
     if (activeTab === 'watched' && !watchedMap[rep.id]) return false;
     if (searchQuery.trim()) {
@@ -157,16 +157,41 @@ export const StudentReplaysView: React.FC<StudentReplaysViewProps> = ({
         </div>
       </div>
 
-      {/* Replays List */}
+      {/* Replays List / Empty States */}
       <div className="space-y-4">
-        {filtered.map((rep) => {
-          const isWatched = Boolean(watchedMap[rep.id]);
+        {classes.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-4 max-w-xl mx-auto my-6 animate-in fade-in">
+            <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+              <PlayCircle className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                No Lesson Replays Available
+              </h3>
+              <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
+                Your student account is pending class enrolment. Once DLC administration sets your tuition class schedule, your full video replays and lesson recordings will appear here.
+              </p>
+            </div>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3 max-w-md mx-auto my-6">
+            <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <PlayCircle className="w-7 h-7" />
+            </div>
+            <h4 className="text-sm font-bold text-slate-800">No Replays Found</h4>
+            <p className="text-xs text-slate-400">
+              No recorded lesson videos match your current filter or search criteria.
+            </p>
+          </div>
+        ) : (
+          filtered.map((rep) => {
+            const isWatched = Boolean(watchedMap[rep.id]);
 
-          return (
-            <div
-              key={rep.id}
-              className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col md:flex-row md:items-center justify-between gap-6"
-            >
+            return (
+              <div
+                key={rep.id}
+                className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 hover:shadow-md transition flex flex-col md:flex-row md:items-center justify-between gap-6"
+              >
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
                 {/* Time & Duration Column */}
                 <div className="sm:border-r border-slate-100 sm:pr-6 space-y-1">
@@ -240,7 +265,8 @@ export const StudentReplaysView: React.FC<StudentReplaysViewProps> = ({
               </div>
             </div>
           );
-        })}
+        })
+      )}
       </div>
 
       {/* Video Player Modal */}

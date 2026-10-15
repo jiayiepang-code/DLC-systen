@@ -20,6 +20,22 @@ import {
   INITIAL_SUBMISSIONS,
   DEMO_ACCOUNTS,
 } from './data/mockData';
+import {
+  loadStoredStudents,
+  saveStoredStudents,
+  loadStoredClasses,
+  saveStoredClasses,
+  loadStoredAttendance,
+  saveStoredAttendance,
+  loadStoredInvoices,
+  saveStoredInvoices,
+  loadStoredMaterials,
+  saveStoredMaterials,
+  loadStoredAssignments,
+  saveStoredAssignments,
+  loadStoredSubmissions,
+  saveStoredSubmissions,
+} from './services/storeService';
 import type {
   User,
   UserRole,
@@ -87,14 +103,56 @@ const MainApplication: React.FC = () => {
   // Active Navigation Module
   const [currentModule, setCurrentModule] = useState<string>('dashboard');
 
-  // Core Reactive Data Store
-  const [students, setStudents] = useState<StudentProfile[]>(INITIAL_STUDENTS);
-  const [classes, setClasses] = useState<ClassItem[]>(INITIAL_CLASSES);
-  const [attendance, setAttendance] = useState<AttendanceEntry[]>(INITIAL_ATTENDANCE);
-  const [invoices, setInvoices] = useState<InvoiceRecord[]>(INITIAL_INVOICES);
-  const [materials, setMaterials] = useState<MaterialItem[]>(INITIAL_MATERIALS);
-  const [assignments, setAssignments] = useState<AssignmentItem[]>(INITIAL_ASSIGNMENTS);
-  const [submissions, setSubmissions] = useState<HomeworkSubmissionItem[]>(INITIAL_SUBMISSIONS);
+  // Core Reactive Data Store with LocalStorage Persistence
+  const [students, setStudents] = useState<StudentProfile[]>(() => loadStoredStudents());
+  const [classes, setClasses] = useState<ClassItem[]>(() => loadStoredClasses());
+  const [attendance, setAttendance] = useState<AttendanceEntry[]>(() => loadStoredAttendance());
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => loadStoredInvoices());
+  const [materials, setMaterials] = useState<MaterialItem[]>(() => loadStoredMaterials());
+  const [assignments, setAssignments] = useState<AssignmentItem[]>(() => loadStoredAssignments());
+  const [submissions, setSubmissions] = useState<HomeworkSubmissionItem[]>(() => loadStoredSubmissions());
+
+  // Automatically persist reactive store updates to LocalStorage
+  useEffect(() => {
+    saveStoredStudents(students);
+  }, [students]);
+
+  useEffect(() => {
+    saveStoredClasses(classes);
+  }, [classes]);
+
+  useEffect(() => {
+    saveStoredMaterials(materials);
+  }, [materials]);
+
+  useEffect(() => {
+    saveStoredAssignments(assignments);
+  }, [assignments]);
+
+  useEffect(() => {
+    saveStoredSubmissions(submissions);
+  }, [submissions]);
+
+  useEffect(() => {
+    saveStoredInvoices(invoices);
+  }, [invoices]);
+
+  useEffect(() => {
+    saveStoredAttendance(attendance);
+  }, [attendance]);
+
+  // Compute student-specific profile and enrolled classes for isolation
+  const currentStudentProfile =
+    students.find(
+      (s) =>
+        s.userId === currentUser?.id ||
+        s.user.id === currentUser?.id ||
+        s.user.email.toLowerCase() === currentUser?.email?.toLowerCase()
+    ) || null;
+
+  const studentEnrolledClasses = classes.filter((c) =>
+    currentStudentProfile?.enrolledClasses?.includes(c.id)
+  );
 
   // Student Messenger Context
   const [messengerTopic, setMessengerTopic] = useState<string | undefined>();
@@ -202,6 +260,10 @@ const MainApplication: React.FC = () => {
 
   const handleDeleteClass = (classId: string) => {
     setClasses((prev) => prev.filter((c) => c.id !== classId));
+  };
+
+  const handleAddAssignment = (newAsg: AssignmentItem) => {
+    setAssignments((prev) => [newAsg, ...prev]);
   };
 
   const pendingGradingCount = submissions.filter((s) => s.status === 'SUBMITTED').length;
@@ -314,7 +376,7 @@ const MainApplication: React.FC = () => {
                   currentRole={currentRole}
                   currentUser={currentUser}
                   students={students}
-                  classes={classes}
+                  classes={currentRole === 'STUDENT' ? studentEnrolledClasses : classes}
                   submissions={submissions}
                   materials={materials}
                   onNavigate={handleNavigate}
@@ -324,7 +386,7 @@ const MainApplication: React.FC = () => {
               {/* Student Dedicated Calendar View */}
               {currentModule === 'calendar' && (
                 <StudentCalendarView
-                  classes={classes}
+                  classes={studentEnrolledClasses}
                   onNavigate={handleNavigate}
                 />
               )}
@@ -332,7 +394,9 @@ const MainApplication: React.FC = () => {
               {/* Student Dedicated My Classes View */}
               {currentModule === 'classes' && (
                 <StudentClassesView
-                  classes={classes}
+                  currentUser={currentUser}
+                  studentProfile={currentStudentProfile}
+                  classes={studentEnrolledClasses}
                   materials={materials}
                   submissions={submissions}
                   onNavigate={handleNavigate}
@@ -342,7 +406,7 @@ const MainApplication: React.FC = () => {
               {/* Student Dedicated Replays View */}
               {currentModule === 'replays' && (
                 <StudentReplaysView
-                  classes={classes}
+                  classes={studentEnrolledClasses}
                   onNavigate={handleNavigate}
                 />
               )}
@@ -381,6 +445,8 @@ const MainApplication: React.FC = () => {
               {currentModule === 'homework' && (
                 currentRole === 'STUDENT' ? (
                   <StudentHomeworkView
+                    currentUser={currentUser}
+                    studentProfile={currentStudentProfile}
                     assignments={assignments}
                     submissions={submissions}
                     onAddSubmission={handleAddSubmission}
@@ -391,6 +457,8 @@ const MainApplication: React.FC = () => {
                     currentRole={currentRole}
                     assignments={assignments}
                     submissions={submissions}
+                    classes={classes}
+                    onAddAssignment={handleAddAssignment}
                     onAddSubmission={handleAddSubmission}
                     onUpdateSubmission={handleUpdateSubmission}
                   />
@@ -414,6 +482,8 @@ const MainApplication: React.FC = () => {
                   onAddStudent={handleAddStudent}
                   onUpdateStudent={handleUpdateStudent}
                   onDeleteStudent={handleDeleteStudent}
+                  onAddClass={handleAddClass}
+                  onUpdateClass={handleUpdateClass}
                   onNavigateToBilling={(_stdId) => setCurrentModule('billing')}
                 />
               )}
@@ -451,6 +521,8 @@ const MainApplication: React.FC = () => {
                 <MaterialsModule
                   currentRole={currentRole}
                   materials={materials}
+                  classes={classes}
+                  studentProfile={currentStudentProfile}
                   onAddMaterial={handleAddMaterial}
                   onNavigateHomework={() => handleNavigate('homework')}
                 />

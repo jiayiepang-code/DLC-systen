@@ -1,4 +1,5 @@
 import type { User, UserRole } from '../types';
+import { registerNewStudentProfile } from './storeService';
 
 export interface StoredAccount {
   user: User;
@@ -298,6 +299,19 @@ export const registerStudentAccount = (
 
   accounts.push(newAccount);
   saveAccounts(accounts);
+
+  // Automatically create a StudentProfile so Admin sees new student in CRM records immediately!
+  try {
+    registerNewStudentProfile({
+      userId: newUser.id,
+      fullName: data.fullName,
+      email: cleanEmail,
+      phoneNumber: data.phoneNumber,
+      gradeLevel: data.gradeLevel,
+    });
+  } catch (err) {
+    console.error('Failed to create student profile:', err);
+  }
 
   return { success: true, user: newUser };
 };

@@ -13,9 +13,11 @@ import {
   Eye,
   X,
 } from 'lucide-react';
-import type { AssignmentItem, HomeworkSubmissionItem } from '../../types';
+import type { AssignmentItem, HomeworkSubmissionItem, User, StudentProfile } from '../../types';
 
 interface StudentHomeworkViewProps {
+  currentUser?: User | null;
+  studentProfile?: StudentProfile | null;
   assignments: AssignmentItem[];
   submissions: HomeworkSubmissionItem[];
   onAddSubmission: (newSub: HomeworkSubmissionItem) => void;
@@ -23,6 +25,8 @@ interface StudentHomeworkViewProps {
 }
 
 export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
+  currentUser,
+  studentProfile,
   assignments,
   submissions,
   onAddSubmission,
@@ -31,36 +35,55 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
   const [activeTab, setActiveTab] = useState<'todo' | 'submitted' | 'feedback' | 'all'>('todo');
   const [searchQuery, setSearchQuery] = useState('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [selectedAssignment, setSelectedAssignment] = useState<AssignmentItem | null>(null);
+  const [selectedAssignment, setSelectedAssignment] = useState<any | null>(null);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadToast, setUploadToast] = useState<string | null>(null);
 
-  const sampleTasks = [
-    {
-      id: 'asg-1',
-      title: 'Unit 4: Advanced Fractions & Ratio Word Problems',
-      subject: 'Matematik Mathematics (SJKC)',
-      status: 'NOT_STARTED',
-      dueDate: 'Due 30 Oct 2026 11:59 pm',
-      scoreText: 'Score -- / 100',
-      teacher: 'Teacher Cindy Wong (黄老师)',
-      schedule: 'Thursday, 09:00 AM - 11:00 AM',
+  const studentId = studentProfile?.id || currentUser?.id || 'std-1';
+  const studentName = currentUser?.firstName || studentProfile?.user.firstName || 'Student';
+  const studentCode = studentProfile?.studentCode || 'DLC-2026-0088';
+
+  // Filter assignments for student's enrolled classes
+  const enrolledClassIds = studentProfile?.enrolledClasses || [];
+  const relevantAssignments =
+    studentProfile
+      ? assignments.filter((a) => enrolledClassIds.includes(a.classId))
+      : assignments;
+
+  // Map real assignments with their submission status dynamically
+  const dynamicTasks = relevantAssignments.map((asg) => {
+    const sub = submissions.find(
+      (s) =>
+        s.assignmentId === asg.id &&
+        (s.studentId === studentId || s.studentName.toLowerCase().includes(studentName.toLowerCase()))
+    );
+
+    let status = 'NOT_STARTED';
+    let scoreText = `Score -- / ${asg.maxScore}`;
+
+    if (sub) {
+      status = sub.status;
+      if (sub.status === 'GRADED' && sub.gradedScore !== undefined) {
+        scoreText = `Score ${sub.gradedScore} / ${asg.maxScore} (Grade A)`;
+      } else {
+        scoreText = 'Pending Grading';
+      }
+    }
+
+    return {
+      id: asg.id,
+      title: asg.title,
+      subject: asg.subject,
+      status,
+      dueDate: `Due ${asg.dueDate}`,
+      scoreText,
+      teacher: asg.tutorName || 'DLC Teacher',
+      schedule: 'Scheduled Session',
       centre: 'Dream Learning Centre HQ',
-      description: 'Solve questions 1 through 10 on pages 45-48. Strictly export as PDF document (.pdf) before uploading.',
-    },
-    {
-      id: 'asg-2',
-      title: 'Chapter 5: Tatabahasa & Karangan Pendek',
-      subject: 'Bahasa Melayu (BM)',
-      status: 'SUBMITTED',
-      dueDate: 'Due 25 Oct 2026 10:00 am',
-      scoreText: 'Score 92 / 100 (Grade A)',
-      teacher: 'Cikgu Farah Nadia',
-      schedule: 'Tuesday, 09:00 AM - 11:00 AM',
-      centre: 'Dream Learning Centre HQ',
-      description: 'Latihan membina ayat dan rumusan karangan berformat.',
-    },
-  ];
+      description: asg.description || 'Complete exercises and export as PDF before uploading.',
+      submission: sub,
+    };
+  });
 
   const handleOpenUpload = (task: any) => {
     setSelectedAssignment(task);
@@ -90,12 +113,12 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
       id: `sub-${Date.now()}`,
       assignmentId: selectedAssignment?.id || 'asg-1',
       assignmentTitle: selectedAssignment?.title || 'Homework Assignment',
-      studentId: 'std-1',
-      studentName: 'Tan Wei Lun (陈伟伦)',
-      studentCode: 'DLC-2026-0042',
+      studentId,
+      studentName,
+      studentCode,
       status: 'SUBMITTED',
       submittedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      maxScore: 100,
+      maxScore: selectedAssignment?.maxScore || 100,
       pages: [
         {
           id: `page-${Date.now()}-1`,
@@ -114,15 +137,15 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
     setTimeout(() => setUploadToast(null), 4000);
   };
 
-  const filteredTasks = sampleTasks.filter((t) => {
+  const filteredTasks = dynamicTasks.filter((t) => {
     if (activeTab === 'todo' && t.status !== 'NOT_STARTED') return false;
     if (activeTab === 'submitted' && t.status !== 'SUBMITTED') return false;
-    if (activeTab === 'feedback' && !t.scoreText.includes('Grade')) return false;
+    if (activeTab === 'feedback' && !t.scoreText.includes('Score')) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
         t.title.toLowerCase().includes(q) ||
-        t.subject.toLowerCase().includes(q) ||
+        (t.subject && t.subject.toLowerCase().includes(q)) ||
         t.teacher.toLowerCase().includes(q)
       );
     }
@@ -178,7 +201,7 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            To do (1)
+            To do ({dynamicTasks.filter((t) => t.status === 'NOT_STARTED').length})
           </button>
           <button
             onClick={() => setActiveTab('submitted')}
@@ -188,7 +211,7 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Submitted (1)
+            Submitted ({dynamicTasks.filter((t) => t.status === 'SUBMITTED').length})
           </button>
           <button
             onClick={() => setActiveTab('feedback')}
@@ -198,7 +221,7 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Feedback (1)
+            Feedback ({dynamicTasks.filter((t) => t.status === 'GRADED').length})
           </button>
           <button
             onClick={() => setActiveTab('all')}
@@ -208,7 +231,7 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            All (2)
+            All ({dynamicTasks.length})
           </button>
         </div>
 
@@ -227,6 +250,19 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
 
       {/* Task Cards List */}
       <div className="space-y-4">
+        {filteredTasks.length === 0 && (
+          <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <FileText className="w-7 h-7" />
+            </div>
+            <h3 className="text-base font-bold text-slate-800">No Homework Assigned Yet</h3>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto">
+              {enrolledClassIds.length === 0
+                ? 'Your student account is pending class enrolment. Once the DLC administration or teachers assign your classes, your homework tasks will appear here.'
+                : 'Your teachers have not assigned any homework yet for your enrolled classes.'}
+            </p>
+          </div>
+        )}
         {filteredTasks.map((task) => (
           <div
             key={task.id}

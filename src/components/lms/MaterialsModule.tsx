@@ -18,11 +18,13 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import type { MaterialItem, MaterialType, UserRole } from '../../types';
+import type { MaterialItem, MaterialType, UserRole, ClassItem, StudentProfile } from '../../types';
 
 interface MaterialsModuleProps {
   currentRole: UserRole;
   materials: MaterialItem[];
+  classes?: ClassItem[];
+  studentProfile?: StudentProfile | null;
   onAddMaterial?: (material: MaterialItem) => void;
   onNavigateHomework?: () => void;
 }
@@ -30,6 +32,8 @@ interface MaterialsModuleProps {
 export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   currentRole,
   materials,
+  classes = [],
+  studentProfile,
   onAddMaterial,
   onNavigateHomework,
 }) => {
@@ -40,6 +44,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   // New Material form state for Tutors/Admins
   const [newTitle, setNewTitle] = useState('');
   const [newSubject, setNewSubject] = useState('Mathematics');
+  const [newClassId, setNewClassId] = useState<string>(classes[0]?.id || 'cls-1');
   const [newChapter, setNewChapter] = useState('');
   const [newWeek, setNewWeek] = useState(42);
   const [newType, setNewType] = useState<MaterialType>('PDF_WORKSHEET');
@@ -53,7 +58,14 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   const [uploadedPdfSize, setUploadedPdfSize] = useState<string>('2.4 MB');
   const [isDraggingPdf, setIsDraggingPdf] = useState(false);
 
-  const filtered = materials.filter(
+  // Filter materials for enrolled students
+  const enrolledClassIds = studentProfile?.enrolledClasses || [];
+  const visibleMaterials =
+    currentRole === 'STUDENT'
+      ? materials.filter((m) => enrolledClassIds.includes(m.classId))
+      : materials;
+
+  const filtered = visibleMaterials.filter(
     (m) => selectedSubject === 'ALL' || m.subject === selectedSubject
   );
 
@@ -81,11 +93,13 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
     e.preventDefault();
     if (!newTitle.trim()) return;
 
+    const chosenClass = classes.find((c) => c.id === newClassId);
+
     const newMat: MaterialItem = {
       id: `mat-${Date.now()}`,
-      classId: 'cls-1',
-      className: `${newSubject} Standard Session`,
-      subject: newSubject,
+      classId: newClassId,
+      className: chosenClass ? chosenClass.name : `${newSubject} Standard Session`,
+      subject: chosenClass ? chosenClass.subject : newSubject,
       title: newTitle.trim(),
       chapter: newChapter.trim() || 'Unit 5 Special Topics',
       weekNumber: Number(newWeek),
@@ -325,6 +339,28 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                 )}
               </div>
 
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Assign to Class / Course Session (选择课程班级) *
+                </label>
+                <select
+                  value={newClassId}
+                  onChange={(e) => {
+                    const cId = e.target.value;
+                    setNewClassId(cId);
+                    const matched = classes.find((c) => c.id === cId);
+                    if (matched) setNewSubject(matched.subject);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none"
+                >
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name} ({cls.level} • {cls.subject})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
@@ -338,6 +374,8 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                     <option value="Mathematics">Mathematics (数理思维)</option>
                     <option value="Science">Science (科学实验)</option>
                     <option value="Bahasa Melayu">Bahasa Melayu</option>
+                    <option value="Bahasa Cina">Bahasa Cina</option>
+                    <option value="English">English</option>
                   </select>
                 </div>
                 <div>
@@ -430,68 +468,96 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
         </div>
       )}
 
-      {/* Materials Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((mat) => (
-          <div
-            key={mat.id}
-            className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                  {mat.subject} • Week {mat.weekNumber}
-                </span>
-
-                {mat.isLocked ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
-                    <Lock className="w-3 h-3" />
-                    {t.materials.lockedUntil} ({mat.releaseDate})
+      {/* Materials Grid / Empty States */}
+      {currentRole === 'STUDENT' && enrolledClassIds.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-4 max-w-xl mx-auto my-8 animate-in fade-in">
+          <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+            <FolderOpen className="w-8 h-8" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-lg font-extrabold text-slate-900">
+              No Learning Materials Assigned Yet
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed max-w-md mx-auto">
+              Your student account is pending class enrolment. Once the DLC administration or your tutors assign your classes, all lecture slides, worksheets, and courseware will automatically appear here.
+            </p>
+          </div>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-3 max-w-md mx-auto my-8">
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+            <FolderOpen className="w-7 h-7" />
+          </div>
+          <h4 className="text-sm font-bold text-slate-800">No Materials Found</h4>
+          <p className="text-xs text-slate-400">
+            {currentRole === 'STUDENT'
+              ? 'No courseware files have been uploaded for your enrolled subjects yet.'
+              : 'Try selecting another subject filter or click "Upload Material" to publish new content.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((mat) => (
+            <div
+              key={mat.id}
+              className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                    {mat.subject} • Week {mat.weekNumber}
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                    <Unlock className="w-3 h-3" />
-                    {t.materials.unlocked}
-                  </span>
-                )}
-              </div>
 
-              <div className="flex items-start gap-3 my-3">
-                <div className="p-3 rounded-xl bg-slate-100 text-slate-700 flex-shrink-0">
-                  {mat.type === 'VIDEO_RECORDING' ? (
-                    <Video className="w-6 h-6 text-purple-600" />
-                  ) : mat.type === 'SLIDES_PPT' ? (
-                    <Presentation className="w-6 h-6 text-amber-600" />
+                  {mat.isLocked ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
+                      <Lock className="w-3 h-3" />
+                      {t.materials.lockedUntil} ({mat.releaseDate})
+                    </span>
                   ) : (
-                    <FileText className="w-6 h-6 text-blue-600" />
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                      <Unlock className="w-3 h-3" />
+                      {t.materials.unlocked}
+                    </span>
                   )}
                 </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm leading-snug">
-                    {mat.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-1">{mat.chapter}</p>
+
+                <div className="flex items-start gap-3 my-3">
+                  <div className="p-3 rounded-xl bg-slate-100 text-slate-700 flex-shrink-0">
+                    {mat.type === 'VIDEO_RECORDING' ? (
+                      <Video className="w-6 h-6 text-purple-600" />
+                    ) : mat.type === 'SLIDES_PPT' ? (
+                      <Presentation className="w-6 h-6 text-amber-600" />
+                    ) : (
+                      <FileText className="w-6 h-6 text-blue-600" />
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-sm leading-snug">
+                      {mat.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">{mat.chapter}</p>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-slate-400 mt-2">
+                  Class: {mat.className} • Size: {mat.fileSize}
                 </div>
               </div>
 
-              <div className="text-[11px] text-slate-400 mt-2">
-                Class: {mat.className} • Size: {mat.fileSize}
+              <div className="pt-4 mt-4 border-t border-slate-100">
+                <button
+                  disabled={mat.isLocked}
+                  onClick={() => handleDownload(mat)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {mat.isLocked ? 'Scheduled Release Locked' : t.materials.download}
+                </button>
               </div>
             </div>
-
-            <div className="pt-4 mt-4 border-t border-slate-100">
-              <button
-                disabled={mat.isLocked}
-                onClick={() => handleDownload(mat)}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl transition"
-              >
-                <Download className="w-3.5 h-3.5" />
-                {mat.isLocked ? 'Scheduled Release Locked' : t.materials.download}
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

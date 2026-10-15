@@ -1,0 +1,350 @@
+import {
+  INITIAL_STUDENTS,
+  INITIAL_CLASSES,
+  INITIAL_ATTENDANCE,
+  INITIAL_INVOICES,
+  INITIAL_MATERIALS,
+  INITIAL_ASSIGNMENTS,
+  INITIAL_SUBMISSIONS,
+} from '../data/mockData';
+import type {
+  StudentProfile,
+  ClassItem,
+  AttendanceEntry,
+  InvoiceRecord,
+  MaterialItem,
+  AssignmentItem,
+  HomeworkSubmissionItem,
+  EducationLevel,
+  SyllabusType,
+} from '../types';
+
+const STORAGE_KEYS = {
+  STUDENTS: 'dlc_students_data_v3',
+  CLASSES: 'dlc_classes_data_v3',
+  ATTENDANCE: 'dlc_attendance_data_v3',
+  INVOICES: 'dlc_invoices_data_v3',
+  MATERIALS: 'dlc_materials_data_v3',
+  ASSIGNMENTS: 'dlc_assignments_data_v3',
+  SUBMISSIONS: 'dlc_submissions_data_v3',
+};
+
+// Map registration text grade to EducationLevel
+export const mapGradeLevel = (rawGrade: string): EducationLevel => {
+  const g = rawGrade.toLowerCase();
+  if (g.includes('primary 1') || g.includes('darjah 1')) return 'PRIMARY_1';
+  if (g.includes('primary 2') || g.includes('darjah 2')) return 'PRIMARY_2';
+  if (g.includes('primary 3') || g.includes('darjah 3')) return 'PRIMARY_3';
+  if (g.includes('primary 4') || g.includes('darjah 4')) return 'PRIMARY_4';
+  if (g.includes('primary 5') || g.includes('darjah 5')) return 'PRIMARY_5';
+  if (g.includes('primary 6') || g.includes('darjah 6')) return 'PRIMARY_6';
+  if (g.includes('form 1') || g.includes('tingkatan 1')) return 'FORM_1';
+  if (g.includes('form 2') || g.includes('tingkatan 2')) return 'FORM_2';
+  if (g.includes('form 3') || g.includes('tingkatan 3')) return 'FORM_3';
+  if (g.includes('form 4') || g.includes('tingkatan 4')) return 'FORM_4';
+  if (g.includes('form 5') || g.includes('tingkatan 5')) return 'FORM_5';
+  if (g.includes('tadika') || g.includes('kindergarten')) return 'TADIKA_6YO';
+  return 'PRIMARY_6';
+};
+
+// Map grade to syllabus
+export const mapSyllabus = (rawGrade: string): SyllabusType => {
+  const g = rawGrade.toLowerCase();
+  if (g.includes('sjkc')) return 'SJKC';
+  if (g.includes('smk')) return 'SMK';
+  if (g.includes('sk')) return 'SK';
+  if (g.includes('tadika')) return 'TADIKA';
+  if (g.includes('uec')) return 'UEC';
+  return 'SJKC';
+};
+
+/**
+ * Ensures Xiaobai (haowhao0725@gmail.com) exists as a student in the directory
+ */
+const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
+  const hasXiaobai = list.some(
+    (s) =>
+      s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
+      s.user.email.toLowerCase() === 'xiaobai@dlc.edu.my'
+  );
+
+  if (!hasXiaobai) {
+    const xiaobaiStudent: StudentProfile = {
+      id: 'std-xiaobai-1',
+      userId: 'usr-student-xiaobai',
+      user: {
+        id: 'usr-student-xiaobai',
+        email: 'haowhao0725@gmail.com',
+        role: 'STUDENT',
+        firstName: 'xiaobai',
+        lastName: '',
+        phoneNumber: '+60 19-882 1234',
+        preferredLang: 'zh-CN',
+      },
+      studentCode: 'DLC-2026-0088',
+      icOrPassport: '140101-10-8888',
+      gender: 'FEMALE',
+      schoolName: 'SJK(C) Puay Chai 2',
+      level: 'PRIMARY_6',
+      syllabus: 'SJKC',
+      parentName: 'Mr. Hao',
+      parentPhone: '+60 19-882 1234',
+      enrolledClasses: ['cls-1', 'cls-2', 'cls-3', 'cls-4', 'cls-5'], // Default enrolled
+      enrolledSubjects: ['bc', 'bm', 'bi', 'math', 'sci'],
+      attendanceRate: 100,
+      monthlyFee: 500,
+      status: 'Active',
+      joinDate: '2026-10-14',
+      addressLine1: 'No. 25, Jalan PJU 1/2',
+      city: 'Petaling Jaya',
+      postcode: '47301',
+      area: 'Selangor',
+    };
+    return [xiaobaiStudent, ...list];
+  }
+
+  return list;
+};
+
+// -----------------------------------------------------------------------------
+// STUDENTS
+// -----------------------------------------------------------------------------
+export const loadStoredStudents = (): StudentProfile[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
+    if (!raw) {
+      const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
+      return seeded;
+    }
+    const parsed: StudentProfile[] = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
+      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
+      return seeded;
+    }
+    const verified = ensureXiaobaiStudent(parsed);
+    return verified;
+  } catch {
+    return ensureXiaobaiStudent(INITIAL_STUDENTS);
+  }
+};
+
+export const saveStoredStudents = (students: StudentProfile[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+  } catch (e) {
+    console.error('Failed to save students to localStorage:', e);
+  }
+};
+
+/**
+ * Register a newly created student profile into the system
+ * Called when a new student registers at the Sign Up page
+ */
+export const registerNewStudentProfile = (data: {
+  userId: string;
+  fullName: string;
+  email: string;
+  phoneNumber: string;
+  gradeLevel: string;
+}): StudentProfile => {
+  const currentList = loadStoredStudents();
+  const cleanEmail = data.email.trim().toLowerCase();
+
+  // Check if student profile already exists
+  const existing = currentList.find(
+    (s) => s.user.email.toLowerCase() === cleanEmail
+  );
+  if (existing) {
+    return existing;
+  }
+
+  const nameParts = data.fullName.trim().split(' ');
+  const firstName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : data.fullName.trim();
+  const lastName = nameParts.length > 1 ? nameParts[0] : '';
+  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+  const studentCode = `DLC-2026-${randomSuffix}`;
+
+  const newStudent: StudentProfile = {
+    id: `std-reg-${Date.now()}`,
+    userId: data.userId,
+    user: {
+      id: data.userId,
+      email: cleanEmail,
+      role: 'STUDENT',
+      firstName,
+      lastName,
+      phoneNumber: data.phoneNumber.trim(),
+      preferredLang: 'en',
+    },
+    studentCode,
+    icOrPassport: `140000-10-${randomSuffix}`,
+    gender: 'MALE',
+    schoolName: `${data.gradeLevel || 'Standard'} Primary School`,
+    level: mapGradeLevel(data.gradeLevel),
+    syllabus: mapSyllabus(data.gradeLevel),
+    parentName: `Parent of ${firstName}`,
+    parentPhone: data.phoneNumber.trim(),
+    enrolledClasses: [], // Initially EMPTY until Admin or Teacher enrolls them!
+    enrolledSubjects: [],
+    attendanceRate: 100,
+    monthlyFee: 0,
+    status: 'Active',
+    joinDate: new Date().toISOString().split('T')[0],
+    addressLine1: 'Registration Address Pending',
+    city: 'Kuala Lumpur',
+    area: 'Wilayah Persekutuan',
+  };
+
+  const updated = [newStudent, ...currentList];
+  saveStoredStudents(updated);
+  return newStudent;
+};
+
+// -----------------------------------------------------------------------------
+// CLASSES
+// -----------------------------------------------------------------------------
+export const loadStoredClasses = (): ClassItem[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CLASSES);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
+      return INITIAL_CLASSES;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_CLASSES;
+  } catch {
+    return INITIAL_CLASSES;
+  }
+};
+
+export const saveStoredClasses = (classes: ClassItem[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(classes));
+  } catch (e) {
+    console.error('Failed to save classes:', e);
+  }
+};
+
+// -----------------------------------------------------------------------------
+// MATERIALS
+// -----------------------------------------------------------------------------
+export const loadStoredMaterials = (): MaterialItem[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MATERIALS);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.MATERIALS, JSON.stringify(INITIAL_MATERIALS));
+      return INITIAL_MATERIALS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_MATERIALS;
+  } catch {
+    return INITIAL_MATERIALS;
+  }
+};
+
+export const saveStoredMaterials = (materials: MaterialItem[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.MATERIALS, JSON.stringify(materials));
+  } catch (e) {
+    console.error('Failed to save materials:', e);
+  }
+};
+
+// -----------------------------------------------------------------------------
+// ASSIGNMENTS (HOMEWORK)
+// -----------------------------------------------------------------------------
+export const loadStoredAssignments = (): AssignmentItem[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ASSIGNMENTS);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(INITIAL_ASSIGNMENTS));
+      return INITIAL_ASSIGNMENTS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_ASSIGNMENTS;
+  } catch {
+    return INITIAL_ASSIGNMENTS;
+  }
+};
+
+export const saveStoredAssignments = (assignments: AssignmentItem[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(assignments));
+  } catch (e) {
+    console.error('Failed to save assignments:', e);
+  }
+};
+
+// -----------------------------------------------------------------------------
+// SUBMISSIONS
+// -----------------------------------------------------------------------------
+export const loadStoredSubmissions = (): HomeworkSubmissionItem[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SUBMISSIONS);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(INITIAL_SUBMISSIONS));
+      return INITIAL_SUBMISSIONS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_SUBMISSIONS;
+  } catch {
+    return INITIAL_SUBMISSIONS;
+  }
+};
+
+export const saveStoredSubmissions = (submissions: HomeworkSubmissionItem[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(submissions));
+  } catch (e) {
+    console.error('Failed to save submissions:', e);
+  }
+};
+
+// -----------------------------------------------------------------------------
+// ATTENDANCE & INVOICES
+// -----------------------------------------------------------------------------
+export const loadStoredAttendance = (): AttendanceEntry[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ATTENDANCE);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(INITIAL_ATTENDANCE));
+      return INITIAL_ATTENDANCE;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_ATTENDANCE;
+  } catch {
+    return INITIAL_ATTENDANCE;
+  }
+};
+
+export const saveStoredAttendance = (att: AttendanceEntry[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(att));
+  } catch (e) {
+    console.error('Failed to save attendance:', e);
+  }
+};
+
+export const loadStoredInvoices = (): InvoiceRecord[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
+      return INITIAL_INVOICES;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_INVOICES;
+  } catch {
+    return INITIAL_INVOICES;
+  }
+};
+
+export const saveStoredInvoices = (invoices: InvoiceRecord[]) => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(invoices));
+  } catch (e) {
+    console.error('Failed to save invoices:', e);
+  }
+};

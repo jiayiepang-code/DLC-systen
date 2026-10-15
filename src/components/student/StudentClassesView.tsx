@@ -11,7 +11,7 @@ import {
   MessageSquare,
   PlayCircle,
   Share2,
-  User,
+  User as UserIcon,
   Users,
   Video,
   ChevronRight,
@@ -20,9 +20,11 @@ import {
   Send,
   X,
 } from 'lucide-react';
-import type { ClassItem, MaterialItem, HomeworkSubmissionItem } from '../../types';
+import type { ClassItem, MaterialItem, HomeworkSubmissionItem, User, StudentProfile } from '../../types';
 
 interface StudentClassesViewProps {
+  currentUser?: User | null;
+  studentProfile?: StudentProfile | null;
   classes: ClassItem[];
   materials?: MaterialItem[];
   submissions?: HomeworkSubmissionItem[];
@@ -30,6 +32,8 @@ interface StudentClassesViewProps {
 }
 
 export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
+  currentUser,
+  studentProfile,
   classes,
   materials = [],
   submissions = [],
@@ -41,18 +45,10 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
   const [askTeacherMsg, setAskTeacherMsg] = useState('');
   const [askTeacherToast, setAskTeacherToast] = useState(false);
 
-  const activeClass = classes.find((c) => c.id === selectedClassId) || classes[0] || {
-    id: 'cls-1',
-    code: 'MON-BC-0900',
-    name: 'Primary 6 SJKC - Bahasa Cina BC',
-    subject: 'Bahasa Cina Chinese (BC)',
-    classroom: 'Room Confucius (A-101)',
-    startTime: '09:00',
-    endTime: '11:00',
-    dayName: 'Monday',
-    tutorName: 'Teacher Cindy Wong (黄老师)',
-    monthlyFeeMYR: 100,
-  };
+  const studentName = currentUser?.firstName || studentProfile?.user.firstName || 'Student';
+  const hasEnrolledClasses = classes.length > 0;
+
+  const activeClass = classes.find((c) => c.id === selectedClassId) || classes[0];
 
   const handleSendTeacherMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,7 +114,68 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
       {/* ========================================================
           2. TWO-COLUMN LAYOUT: ENROLMENTS LIST + SELECTED CLASS
           ======================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {!hasEnrolledClasses ? (
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/90 shadow-sm text-center max-w-2xl mx-auto space-y-6 animate-in fade-in">
+          <div className="w-20 h-20 rounded-3xl bg-amber-50 border-2 border-amber-200 text-[#0D2D63] flex items-center justify-center mx-auto shadow-inner">
+            <GraduationCap className="w-10 h-10 text-amber-500" />
+          </div>
+
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Timetable & Classes Pending Admin Enrolment</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0D2D63]">
+              Welcome to Dream Learning Centre, {studentName}!
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed max-w-lg mx-auto">
+              Your student account has been created. The DLC Administration team is currently reviewing your registration and setting up your enrolled subjects, schedule matrix, and learning materials.
+            </p>
+          </div>
+
+          {/* Student Profile Card */}
+          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 text-left grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <span className="text-slate-400 block font-semibold text-[11px]">STUDENT NAME</span>
+              <span className="font-extrabold text-slate-800 text-sm">{studentName}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block font-semibold text-[11px]">STUDENT ID CODE</span>
+              <span className="font-extrabold text-slate-800 font-mono text-sm">
+                {studentProfile?.studentCode || 'DLC-2026-PENDING'}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400 block font-semibold text-[11px]">REGISTERED EMAIL</span>
+              <span className="font-extrabold text-slate-800 font-mono">
+                {currentUser?.email || studentProfile?.user.email || 'Registered Email'}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400 block font-semibold text-[11px]">ACADEMIC LEVEL</span>
+              <span className="font-extrabold text-slate-800">
+                {studentProfile?.level?.replace('_', ' ') || 'Primary 6'}
+              </span>
+            </div>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button
+              onClick={() => onNavigate('dashboard')}
+              className="px-6 py-3 rounded-xl bg-[#0D2D63] hover:bg-[#0a234d] text-white text-xs font-bold shadow-md transition cursor-pointer"
+            >
+              Go to Student Dashboard
+            </button>
+            <button
+              onClick={() => onNavigate('discussion')}
+              className="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition cursor-pointer"
+            >
+              Contact DLC Office / Discussion
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: List of Enrolments (4 cols) */}
         <div className="lg:col-span-4 space-y-3">
           <div className="text-xs font-black uppercase tracking-wider text-slate-400 px-1">
@@ -242,7 +299,7 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50/70 p-4 rounded-2xl border border-slate-200/80 text-xs">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-blue-100/80 text-blue-700 rounded-xl">
-                  <User className="w-4 h-4" />
+                  <UserIcon className="w-4 h-4" />
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 font-bold uppercase block">Teacher</span>
@@ -351,6 +408,7 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* ========================================================
           ASK TEACHER MODAL

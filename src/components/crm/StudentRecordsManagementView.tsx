@@ -40,6 +40,7 @@ interface StudentRecordsManagementViewProps {
   onUpdateStudent: (student: StudentProfile) => void;
   onNavigateToBilling?: (studentId: string) => void;
   onOpenTimetable?: (student: StudentProfile) => void;
+  onEnrollClassesClick?: (student: StudentProfile) => void;
 }
 
 export const StudentRecordsManagementView: React.FC<StudentRecordsManagementViewProps> = ({
@@ -54,6 +55,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   onUpdateStudent,
   onNavigateToBilling,
   onOpenTimetable,
+  onEnrollClassesClick,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
@@ -665,7 +667,11 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                     </p>
                   </div>
                   <button
-                    onClick={() => onEditStudentClick(currentStudent)}
+                    onClick={() =>
+                      onEnrollClassesClick
+                        ? onEnrollClassesClick(currentStudent)
+                        : onEditStudentClick(currentStudent)
+                    }
                     className="px-3.5 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-bold hover:bg-blue-900 transition flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />

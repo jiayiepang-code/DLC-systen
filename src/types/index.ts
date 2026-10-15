@@ -184,9 +184,11 @@ export interface AssignmentItem {
   id: string;
   classId: string;
   className: string;
+  subject?: string;
   tutorName: string;
   title: string;
   instructions: string;
+  description?: string;
   dueDate: string;
   maxScore: number;
   worksheetUrl?: string;
@@ -216,6 +218,7 @@ export interface HomeworkSubmissionItem {
   submittedAt: string;
   status: SubmissionStatus;
   score?: number;
+  gradedScore?: number;
   maxScore: number;
   tutorFeedback?: string;
   studentNotes?: string;

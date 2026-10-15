@@ -994,6 +994,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
           onUpdateStudent={onUpdateStudent}
           onNavigateToBilling={onNavigateToBilling}
           onOpenTimetable={(st) => openStudentDetail(st, 'timetable')}
+          onEnrollClassesClick={(st) => openStudentDetail(st, 'enroll')}
         />
       ) : (
         <>
