@@ -36,6 +36,7 @@ import {
   loadStoredSubmissions,
   saveStoredSubmissions,
 } from './services/storeService';
+import { dbSync } from './services/dbSyncService';
 import type {
   User,
   UserRole,
@@ -112,13 +113,51 @@ const MainApplication: React.FC = () => {
   const [assignments, setAssignments] = useState<AssignmentItem[]>(() => loadStoredAssignments());
   const [submissions, setSubmissions] = useState<HomeworkSubmissionItem[]>(() => loadStoredSubmissions());
 
-  // Automatically persist reactive store updates to LocalStorage
+  // Initial sync with Supabase cloud database
+  useEffect(() => {
+    let isMounted = true;
+    const fetchCloudData = async () => {
+      try {
+        const cloudStudents = await dbSync.fetchStudents();
+        if (isMounted && cloudStudents && cloudStudents.length > 0) {
+          setStudents(cloudStudents);
+        } else if (students.length > 0) {
+          dbSync.saveStudents(students);
+        }
+
+        const cloudClasses = await dbSync.fetchClasses();
+        if (isMounted && cloudClasses && cloudClasses.length > 0) {
+          setClasses(cloudClasses);
+        } else if (classes.length > 0) {
+          dbSync.saveClasses(classes);
+        }
+
+        const cloudInvoices = await dbSync.fetchInvoices();
+        if (isMounted && cloudInvoices && cloudInvoices.length > 0) {
+          setInvoices(cloudInvoices);
+        } else if (invoices.length > 0) {
+          dbSync.saveInvoices(invoices);
+        }
+      } catch (err) {
+        console.warn('Initial Supabase sync notice:', err);
+      }
+    };
+
+    fetchCloudData();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Automatically persist reactive store updates to LocalStorage and Supabase Cloud
   useEffect(() => {
     saveStoredStudents(students);
+    dbSync.saveStudents(students);
   }, [students]);
 
   useEffect(() => {
     saveStoredClasses(classes);
+    dbSync.saveClasses(classes);
   }, [classes]);
 
   useEffect(() => {
@@ -135,6 +174,7 @@ const MainApplication: React.FC = () => {
 
   useEffect(() => {
     saveStoredInvoices(invoices);
+    dbSync.saveInvoices(invoices);
   }, [invoices]);
 
   useEffect(() => {
