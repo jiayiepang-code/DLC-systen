@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v3',
+  STUDENTS: 'dlc_students_data_v4',
   CLASSES: 'dlc_classes_data_v3',
   ATTENDANCE: 'dlc_attendance_data_v3',
   INVOICES: 'dlc_invoices_data_v3',
