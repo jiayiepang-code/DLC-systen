@@ -263,6 +263,26 @@ const MainApplication: React.FC = () => {
     setStudents((prev) => prev.filter((s) => s.id !== studentId));
   };
 
+  const handleSyncGoogleSheetStudents = (syncedStudents: StudentProfile[]) => {
+    setStudents((prev) => {
+      const xiaobai = prev.filter(
+        (s) =>
+          s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
+          s.user.firstName.toLowerCase() === 'xiaobai'
+      );
+      const uniqueSheetStudents: StudentProfile[] = [];
+      const seenNames = new Set<string>();
+      syncedStudents.forEach((st) => {
+        const key = st.user.firstName.trim().toLowerCase();
+        if (!seenNames.has(key)) {
+          seenNames.add(key);
+          uniqueSheetStudents.push(st);
+        }
+      });
+      return [...xiaobai, ...uniqueSheetStudents];
+    });
+  };
+
   const handleMarkInvoicePaid = (invoiceId: string) => {
     setInvoices((prev) =>
       prev.map((inv) =>
@@ -522,6 +542,7 @@ const MainApplication: React.FC = () => {
                   onAddStudent={handleAddStudent}
                   onUpdateStudent={handleUpdateStudent}
                   onDeleteStudent={handleDeleteStudent}
+                  onSyncStudents={handleSyncGoogleSheetStudents}
                   onAddClass={handleAddClass}
                   onUpdateClass={handleUpdateClass}
                   onNavigateToBilling={(_stdId) => setCurrentModule('billing')}

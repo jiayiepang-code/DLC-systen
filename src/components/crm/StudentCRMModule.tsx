@@ -58,6 +58,7 @@ interface StudentCRMModuleProps {
   onAddStudent: (student: StudentProfile) => void;
   onUpdateStudent: (student: StudentProfile) => void;
   onDeleteStudent: (studentId: string) => void;
+  onSyncStudents?: (students: StudentProfile[]) => void;
   onAddClass?: (newClass: ClassItem) => void;
   onUpdateClass?: (updatedClass: ClassItem) => void;
   onNavigateToBilling?: (studentId: string) => void;
@@ -342,6 +343,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   onAddStudent,
   onUpdateStudent,
   onDeleteStudent,
+  onSyncStudents,
   onNavigateToBilling,
 }) => {
   const { t } = useI18n();
@@ -1047,24 +1049,44 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       if (parsedRows.length === 0) {
         showNotice('Connected to Google Sheet, but no student submission rows were detected yet.');
       } else {
-        setGoogleResponses((prev) => {
-          const prevMap = new Map(prev.map((r) => [r.studentName.toLowerCase(), r.imported]));
-          return parsedRows.map((r) => {
-            const isAlreadyEnrolled =
-              students.some(
-                (s) =>
-                  s.user.firstName.toLowerCase().includes(r.studentName.toLowerCase().slice(0, 8)) ||
-                  r.studentName.toLowerCase().includes(s.user.firstName.toLowerCase().slice(0, 8))
-              ) ||
-              prevMap.get(r.studentName.toLowerCase()) ||
-              false;
-            return {
-              ...r,
-              imported: isAlreadyEnrolled,
-            };
-          });
+        const convertedStudents: StudentProfile[] = parsedRows.map((row, idx) => {
+          const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
+          const finalFee = feeMatch ? parseInt(feeMatch[1], 10) : 100;
+          return {
+            id: `std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+            userId: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+            user: {
+              id: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+              email: row.email || `${row.studentName.toLowerCase().replace(/[^a-z0-9]/g, '')}@dlc.edu.my`,
+              role: 'STUDENT',
+              firstName: row.studentName,
+              lastName: row.chineseName ? `(${row.chineseName})` : '',
+              phoneNumber: row.parentPhone,
+              preferredLang: 'zh-CN',
+            },
+            studentCode: `DLC-2026-${String(idx + 1).padStart(4, '0')}`,
+            icOrPassport: row.icNumber,
+            gender: row.gender,
+            schoolName: row.schoolName,
+            level: row.level,
+            syllabus: row.syllabus,
+            parentName: row.parentName,
+            parentPhone: row.parentPhone,
+            packageId: row.tuitionPackage,
+            enrolledClasses: row.selectedClassIds && row.selectedClassIds.length > 0 ? row.selectedClassIds : ['cls-1'],
+            attendanceRate: 100,
+            monthlyFee: finalFee,
+            preferredTimeSlot: row.schedule || undefined,
+            status: 'Active',
+          };
         });
-        showNotice(`🎉 Successfully synced ${parsedRows.length} real students directly from your Google Sheet!`);
+
+        if (onSyncStudents) {
+          onSyncStudents(convertedStudents);
+        }
+
+        setGoogleResponses(parsedRows.map((r) => ({ ...r, imported: true })));
+        showNotice(`🎉 Successfully synced ${parsedRows.length} real students directly from your Google Sheet into CRM!`);
       }
     } catch (err: any) {
       console.error('Fetch Google Sheet failed:', err);
