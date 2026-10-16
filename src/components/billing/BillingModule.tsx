@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FileText,
   Printer,
@@ -15,9 +15,18 @@ import {
   Plus,
   Trash2,
   Edit3,
+  Zap,
+  Calendar,
+  ChevronDown,
+  Search,
+  Filter,
+  CheckCircle2,
+  Clock3,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import type { InvoiceRecord, UserRole, StudentProfile, PaymentMethod } from '../../types';
+import type { InvoiceRecord, UserRole, StudentProfile, PaymentMethod, InvoiceStatus } from '../../types';
 
 import jsPDF from 'jspdf';
 import { LOGO_BASE64 } from '../../assets/logoBase64';
@@ -28,6 +37,7 @@ interface BillingModuleProps {
   invoices: InvoiceRecord[];
   students?: StudentProfile[];
   onAddInvoice?: (newInvoice: InvoiceRecord) => void;
+  onBatchAddInvoices?: (newInvoices: InvoiceRecord[]) => void;
   onUpdateInvoice?: (updatedInvoice: InvoiceRecord) => void;
   onDeleteInvoice?: (invoiceId: string) => void;
   onMarkPaid: (invoiceId: string) => void;
@@ -38,6 +48,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   invoices,
   students = [],
   onAddInvoice,
+  onBatchAddInvoices,
   onUpdateInvoice,
   onDeleteInvoice,
   onMarkPaid,
@@ -133,6 +144,24 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   // Checkbox Selection State
   const [selectedInvoiceIds, setSelectedInvoiceIds] = useState<string[]>([]);
 
+  // Month & Cycle Calculations
+  const now = new Date();
+  const currentMonthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const nextMonthName = nextMonthDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const nextMonthYearMonth = `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}`;
+  const currentMonthYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+  // Batch Monthly Billing State
+  const [isBatchBillingModalOpen, setIsBatchBillingModalOpen] = useState(false);
+  const [batchTargetMonth, setBatchTargetMonth] = useState(nextMonthName);
+  const [batchDueDate, setBatchDueDate] = useState(`${nextMonthYearMonth}-07`);
+
+  // Filtering & Search State
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'PAID' | 'OVERDUE'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [monthFilter, setMonthFilter] = useState('ALL');
+
   // Edit Invoice State
   const [editingInvoice, setEditingInvoice] = useState<InvoiceRecord | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -146,6 +175,146 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     }
     return monthVal;
   };
+
+  // Quick In-Row Status Changer (Allows user to toggle Paid / Pending / Overdue manually)
+  const handleQuickStatusChange = (invoice: InvoiceRecord, newStatus: InvoiceStatus) => {
+    const isPaid = newStatus === 'PAID';
+    const updated: InvoiceRecord = {
+      ...invoice,
+      status: newStatus,
+      paidAt: isPaid
+        ? (invoice.paidAt || new Date().toISOString().replace('T', ' ').substring(0, 19))
+        : undefined,
+      receiptNumber: isPaid
+        ? (invoice.receiptNumber || formatReceiptNo(invoice))
+        : invoice.receiptNumber,
+    };
+    onUpdateInvoice?.(updated);
+    setPdfToast(`Updated ${invoice.studentName}'s invoice status to ${newStatus}!`);
+    setTimeout(() => setPdfToast(null), 3000);
+  };
+
+  // Bulk Status Changer (for selected checkboxes)
+  const handleBatchSetStatus = (newStatus: InvoiceStatus) => {
+    const isPaid = newStatus === 'PAID';
+    selectedInvoiceIds.forEach((id) => {
+      const inv = invoices.find((i) => i.id === id);
+      if (inv) {
+        const updated: InvoiceRecord = {
+          ...inv,
+          status: newStatus,
+          paidAt: isPaid
+            ? (inv.paidAt || new Date().toISOString().replace('T', ' ').substring(0, 19))
+            : undefined,
+          receiptNumber: isPaid
+            ? (inv.receiptNumber || formatReceiptNo(inv))
+            : inv.receiptNumber,
+        };
+        onUpdateInvoice?.(updated);
+      }
+    });
+    setPdfToast(`Updated ${selectedInvoiceIds.length} invoice(s) to ${newStatus}!`);
+    setSelectedInvoiceIds([]);
+    setTimeout(() => setPdfToast(null), 3500);
+  };
+
+  // Automated Monthly Billing Generator for all students
+  const handleConductBatchBilling = (targetMonth: string, dueDateStr: string, isSilent = false) => {
+    const activeStudents = students.filter((s) => s.status !== 'Inactive');
+    if (activeStudents.length === 0) {
+      if (!isSilent) {
+        setPdfToast('No active students found in CRM to bill.');
+        setTimeout(() => setPdfToast(null), 3000);
+      }
+      return;
+    }
+
+    // Filter students who don't already have an invoice for this targetMonth
+    const missingStudents = activeStudents.filter((std) => {
+      const hasInvoice = invoices.some(
+        (inv) =>
+          (inv.studentId === std.id ||
+            inv.studentName.toLowerCase().trim() === std.user.firstName.toLowerCase().trim()) &&
+          inv.billingMonth.toLowerCase().trim() === targetMonth.toLowerCase().trim()
+      );
+      return !hasInvoice;
+    });
+
+    if (missingStudents.length === 0) {
+      if (!isSilent) {
+        setPdfToast(`All active students already have invoices conducted for ${targetMonth}!`);
+        setTimeout(() => setPdfToast(null), 4000);
+      }
+      setIsBatchBillingModalOpen(false);
+      return;
+    }
+
+    const year = new Date().getFullYear();
+    const newInvoices: InvoiceRecord[] = missingStudents.map((std, idx) => {
+      const seq = String(invoices.length + idx + 1).padStart(2, '0');
+      const cleanParentName = std.parentName || 'Parent / Guardian';
+      const fee = std.monthlyFee || 100;
+      const studentFullName = `${std.user.firstName} ${std.user.lastName || ''}`.trim();
+      const issueDate = dueDateStr.substring(0, 7) + '-01';
+
+      return {
+        id: `inv-auto-${Date.now()}-${idx}-${std.id}`,
+        invoiceNumber: `DLC-INV-${Date.now().toString().slice(-4)}${String(idx + 1).padStart(2, '0')}`,
+        receiptNumber: `DLC-${year}-${seq}`,
+        referenceId: 'PENDING',
+        payerName: cleanParentName,
+        studentId: std.id,
+        studentName: studentFullName,
+        parentName: cleanParentName,
+        parentPhone: std.parentPhone || std.user.phoneNumber || '+60 11-6861 9946',
+        billingMonth: targetMonth,
+        issueDate,
+        dueDate: dueDateStr || `${dueDateStr.substring(0, 7)}-07`,
+        subtotalAmount: fee,
+        discountAmount: 0,
+        taxAmount: 0,
+        totalAmount: fee,
+        status: 'PENDING', // Conducted as PENDING! NOT marked as paid.
+        paymentMethod: 'BANK_TRANSFER_MANUAL',
+        recipientBank: 'CIMB',
+        notes: `Monthly tuition fee for ${targetMonth}`,
+        items: [
+          {
+            id: '1',
+            title: std.packageId || 'Monthly Tuition Package',
+            quantity: 1,
+            unitPrice: fee,
+            totalPrice: fee,
+          },
+        ],
+      };
+    });
+
+    if (onBatchAddInvoices) {
+      onBatchAddInvoices(newInvoices);
+    } else {
+      newInvoices.forEach((inv) => onAddInvoice?.(inv));
+    }
+
+    setIsBatchBillingModalOpen(false);
+    setPdfToast(
+      `🎉 Successfully conducted ${newInvoices.length} billing invoices for ${targetMonth} as PENDING! You can set status (Paid/Pending/Overdue) by yourself.`
+    );
+    setTimeout(() => setPdfToast(null), 5000);
+  };
+
+  // Automated check on the 1st of the month: conducts billing automatically if due
+  useEffect(() => {
+    const today = new Date();
+    const currentMonthLabel = today.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    const lastAutoMonth = localStorage.getItem('dlc_last_auto_billed_month');
+
+    if (today.getDate() === 1 && lastAutoMonth !== currentMonthLabel && students.length > 0) {
+      const yearMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+      handleConductBatchBilling(currentMonthLabel, `${yearMonth}-07`, true);
+      localStorage.setItem('dlc_last_auto_billed_month', currentMonthLabel);
+    }
+  }, [students.length]);
 
   const handleOpenCreateReceipt = () => {
     const year = new Date().getFullYear();
@@ -225,11 +394,48 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const formSubtotal = formItems.reduce((acc, item) => acc + item.totalPrice, 0);
   const formTotalDue = formSubtotal;
 
+  // Unique billing months from all invoices
+  const availableBillingMonths = Array.from(
+    new Set(invoices.map((inv) => inv.billingMonth).filter(Boolean))
+  );
+  if (!availableBillingMonths.includes(currentMonthName)) availableBillingMonths.push(currentMonthName);
+  if (!availableBillingMonths.includes(nextMonthName)) availableBillingMonths.push(nextMonthName);
+
   // Student role only sees their own tuition invoice (std-1)
-  const visibleInvoices =
+  const baseInvoices =
     currentRole === 'STUDENT'
       ? invoices.filter((inv) => inv.studentId === 'std-1')
       : invoices;
+
+  // Filtered invoices
+  const visibleInvoices = baseInvoices.filter((inv) => {
+    if (statusFilter === 'PAID' && inv.status !== 'PAID') return false;
+    if (statusFilter === 'PENDING' && inv.status !== 'PENDING' && inv.status !== 'ISSUED') return false;
+    if (statusFilter === 'OVERDUE' && inv.status !== 'OVERDUE') return false;
+    if (monthFilter !== 'ALL' && inv.billingMonth !== monthFilter) return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const match =
+        inv.studentName.toLowerCase().includes(q) ||
+        inv.parentName.toLowerCase().includes(q) ||
+        inv.invoiceNumber.toLowerCase().includes(q) ||
+        (inv.receiptNumber && inv.receiptNumber.toLowerCase().includes(q)) ||
+        (inv.referenceId && inv.referenceId.toLowerCase().includes(q));
+      if (!match) return false;
+    }
+
+    return true;
+  });
+
+  // Financial Stats
+  const totalInvoicedAmount = baseInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const paidInvoices = baseInvoices.filter((inv) => inv.status === 'PAID');
+  const paidAmount = paidInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const pendingInvoices = baseInvoices.filter((inv) => inv.status === 'PENDING' || inv.status === 'ISSUED');
+  const pendingAmount = pendingInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const overdueInvoices = baseInvoices.filter((inv) => inv.status === 'OVERDUE');
+  const overdueAmount = overdueInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
 
   const downloadPdfFile = (pdf: jsPDF, filename: string) => {
     try {
@@ -558,6 +764,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-100 text-blue-700">
+              Automated Billing Cycle (自动账单周期)
+            </span>
+            <span className="text-slate-400 text-xs hidden sm:inline">•</span>
+            <span className="text-slate-500 text-xs hidden sm:inline">
+              Auto-conducts on 1st of every month as PENDING
+            </span>
+          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.billing.title}
           </h1>
@@ -567,14 +782,325 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         </div>
 
         {currentRole === 'SUPER_ADMIN' && (
-          <button
-            onClick={handleOpenCreateReceipt}
-            className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t.billing.newInvoice}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* 1-Click Conduct Monthly Invoices */}
+            <button
+              onClick={() => setIsBatchBillingModalOpen(true)}
+              className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              title="Automatically conduct billing invoices for all students for the month as PENDING"
+            >
+              <Zap className="w-4 h-4 text-amber-300" />
+              <span>Conduct Monthly Invoices (批量生成月度账单)</span>
+            </button>
+
+            {/* Custom Individual Receipt Modal */}
+            <button
+              onClick={handleOpenCreateReceipt}
+              className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4 text-emerald-600" />
+              <span>+ Custom Receipt (单人收据)</span>
+            </button>
+          </div>
         )}
+      </div>
+
+      {/* Batch Monthly Billing Modal */}
+      {isBatchBillingModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
+            {/* Modal Header */}
+            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+                  <Zap className="w-4 h-4 text-amber-300" />
+                </span>
+                <div>
+                  <h3 className="font-bold text-sm">Conduct Monthly Invoices (批量生成月度账单)</h3>
+                  <p className="text-[11px] text-slate-400">
+                    Automatically conducts invoices for all active CRM students as PENDING.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsBatchBillingModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Content */}
+            <div className="p-6 space-y-4 text-xs">
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-amber-900">
+                <div className="font-bold flex items-center gap-1.5 text-xs text-amber-950">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                  <span>Important Note on Billing Status (账单状态说明):</span>
+                </div>
+                <p className="text-[11px] leading-relaxed">
+                  All newly generated invoices will be set to <strong>PENDING (待付款)</strong> with invoice receipt numbers. <strong>None will be marked as Paid</strong>. You have complete manual control to mark each student as <strong>Paid</strong>, <strong>Pending</strong>, or <strong>Overdue</strong> from the table.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Target Billing Month (账单月份):
+                </label>
+                <select
+                  value={batchTargetMonth}
+                  onChange={(e) => {
+                    const m = e.target.value;
+                    setBatchTargetMonth(m);
+                    const mMatch = m.match(/(\w+)\s+(\d{4})/);
+                    if (mMatch) {
+                      const d = new Date(`${mMatch[1]} 1, ${mMatch[2]}`);
+                      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                      setBatchDueDate(`${ym}-07`);
+                    }
+                  }}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"
+                >
+                  <option value={nextMonthName}>Next Month: {nextMonthName} (下个月 - 推荐)</option>
+                  <option value={currentMonthName}>Current Month: {currentMonthName} (当月)</option>
+                  {availableBillingMonths
+                    .filter((m) => m !== nextMonthName && m !== currentMonthName)
+                    .map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  Payment Due Date (付款截止日期):
+                </label>
+                <input
+                  type="date"
+                  value={batchDueDate}
+                  onChange={(e) => setBatchDueDate(e.target.value)}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 font-medium focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"
+                />
+              </div>
+
+              {/* Summary calculation */}
+              {(() => {
+                const activeStds = students.filter((s) => s.status !== 'Inactive');
+                const alreadyBilled = activeStds.filter((s) =>
+                  invoices.some(
+                    (inv) =>
+                      (inv.studentId === s.id ||
+                        inv.studentName.toLowerCase().trim() === s.user.firstName.toLowerCase().trim()) &&
+                      inv.billingMonth.toLowerCase().trim() === batchTargetMonth.toLowerCase().trim()
+                  )
+                );
+                const toBillCount = activeStds.length - alreadyBilled.length;
+                return (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Total Active Students in CRM:</span>
+                      <strong className="text-slate-900">{activeStds.length} students</strong>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Already Billed for {batchTargetMonth}:</span>
+                      <strong className="text-emerald-700">{alreadyBilled.length} students</strong>
+                    </div>
+                    <div className="border-t border-slate-200 pt-1.5 flex justify-between font-bold text-slate-900">
+                      <span>New Invoices to Conduct (as PENDING):</span>
+                      <span className="text-blue-700 font-mono text-sm">{toBillCount} Invoices</span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Actions */}
+            <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setIsBatchBillingModalOpen(false)}
+                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConductBatchBilling(batchTargetMonth, batchDueDate, false)}
+                className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              >
+                <Zap className="w-4 h-4 text-amber-300" />
+                <span>Confirm & Conduct Invoices</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Financial Overview Stats Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Total Invoiced */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>Total Invoiced (学费总开单)</span>
+            <FileText className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-slate-900 font-mono">
+            RM {totalInvoicedAmount.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-slate-400">
+            {baseInvoices.length} total invoice records
+          </div>
+        </div>
+
+        {/* Pending / Unpaid */}
+        <div
+          onClick={() => setStatusFilter(statusFilter === 'PENDING' ? 'ALL' : 'PENDING')}
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
+            statusFilter === 'PENDING'
+              ? 'border-amber-400 ring-2 ring-amber-400/20 bg-amber-50/20'
+              : 'border-slate-200/80 hover:border-amber-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-amber-800 text-xs font-semibold">
+            <span>Pending (待付款)</span>
+            <Clock className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-amber-700 font-mono">
+            RM {pendingAmount.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-amber-600 font-medium">
+            {pendingInvoices.length} unpaid invoices
+          </div>
+        </div>
+
+        {/* Paid / Collected */}
+        <div
+          onClick={() => setStatusFilter(statusFilter === 'PAID' ? 'ALL' : 'PAID')}
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
+            statusFilter === 'PAID'
+              ? 'border-emerald-400 ring-2 ring-emerald-400/20 bg-emerald-50/20'
+              : 'border-slate-200/80 hover:border-emerald-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-emerald-800 text-xs font-semibold">
+            <span>Paid / Collected (已收款)</span>
+            <CheckCircle className="w-4 h-4 text-emerald-500" />
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-emerald-700 font-mono">
+            RM {paidAmount.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-emerald-600 font-medium">
+            {paidInvoices.length} paid receipts
+          </div>
+        </div>
+
+        {/* Overdue */}
+        <div
+          onClick={() => setStatusFilter(statusFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE')}
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
+            statusFilter === 'OVERDUE'
+              ? 'border-rose-400 ring-2 ring-rose-400/20 bg-rose-50/20'
+              : 'border-slate-200/80 hover:border-rose-300'
+          }`}
+        >
+          <div className="flex items-center justify-between text-rose-800 text-xs font-semibold">
+            <span>Overdue (已逾期)</span>
+            <AlertCircle className="w-4 h-4 text-rose-500" />
+          </div>
+          <div className="text-lg sm:text-2xl font-black text-rose-700 font-mono">
+            RM {overdueAmount.toFixed(2)}
+          </div>
+          <div className="text-[11px] text-rose-600 font-medium">
+            {overdueInvoices.length} overdue invoices
+          </div>
+        </div>
+      </div>
+
+      {/* Filter Tabs & Search Controls */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        {/* Status Filter Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          <button
+            onClick={() => setStatusFilter('ALL')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              statusFilter === 'ALL'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            All Invoices ({baseInvoices.length})
+          </button>
+          <button
+            onClick={() => setStatusFilter('PENDING')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              statusFilter === 'PENDING'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>Pending ({pendingInvoices.length})</span>
+          </button>
+          <button
+            onClick={() => setStatusFilter('PAID')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              statusFilter === 'PAID'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+            }`}
+          >
+            <CheckCircle className="w-3.5 h-3.5" />
+            <span>Paid ({paidInvoices.length})</span>
+          </button>
+          <button
+            onClick={() => setStatusFilter('OVERDUE')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              statusFilter === 'OVERDUE'
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+            }`}
+          >
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>Overdue ({overdueInvoices.length})</span>
+          </button>
+        </div>
+
+        {/* Month Selector & Search Bar */}
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          {/* Month Filter */}
+          <div className="relative">
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 pr-7 text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer appearance-none"
+            >
+              <option value="ALL">All Months (全部月份)</option>
+              {availableBillingMonths.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          {/* Search Box */}
+          <div className="relative flex-1 sm:w-60">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search student, parent, receipt..."
+              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-slate-800 outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Generate Official Receipt Modal */}
@@ -1268,16 +1794,27 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
               </button>
 
               <button
-                onClick={() => {
-                  selectedInvoiceIds.forEach((id) => onMarkPaid(id));
-                  setPdfToast(`Marked ${selectedInvoiceIds.length} invoice(s) as Paid!`);
-                  setSelectedInvoiceIds([]);
-                  setTimeout(() => setPdfToast(null), 3500);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer"
+                onClick={() => handleBatchSetStatus('PAID')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer"
               >
                 <CheckCircle className="w-3.5 h-3.5" />
                 <span>Mark Paid (批量设为已付)</span>
+              </button>
+
+              <button
+                onClick={() => handleBatchSetStatus('PENDING')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer"
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Mark Pending (批量设为待付)</span>
+              </button>
+
+              <button
+                onClick={() => handleBatchSetStatus('OVERDUE')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-700 hover:bg-rose-600 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer"
+              >
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>Mark Overdue (批量设为逾期)</span>
               </button>
 
               <button
@@ -1373,32 +1910,56 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     </td>
                     <td className="py-4 px-4 text-slate-500">{inv.dueDate}</td>
                     <td className="py-4 px-4">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                          inv.status === 'PAID'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : inv.status === 'ISSUED'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
-                        {inv.status === 'PAID' ? (
-                          <>
-                            <CheckCircle className="w-3.5 h-3.5" />
-                            {t.billing.paid}
-                          </>
-                        ) : inv.status === 'ISSUED' ? (
-                          <>
-                            <Clock className="w-3.5 h-3.5" />
-                            {t.billing.issued}
-                          </>
-                        ) : (
-                          <>
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {t.billing.overdue}
-                          </>
-                        )}
-                      </span>
+                      {currentRole === 'SUPER_ADMIN' ? (
+                        <div className="relative inline-block">
+                          <select
+                            value={inv.status === 'ISSUED' ? 'PENDING' : inv.status}
+                            onChange={(e) => handleQuickStatusChange(inv, e.target.value as InvoiceStatus)}
+                            className={`font-extrabold text-[11px] rounded-lg pl-2.5 pr-6 py-1.5 border appearance-none cursor-pointer outline-none transition shadow-2xs font-sans ${
+                              inv.status === 'PAID'
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                                : inv.status === 'OVERDUE'
+                                ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
+                                : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                            }`}
+                            title="Click to toggle / set status: Paid, Pending, or Overdue"
+                          >
+                            <option value="PENDING">🟡 PENDING (待付款)</option>
+                            <option value="PAID">🟢 PAID (已付)</option>
+                            <option value="OVERDUE">🔴 OVERDUE (逾期)</option>
+                          </select>
+                          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-slate-500">
+                            <ChevronDown className="w-3 h-3" />
+                          </div>
+                        </div>
+                      ) : (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                            inv.status === 'PAID'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : inv.status === 'OVERDUE'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {inv.status === 'PAID' ? (
+                            <>
+                              <CheckCircle className="w-3.5 h-3.5" />
+                              {t.billing.paid}
+                            </>
+                          ) : inv.status === 'OVERDUE' ? (
+                            <>
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              {t.billing.overdue}
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="w-3.5 h-3.5" />
+                              PENDING
+                            </>
+                          )}
+                        </span>
+                      )}
                     </td>
                     <td className="py-4 px-4 text-right space-x-1.5 whitespace-nowrap">
                       {/* Edit Button */}

@@ -302,6 +302,10 @@ const MainApplication: React.FC = () => {
     setInvoices((prev) => [newInv, ...prev]);
   };
 
+  const handleBatchAddInvoices = (newInvs: InvoiceRecord[]) => {
+    setInvoices((prev) => [...newInvs, ...prev]);
+  };
+
   const handleUpdateInvoice = (updated: InvoiceRecord) => {
     setInvoices((prev) => prev.map((inv) => (inv.id === updated.id ? updated : inv)));
   };
@@ -572,6 +576,7 @@ const MainApplication: React.FC = () => {
                   invoices={invoices}
                   students={students}
                   onAddInvoice={handleAddInvoice}
+                  onBatchAddInvoices={handleBatchAddInvoices}
                   onUpdateInvoice={handleUpdateInvoice}
                   onDeleteInvoice={handleDeleteInvoice}
                   onMarkPaid={handleMarkInvoicePaid}
