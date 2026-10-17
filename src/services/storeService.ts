@@ -20,9 +20,9 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v4',
-  CLASSES: 'dlc_classes_data_v3',
-  ATTENDANCE: 'dlc_attendance_data_v3',
+  STUDENTS: 'dlc_students_data_v6',
+  CLASSES: 'dlc_classes_data_v6',
+  ATTENDANCE: 'dlc_attendance_data_v6',
   INVOICES: 'dlc_invoices_data_v6',
   MATERIALS: 'dlc_materials_data_v3',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
@@ -118,7 +118,10 @@ export const loadStoredStudents = (): StudentProfile[] => {
       return seeded;
     }
     const parsed: StudentProfile[] = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
+    const hasLegacy = Array.isArray(parsed) && parsed.some(
+      (s) => s.enrolledClasses?.includes('cls-6') || s.enrolledClasses?.includes('cls-1') || s.enrolledClasses?.includes('cls-5')
+    );
+    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
       const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
       return seeded;
@@ -213,7 +216,14 @@ export const loadStoredClasses = (): ClassItem[] => {
       return INITIAL_CLASSES;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_CLASSES;
+    const hasLegacy = Array.isArray(parsed) && parsed.some(
+      (c) => c.id === 'cls-1' || c.id === 'cls-mon-bc-1' || c.id === 'cls-tue-bm-1'
+    );
+    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
+      return INITIAL_CLASSES;
+    }
+    return parsed;
   } catch {
     return INITIAL_CLASSES;
   }

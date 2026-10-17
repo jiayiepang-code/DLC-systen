@@ -135,12 +135,18 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
 
   // Unique list of teachers from classes + presets
   const teacherList = PRESET_TEACHERS.map((pt) => {
-    const matchingClasses = classes.filter(
-      (c) =>
-        (c.tutorName.includes(pt.name.split(' ')[0]) ||
-          pt.name.includes(c.tutorName.split(' ')[0])) &&
-        c.dayOfWeek === selectedDayOfWeek
-    );
+    const matchingClasses = classes.filter((c) => {
+      if (c.dayOfWeek !== selectedDayOfWeek) return false;
+      if (c.tutorId && c.tutorId === pt.id) return true;
+      // Extract key name components (e.g. "Cindy", "Farah", "Lily", "Jennifer", "David", "Syafiq", "Nabila", "Haziq")
+      const keyToken = pt.id.replace('t-', '').toLowerCase();
+      const tutorLower = (c.tutorName || '').toLowerCase();
+      return (
+        tutorLower.includes(keyToken) ||
+        tutorLower.includes(pt.name.toLowerCase()) ||
+        pt.name.toLowerCase().includes(tutorLower)
+      );
+    });
     return {
       ...pt,
       dayClasses: matchingClasses,
@@ -243,6 +249,27 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
               <Plus className="w-5 h-5 font-bold" />
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Timetable Slot Policy Bar */}
+      <div className="bg-gradient-to-r from-blue-50/70 via-slate-50 to-amber-50/60 border-b border-slate-200/80 px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span className="font-extrabold text-slate-800">
+            Center Timetable Schedule Policy:
+          </span>
+          <span className="text-slate-600">
+            Weekday (Mon–Fri) is strictly <strong className="text-slate-900">Afternoon Only (1:00 PM – 5:00 PM)</strong>. Only Saturday has <strong className="text-slate-900">Morning Slots (9:00 AM – 11:00 AM)</strong>.
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-extrabold border border-amber-300/80 shadow-2xs">
+            ☀️ Saturday: 09:00 - 11:00 AM (Morning)
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-extrabold border border-blue-300/80 shadow-2xs">
+            ⛅ Weekdays: 1:00 - 5:00 PM (Afternoon)
+          </span>
         </div>
       </div>
 
