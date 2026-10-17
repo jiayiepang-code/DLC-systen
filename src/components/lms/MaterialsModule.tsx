@@ -18,14 +18,17 @@ import {
   UploadCloud,
   BookOpen,
   GraduationCap,
+  Users,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MaterialItem, MaterialType, UserRole, ClassItem, StudentProfile } from '../../types';
+import { MaterialPreviewModal } from './MaterialPreviewModal';
 
 interface MaterialsModuleProps {
   currentRole: UserRole;
   materials: MaterialItem[];
   classes?: ClassItem[];
+  students?: StudentProfile[];
   studentProfile?: StudentProfile | null;
   onAddMaterial?: (material: MaterialItem) => void;
   onNavigateHomework?: () => void;
@@ -55,6 +58,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   currentRole,
   materials,
   classes = [],
+  students = [],
   studentProfile,
   onAddMaterial,
   onNavigateHomework,
@@ -63,6 +67,8 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
   const [selectedGrade, setSelectedGrade] = useState<string>('ALL');
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [viewingMaterial, setViewingMaterial] = useState<MaterialItem | null>(null);
+  const [previewInitialTab, setPreviewInitialTab] = useState<'document' | 'students'>('document');
 
   // New Material form state for Tutors/Admins
   const [newTitle, setNewTitle] = useState('');
@@ -128,6 +134,48 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
     if (filterGrade === 'ALL') return true;
     const grade = getMaterialGrade(m);
     return grade.toLowerCase() === filterGrade.toLowerCase();
+  };
+
+  const getEligibleStudents = (mat: MaterialItem): StudentProfile[] => {
+    return students.filter((st) => {
+      if (st.enrolledClasses?.includes(mat.classId)) return true;
+      const enrolledClassObjects = classes.filter((c) => st.enrolledClasses?.includes(c.id));
+      if (enrolledClassObjects.some((c) => c.name.toLowerCase() === mat.className.toLowerCase())) {
+        return true;
+      }
+      const matSub = (mat.subject || '').toLowerCase();
+      const matGrd = (mat.grade || getMaterialGrade(mat) || '').toLowerCase();
+      const stLevel = (st.level || '').toLowerCase().replace('_', ' ');
+
+      const gradeMatches =
+        (matGrd.includes('primary 1') && stLevel.includes('primary 1')) ||
+        (matGrd.includes('primary 2') && stLevel.includes('primary 2')) ||
+        (matGrd.includes('primary 3') && stLevel.includes('primary 3')) ||
+        (matGrd.includes('primary 4') && stLevel.includes('primary 4')) ||
+        (matGrd.includes('primary 5') && stLevel.includes('primary 5')) ||
+        (matGrd.includes('primary 6') && stLevel.includes('primary 6')) ||
+        (matGrd.includes('tadika') && stLevel.includes('tadika'));
+
+      if (gradeMatches) {
+        if (matSub.includes('chinese') || matSub.includes('华文') || matSub.includes('bc')) {
+          return st.enrolledSubjects?.includes('bc') || st.syllabus === 'SJKC';
+        }
+        if (matSub.includes('melayu') || matSub.includes('bm')) {
+          return st.enrolledSubjects?.includes('bm') || st.syllabus === 'SK';
+        }
+        if (matSub.includes('math')) {
+          return st.enrolledSubjects?.includes('math');
+        }
+        if (matSub.includes('science') || matSub.includes('sc')) {
+          return st.enrolledSubjects?.includes('sci');
+        }
+        if (matSub.includes('english') || matSub.includes('bi')) {
+          return st.enrolledSubjects?.includes('bi');
+        }
+        return true;
+      }
+      return false;
+    });
   };
 
   // Filter materials for enrolled students
@@ -650,71 +698,140 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((mat) => (
-            <div
-              key={mat.id}
-              className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                      {mat.subject} • Week {mat.weekNumber}
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
-                      {getMaterialGrade(mat)}
-                    </span>
+          {filtered.map((mat) => {
+            const eligibleStudents = getEligibleStudents(mat);
+
+            return (
+              <div
+                key={mat.id}
+                className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 hover:shadow-md transition flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                        {mat.subject} • Week {mat.weekNumber}
+                      </span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                        {getMaterialGrade(mat)}
+                      </span>
+                    </div>
+
+                    {mat.isLocked ? (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
+                        <Lock className="w-3 h-3" />
+                        {t.materials.lockedUntil} ({mat.releaseDate})
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
+                        <Unlock className="w-3 h-3" />
+                        {t.materials.unlocked}
+                      </span>
+                    )}
                   </div>
 
-                  {mat.isLocked ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">
-                      <Lock className="w-3 h-3" />
-                      {t.materials.lockedUntil} ({mat.releaseDate})
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">
-                      <Unlock className="w-3 h-3" />
-                      {t.materials.unlocked}
-                    </span>
+                  <div className="flex items-start gap-3 my-3">
+                    <div className="p-3 rounded-xl bg-slate-100 text-slate-700 flex-shrink-0">
+                      {mat.type === 'VIDEO_RECORDING' ? (
+                        <Video className="w-6 h-6 text-purple-600" />
+                      ) : mat.type === 'SLIDES_PPT' ? (
+                        <Presentation className="w-6 h-6 text-amber-600" />
+                      ) : (
+                        <FileText className="w-6 h-6 text-blue-600" />
+                      )}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-sm leading-snug">
+                        {mat.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">{mat.chapter}</p>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400 mt-2">
+                    Class: {mat.className} • Size: {mat.fileSize}
+                  </div>
+
+                  {/* Which Students Can View This Material */}
+                  {currentRole !== 'STUDENT' && (
+                    <div className="mt-3.5 pt-3 border-t border-slate-100">
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-blue-600" />
+                          <span>Can View ({eligibleStudents.length} Students)</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setViewingMaterial(mat);
+                            setPreviewInitialTab('students');
+                          }}
+                          className="text-[10px] text-blue-600 font-bold hover:underline cursor-pointer"
+                        >
+                          View Students →
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1">
+                        {eligibleStudents.slice(0, 3).map((st) => (
+                          <span
+                            key={st.id}
+                            className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold truncate max-w-[130px]"
+                          >
+                            {st.user.firstName}
+                          </span>
+                        ))}
+                        {eligibleStudents.length > 3 && (
+                          <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold">
+                            +{eligibleStudents.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   )}
                 </div>
 
-                <div className="flex items-start gap-3 my-3">
-                  <div className="p-3 rounded-xl bg-slate-100 text-slate-700 flex-shrink-0">
-                    {mat.type === 'VIDEO_RECORDING' ? (
-                      <Video className="w-6 h-6 text-purple-600" />
-                    ) : mat.type === 'SLIDES_PPT' ? (
-                      <Presentation className="w-6 h-6 text-amber-600" />
-                    ) : (
-                      <FileText className="w-6 h-6 text-blue-600" />
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm leading-snug">
-                      {mat.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1">{mat.chapter}</p>
-                  </div>
-                </div>
+                {/* Card Action Buttons: Preview & View first or Direct Download */}
+                <div className="pt-3.5 mt-3.5 border-t border-slate-100 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={mat.isLocked}
+                    onClick={() => {
+                      setViewingMaterial(mat);
+                      setPreviewInitialTab('document');
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] disabled:opacity-40 text-white text-xs font-bold rounded-xl transition shadow-xs cursor-pointer active:scale-95"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-yellow-300" />
+                    <span>Preview &amp; View</span>
+                  </button>
 
-                <div className="text-[11px] text-slate-400 mt-2">
-                  Class: {mat.className} • Size: {mat.fileSize}
+                  <button
+                    type="button"
+                    disabled={mat.isLocked}
+                    onClick={() => handleDownload(mat)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 text-xs font-bold rounded-xl transition cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Download</span>
+                  </button>
                 </div>
               </div>
-
-              <div className="pt-4 mt-4 border-t border-slate-100">
-                <button
-                  disabled={mat.isLocked}
-                  onClick={() => handleDownload(mat)}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:hover:bg-slate-100 text-slate-800 text-xs font-bold rounded-xl transition"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  {mat.isLocked ? 'Scheduled Release Locked' : t.materials.download}
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {/* Material Document Preview & Eligible Students Access Modal */}
+      {viewingMaterial && (
+        <MaterialPreviewModal
+          material={viewingMaterial}
+          students={students}
+          classes={classes}
+          initialTab={previewInitialTab}
+          onClose={() => setViewingMaterial(null)}
+          onDownload={handleDownload}
+        />
       )}
     </div>
   );

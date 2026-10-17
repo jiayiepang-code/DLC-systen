@@ -597,6 +597,7 @@ const MainApplication: React.FC = () => {
                   currentRole={currentRole}
                   materials={materials}
                   classes={classes}
+                  students={students}
                   studentProfile={currentStudentProfile}
                   onAddMaterial={handleAddMaterial}
                   onNavigateHomework={() => handleNavigate('homework')}
