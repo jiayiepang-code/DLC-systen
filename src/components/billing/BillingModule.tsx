@@ -765,15 +765,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-100 text-blue-700">
-              Automated Billing Cycle (自动账单周期)
-            </span>
-            <span className="text-slate-400 text-xs hidden sm:inline">•</span>
-            <span className="text-slate-500 text-xs hidden sm:inline">
-              Auto-conducts on 1st of every month as PENDING
-            </span>
-          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.billing.title}
           </h1>
@@ -1744,7 +1735,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         </div>
       )}
 
-      {/* Online Payment Modal (ToyyibPay / FPX / DuitNow) */}
+      {/* Online Tuition Payment Modal (Bank Transfer / Cash) */}
       {onlinePayModalInvoice && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto flex items-center justify-center">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 border border-slate-200">
@@ -1775,35 +1766,65 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 Select Payment Channel:
               </div>
 
-              {/* ToyyibPay FPX */}
-              <button
-                onClick={() => {
-                  onMarkPaid(onlinePayModalInvoice.id);
-                  setOnlinePayModalInvoice(null);
-                }}
-                className="w-full p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition text-left flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-slate-800">FPX Online Banking</div>
-                  <div className="text-[11px] text-slate-500">Maybank, CIMB, Public Bank, Hong Leong via ToyyibPay</div>
+              {/* Online Bank Transfer */}
+              <div className="p-3.5 rounded-xl border border-blue-200 bg-blue-50/40 text-left space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <Building className="w-4 h-4 text-blue-600" />
+                    <span>Online Bank Transfer (线上银行转账)</span>
+                  </div>
+                  <span className="font-bold text-blue-700 font-mono text-xs">
+                    RM {onlinePayModalInvoice.totalAmount.toFixed(2)}
+                  </span>
                 </div>
-                <span className="font-bold text-blue-600">Pay RM {onlinePayModalInvoice.totalAmount}</span>
-              </button>
+                <div className="bg-white p-2.5 rounded-lg border border-blue-100 text-[11px] space-y-0.5">
+                  <div className="text-slate-500">
+                    Bank: <strong className="text-slate-900 font-bold uppercase">{onlinePayModalInvoice.recipientBank || 'MAYBANK'}</strong>
+                  </div>
+                  <div className="text-slate-500">
+                    Account No: <strong className="text-slate-900 font-mono font-bold">{onlinePayModalInvoice.recipientAccount || '5141 2345 6789'}</strong>
+                  </div>
+                  <div className="text-slate-500">
+                    Account Name: <strong className="text-slate-900 font-bold uppercase">DREAM LEARNING CENTER</strong>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMarkPaid(onlinePayModalInvoice.id);
+                    setOnlinePayModalInvoice(null);
+                  }}
+                  className="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition shadow-xs cursor-pointer"
+                >
+                  I Have Completed Online Transfer (已完成转账)
+                </button>
+              </div>
 
-              {/* DuitNow QR */}
-              <button
-                onClick={() => {
-                  onMarkPaid(onlinePayModalInvoice.id);
-                  setOnlinePayModalInvoice(null);
-                }}
-                className="w-full p-3 rounded-xl border border-slate-200 hover:border-pink-500 hover:bg-pink-50/30 transition text-left flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-bold text-slate-800">DuitNow QR Instant Pay</div>
-                  <div className="text-[11px] text-slate-500">Scan via TNG eWallet, GrabPay, ShopeePay or Bank Apps</div>
+              {/* Cash Payment */}
+              <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 text-left space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span>Cash Payment (现金付款)</span>
+                  </div>
+                  <span className="font-bold text-emerald-700 font-mono text-xs">
+                    RM {onlinePayModalInvoice.totalAmount.toFixed(2)}
+                  </span>
                 </div>
-                <span className="font-bold text-pink-600">Scan QR</span>
-              </button>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Pay cash directly at the Dream Learning Center front desk or reception counter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMarkPaid(onlinePayModalInvoice.id);
+                    setOnlinePayModalInvoice(null);
+                  }}
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition shadow-xs cursor-pointer"
+                >
+                  Pay via Cash at Counter (中心现金付款)
+                </button>
+              </div>
             </div>
           </div>
         </div>
