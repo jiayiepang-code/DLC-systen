@@ -37,8 +37,15 @@ import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
 
 export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
   if (st.tuitionMode) return st.tuitionMode;
-  const str = `${st.packageId || ''} ${st.user.firstName || ''} ${st.preferredTimeSlot || ''}`.toLowerCase();
+  const str = `${st.packageId || ''} ${st.user.firstName || ''} ${st.user.lastName || ''} ${st.preferredTimeSlot || ''}`.toLowerCase();
   if (str.includes('online') || str.includes('网课') || str.includes('zoom') || str.includes('voov')) {
+    return 'ONLINE';
+  }
+  if (['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(st.id)) {
+    return 'ONLINE';
+  }
+  const fullName = `${st.user.firstName || ''} ${st.user.lastName || ''}`.toLowerCase();
+  if (fullName.includes('ara marjorie') || fullName.includes('maryam medina') || fullName.includes('logan david')) {
     return 'ONLINE';
   }
   return 'PHYSICAL';

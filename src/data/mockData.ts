@@ -2708,7 +2708,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
       role: 'STUDENT',
       firstName: 'Xiaobai',
       lastName: '',
-      phoneNumber: '+60 19-882 1234',
+      phoneNumber: '0165856188',
       preferredLang: 'zh-CN',
     },
     password: 'student123',

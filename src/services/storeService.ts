@@ -65,7 +65,8 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
   const hasXiaobai = list.some(
     (s) =>
       s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
-      s.user.email.toLowerCase() === 'xiaobai@dlc.edu.my'
+      s.user.email.toLowerCase() === 'xiaobai@dlc.edu.my' ||
+      s.user.firstName.toLowerCase() === 'xiaobai'
   );
 
   let currentList = list;
@@ -79,7 +80,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
         role: 'STUDENT',
         firstName: 'xiaobai',
         lastName: '',
-        phoneNumber: '+60 19-882 1234',
+        phoneNumber: '0165856188',
         preferredLang: 'zh-CN',
       },
       studentCode: 'DLC-2026-0088',
@@ -89,7 +90,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
       level: 'PRIMARY_6',
       syllabus: 'SJKC',
       parentName: 'Mr. Hao',
-      parentPhone: '+60 19-882 1234',
+      parentPhone: '0165856188',
       enrolledClasses: ['cls-1', 'cls-2', 'cls-3', 'cls-4', 'cls-5'], // Default enrolled
       enrolledSubjects: ['bc', 'bm', 'bi', 'math', 'sci'],
       attendanceRate: 100,
@@ -104,7 +105,29 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
     currentList = [xiaobaiStudent, ...currentList];
   }
 
-  // Ensure Ara Marjorie, Maryam Medina, and Logan David Utz are always present
+  // Update Mr. Hao parent phone number to 0165856188 for all Xiaobai records
+  currentList = currentList.map((s) => {
+    if (
+      s.id === 'std-xiaobai-1' ||
+      s.user.email?.toLowerCase() === 'haowhao0725@gmail.com' ||
+      s.user.email?.toLowerCase() === 'xiaobai@dlc.edu.my' ||
+      s.user.firstName?.toLowerCase() === 'xiaobai' ||
+      s.parentName?.toLowerCase().includes('hao')
+    ) {
+      return {
+        ...s,
+        parentName: 'Mr. Hao',
+        parentPhone: '0165856188',
+        user: {
+          ...s.user,
+          phoneNumber: '0165856188',
+        },
+      };
+    }
+    return s;
+  });
+
+  // Ensure Ara Marjorie, Maryam Medina, and Logan David Utz are always present and set to ONLINE
   const onlineIds = ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'];
   const onlineStudentsFromMock = INITIAL_STUDENTS.filter((s) => onlineIds.includes(s.id));
   for (const onl of onlineStudentsFromMock) {
@@ -120,7 +143,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
         tuitionMode: 'ONLINE',
       };
     } else {
-      currentList.push(onl);
+      currentList.push({ ...onl, tuitionMode: 'ONLINE' });
     }
   }
 
@@ -149,6 +172,7 @@ export const loadStoredStudents = (): StudentProfile[] => {
       return seeded;
     }
     const verified = ensureXiaobaiStudent(parsed);
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(verified));
     return verified;
   } catch {
     return ensureXiaobaiStudent(INITIAL_STUDENTS);
