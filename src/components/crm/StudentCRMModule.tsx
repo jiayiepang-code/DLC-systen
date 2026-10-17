@@ -1343,31 +1343,9 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 
       {/* View Mode Toggle Switcher */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex bg-slate-200/80 p-1 rounded-2xl">
-          <button
-            type="button"
-            onClick={() => setCrmViewMode('split')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
-              crmViewMode === 'split'
-                ? 'bg-[#0f2b5c] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Users className="w-4 h-4 text-cyan-400" />
-            <span>Student Records Directory (SimTrain Eco Style)</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCrmViewMode('grid')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
-              crmViewMode === 'grid'
-                ? 'bg-[#0f2b5c] text-white shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Layers className="w-4 h-4 text-amber-400" />
-            <span>Cards Grid View</span>
-          </button>
+        <div className="flex items-center gap-2 px-4 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-black shadow-xs">
+          <Users className="w-4 h-4 text-cyan-400" />
+          <span>Students Records</span>
         </div>
 
         <div className="text-xs text-slate-500 font-semibold">
