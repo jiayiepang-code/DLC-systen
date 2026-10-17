@@ -646,9 +646,9 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                         <span>{currentStudent.schoolName}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                        <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
                         <span>
-                          {currentStudent.city || 'Malaysia'}, {currentStudent.area || ''}
+                          Package: <strong>{currentStudent.packageId || 'Tuition Package'}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -661,221 +661,204 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                   </div>
                 </div>
 
-                {/* 4 Clean Grouped Section Cards */}
+                {/* Recreated Profile Cards: Exactly Matched to Google Form Data (No Address) */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* SECTION 1: Personal Details */}
+                  {/* CARD 1: Student Information (学生基本资料) */}
                   <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
                     <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                       <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
                         <User className="w-4 h-4" />
                       </div>
-                      <h3 className="font-extrabold text-sm text-slate-900">Personal Details</h3>
+                      <div>
+                        <h3 className="font-extrabold text-sm text-slate-900">Student Information (学生资料)</h3>
+                        <p className="text-[11px] text-slate-400">Verified from Google Form Registration</p>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3.5 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Alternate Name</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.alternateName || '-'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Student Name (学生姓名)</span>
+                        <span className="font-bold text-slate-900 block text-sm">
+                          {currentStudent.user.firstName}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">IC Number</span>
-                        <span className="font-bold text-slate-800 font-mono">
+                        <span className="text-[11px] text-slate-400 block font-medium">Chinese Name (中文名)</span>
+                        <span className="font-bold text-slate-900 block text-sm">
+                          {currentStudent.user.lastName || currentStudent.alternateName || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">IC / Passport No (身份证号)</span>
+                        <span className="font-bold text-slate-900 font-mono block">
                           {currentStudent.icOrPassport || '-'}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Date Of Birth</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.dob || '27/01/2018'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Gender (性别)</span>
+                        <span className="font-bold text-slate-900 block">
+                          {currentStudent.gender === 'FEMALE' ? 'Female (女 ♀)' : 'Male (男 ♂)'}
+                        </span>
+                      </div>
+
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">School Name (就读学校)</span>
+                        <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
+                          <School className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                          <span>{currentStudent.schoolName}</span>
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Race</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.race || 'Chinese'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Grade / Standard (年级)</span>
+                        <span className="font-bold text-slate-900 block">
+                          {currentStudent.level.replace('PRIMARY_', 'Primary ').replace('FORM_', 'Form ').replace('TADIKA_', 'Tadika ')}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Religion</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.religion || 'Buddhist'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Gender</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.gender === 'FEMALE' ? 'Female (♀)' : 'Male (♂)'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Syllabus (体系)</span>
+                        <span className="font-bold text-slate-900 block">
+                          {currentStudent.syllabus === 'SJKC'
+                            ? 'SJKC (华小体系)'
+                            : currentStudent.syllabus === 'SK'
+                            ? 'SK (国小体系)'
+                            : currentStudent.syllabus === 'SMK'
+                            ? 'SMK (国中体系)'
+                            : 'Tadika (幼教启蒙)'}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* SECTION 2: Academy Details */}
+                  {/* CARD 2: Tuition Package & Schedule (补习配套与时间) */}
                   <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
                     <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                       <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
                         <GraduationCap className="w-4 h-4" />
                       </div>
-                      <h3 className="font-extrabold text-sm text-slate-900">Academy Details</h3>
+                      <div>
+                        <h3 className="font-extrabold text-sm text-slate-900">Tuition Package & Schedule (补习课程)</h3>
+                        <p className="text-[11px] text-slate-400">Class Enrolment & Schedule Details</p>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3.5 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Join Date</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.joinDate || '27/06/2024'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Tuition Mode (补习模式)</span>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mt-0.5 ${
+                            getTuitionMode(currentStudent) === 'ONLINE'
+                              ? 'bg-purple-100 text-purple-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {getTuitionMode(currentStudent) === 'ONLINE' ? (
+                            <>
+                              <Globe className="w-3 h-3 text-purple-600" />
+                              <span>Online (网课班)</span>
+                            </>
+                          ) : (
+                            <>
+                              <Building className="w-3 h-3 text-blue-600" />
+                              <span>Physical (实体班)</span>
+                            </>
+                          )}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Level</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.level.startsWith('TADIKA_')
-                            ? 'Kinder 1 (K1)'
-                            : currentStudent.level.replace('_', ' ')}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Student Group</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.studentGroup || '-'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">ID Card No</span>
-                        <span className="font-bold text-slate-800 font-mono">
-                          {currentStudent.idCardNo || currentStudent.studentCode}
+                        <span className="text-[11px] text-slate-400 block font-medium">Monthly Tuition (每月学费)</span>
+                        <span className="font-black text-emerald-700 text-sm block">
+                          RM {currentStudent.monthlyFee}.00 / month
                         </span>
                       </div>
 
                       <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">School</span>
-                        <span className="font-bold text-slate-800 truncate block">
-                          {currentStudent.schoolName}
+                        <span className="text-[11px] text-slate-400 block font-medium">Enrolled Package (所选配套)</span>
+                        <span className="font-bold text-slate-900 block mt-0.5">
+                          {currentStudent.packageId || 'Single / Full Subject Package'}
                         </span>
                       </div>
 
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Agent / Referral</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.agent || '-'}
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">Tuition Schedule (上课时间)</span>
+                        <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
+                          <Calendar className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
+                          <span>{currentStudent.preferredTimeSlot || 'Standard Class Hours (1PM-3PM / 3PM-5PM)'}</span>
                         </span>
                       </div>
 
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Leave Date</span>
-                        <span className="font-bold text-emerald-600">
-                          {currentStudent.leaveDate || '- (Active)'}
-                        </span>
+                      <div className="col-span-2">
+                        <span className="text-[11px] text-slate-400 block font-medium">Enrolled Classes ({enrolledClassesList.length})</span>
+                        <div className="flex flex-wrap gap-1.5 mt-1">
+                          {enrolledClassesList.length > 0 ? (
+                            enrolledClassesList.map((cls) => (
+                              <span
+                                key={cls.id}
+                                className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md font-semibold text-[11px] border border-blue-200"
+                              >
+                                {cls.name}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-slate-600 font-semibold text-[11px]">
+                              {currentStudent.packageId?.includes('Full')
+                                ? 'BC, BM, BI, MATHS, SC (全科辅导)'
+                                : 'Active Enrolled Subject'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* SECTION 3: Contact Details */}
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+                  {/* CARD 3: Parent & Contact Details (家长与联络资料) */}
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4 md:col-span-2">
                     <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
                       <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
                         <Phone className="w-4 h-4" />
                       </div>
-                      <h3 className="font-extrabold text-sm text-slate-900">Contact Details</h3>
+                      <div>
+                        <h3 className="font-extrabold text-sm text-slate-900">Parent & Contact Information (家长与联络)</h3>
+                        <p className="text-[11px] text-slate-400">Emergency Contact & Automated Billing WhatsApp Alerts</p>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Mobile No</span>
-                        <span className="font-bold text-slate-800 font-mono">
-                          {currentStudent.user.phoneNumber || currentStudent.parentPhone || '-'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Email</span>
-                        <span className="font-bold text-slate-800 truncate block font-mono">
-                          {currentStudent.user.email}
-                        </span>
-                      </div>
-
-                      <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Address Line 1</span>
-                        <span className="font-bold text-slate-800 block">
-                          {currentStudent.addressLine1 || 'No. 70, Jasmine Street 2'}
-                        </span>
-                      </div>
-
-                      <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Address Line 2</span>
-                        <span className="font-bold text-slate-800 block">
-                          {currentStudent.addressLine2 || 'Spring Residence'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Parent / Guardian Name (家长姓名)</span>
+                        <span className="font-bold text-slate-900 text-sm block mt-0.5">
+                          {currentStudent.parentName || '-'}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">City</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.city || 'Johor Bahru'}
-                        </span>
+                        <span className="text-[11px] text-slate-400 block font-medium">Parent Phone / WhatsApp (联络电话)</span>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="font-bold text-slate-900 font-mono text-sm">
+                            {currentStudent.parentPhone || currentStudent.user.phoneNumber || '-'}
+                          </span>
+                          {currentStudent.parentPhone && (
+                            <a
+                              href={`https://wa.me/${currentStudent.parentPhone.replace(/[^0-9]/g, '')}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2 py-0.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[10px] font-bold rounded-md transition"
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                        </div>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Post Code</span>
-                        <span className="font-bold text-slate-800 font-mono">
-                          {currentStudent.postcode || '81100'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Country</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.country || 'Malaysia'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Area</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.area || 'Tebrau'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* SECTION 4: Parent / Emergency Contact */}
-                  <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                      <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-                        <Shield className="w-4 h-4" />
-                      </div>
-                      <h3 className="font-extrabold text-sm text-slate-900">Parent / Guardian</h3>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Parent / Guardian Name</span>
-                        <span className="font-bold text-slate-900 text-sm">
-                          {currentStudent.parentName || 'Mr. Wong Teck Lim'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Contact Number</span>
-                        <span className="font-bold text-slate-800 font-mono">
-                          {currentStudent.parentPhone || '+60 12-888 9900'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Relationship</span>
-                        <span className="font-bold text-slate-800">
-                          {currentStudent.relationship || 'Father'}
+                        <span className="text-[11px] text-slate-400 block font-medium">Student Code & Portal Email</span>
+                        <span className="font-mono font-bold text-blue-700 block mt-0.5 truncate">
+                          {currentStudent.studentCode} • {currentStudent.user.email}
                         </span>
                       </div>
                     </div>
