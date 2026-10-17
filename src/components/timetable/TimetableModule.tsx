@@ -28,6 +28,8 @@ import {
   BookOpen,
   GraduationCap,
   Award,
+  Video,
+  ExternalLink,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useI18n } from '../../i18n/I18nContext';
@@ -1779,6 +1781,37 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* VooV Meeting Details if Online Class */}
+              {selectedClassForDetail.meetingUrl && (
+                <div className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-4 rounded-2xl border border-blue-700 shadow-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase text-amber-300 flex items-center gap-1.5">
+                      <Video className="w-4 h-4 text-amber-400" />
+                      <span>VooV Meeting (腾讯会议)</span>
+                    </span>
+                    <a
+                      href={selectedClassForDetail.meetingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                    >
+                      <span>Join Live Meeting</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                    <div className="bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/15 flex items-center justify-between">
+                      <span className="text-blue-200 font-sans text-[11px]">Meeting ID:</span>
+                      <strong className="text-white font-bold select-all">{selectedClassForDetail.meetingId || '454-099-4938'}</strong>
+                    </div>
+                    <div className="bg-white/10 px-2.5 py-1.5 rounded-xl border border-white/15 flex items-center justify-between">
+                      <span className="text-blue-200 font-sans text-[11px]">Password:</span>
+                      <strong className="text-white font-bold select-all">{selectedClassForDetail.meetingPassword || '816933'}</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Enrolled Students Roster (在读学生名单) */}
               <div className="space-y-3">

@@ -72,7 +72,7 @@ export const DLC_TEACHERS: DLCTeacherInfo[] = [
     email: 'olivia@dlc.edu.my',
     phone: '+60 16-999 5543',
     specialty: 'Interactive Live Tuition • Digital LMS, Online Textbook & Live Coaching',
-    classroom: 'Zoom Live Studio (Online)',
+    classroom: 'VooV Meeting (腾讯会议)',
     avatar: '/logo.jpeg',
     badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   },
@@ -363,7 +363,7 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
               <p className="text-xs text-slate-500 mt-0.5">
                 {teacherFilter === 't-chloe'
                   ? 'DLC Main Classroom & Studios • Email: chloe@dlc.edu.my • Tel: +60 12-888 3321'
-                  : 'Zoom Live Studio • Email: olivia@dlc.edu.my • Tel: +60 16-999 5543'}
+                  : 'VooV Meeting (腾讯会议) • ID: 454-099-4938 • Pwd: 816933 • Tel: +60 16-999 5543'}
               </p>
             </div>
           </div>
@@ -751,6 +751,29 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
                   <School className="w-4 h-4 text-amber-600 flex-shrink-0" />
                   <span><strong>Teaching Venue:</strong> {viewingTeacherDetail.classroom}</span>
                 </div>
+                {viewingTeacherDetail.id === 't-olivia' && (
+                  <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-extrabold text-blue-900">VooV Meeting (腾讯会议):</span>
+                      <a
+                        href="https://voovmeeting.com/p/4540994938"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px]"
+                      >
+                        Join Meeting
+                      </a>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                      <div className="bg-white p-1 rounded border border-slate-200">
+                        <span>ID: </span><strong>454-099-4938</strong>
+                      </div>
+                      <div className="bg-white p-1 rounded border border-slate-200">
+                        <span>Pwd: </span><strong>816933</strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200/80 space-y-1.5">

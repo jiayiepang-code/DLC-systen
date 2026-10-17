@@ -29,13 +29,16 @@ import {
   Building,
   Globe,
   Monitor,
+  Video,
+  ExternalLink,
+  Copy,
 } from 'lucide-react';
 import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
 
 export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
   if (st.tuitionMode) return st.tuitionMode;
   const str = `${st.packageId || ''} ${st.user.firstName || ''} ${st.preferredTimeSlot || ''}`.toLowerCase();
-  if (str.includes('online') || str.includes('网课') || str.includes('zoom')) {
+  if (str.includes('online') || str.includes('网课') || str.includes('zoom') || str.includes('voov')) {
     return 'ONLINE';
   }
   return 'PHYSICAL';
@@ -1052,6 +1055,38 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                               {cls.classroom} • {cls.tutorName}
                             </span>
                           </div>
+
+                          {cls.meetingUrl && (
+                            <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
+                              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-xl p-2.5 space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-[10px] font-black uppercase text-blue-900 flex items-center gap-1">
+                                    <Video className="w-3.5 h-3.5 text-blue-600" />
+                                    <span>VooV Meeting (腾讯会议)</span>
+                                  </span>
+                                  <a
+                                    href={cls.meetingUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-2.5 py-1 rounded-lg bg-[#0f2b5c] hover:bg-blue-800 text-white font-extrabold text-[10px] flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                                  >
+                                    <span>Join VooV Live</span>
+                                    <ExternalLink className="w-2.5 h-2.5 text-amber-300" />
+                                  </a>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                                  <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
+                                    <span className="text-slate-500 font-sans font-medium">Meeting ID:</span>
+                                    <strong className="text-blue-950 font-bold select-all">{cls.meetingId || '454-099-4938'}</strong>
+                                  </div>
+                                  <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
+                                    <span className="text-slate-500 font-sans font-medium">Password:</span>
+                                    <strong className="text-blue-950 font-bold select-all">{cls.meetingPassword || '816933'}</strong>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1220,6 +1255,18 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                               {c.startTime} - {c.endTime}
                             </div>
                             <div className="text-[9px] opacity-75 truncate">{c.classroom}</div>
+                            {c.meetingUrl && (
+                              <a
+                                href={c.meetingUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 inline-flex items-center gap-1 text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-white/25 hover:bg-white/40 text-white transition shadow-2xs"
+                              >
+                                <Video className="w-2.5 h-2.5" />
+                                <span>Join VooV</span>
+                                <ExternalLink className="w-2 h-2" />
+                              </a>
+                            )}
                           </div>
                         ))}
 

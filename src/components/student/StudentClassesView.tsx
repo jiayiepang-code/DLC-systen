@@ -210,7 +210,7 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
                         {cls.name}
                       </h4>
                       <p className="text-[11px] text-slate-500 font-medium">
-                        DLC HQ • {cls.dayName}
+                        {cls.meetingUrl ? 'VooV Meeting • Online' : 'DLC HQ'} • {cls.dayName}
                       </p>
                     </div>
                   </div>
@@ -329,6 +329,42 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* VooV Meeting Callout Card if Online Class */}
+            {activeClass.meetingUrl && (
+              <div className="bg-gradient-to-r from-[#0f2b5c] via-[#163b7c] to-[#1e40af] text-white p-5 rounded-2xl border border-blue-800 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center flex-shrink-0 shadow-inner">
+                    <Video className="w-6 h-6 text-amber-300" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded-md">
+                        Live Classroom
+                      </span>
+                      <span className="text-xs font-extrabold text-white">
+                        VooV Meeting (腾讯会议)
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-blue-100">
+                      <span>Meeting ID: <strong className="text-white font-bold select-all bg-white/10 px-1.5 py-0.5 rounded">{activeClass.meetingId || '454-099-4938'}</strong></span>
+                      <span>Password: <strong className="text-white font-bold select-all bg-white/10 px-1.5 py-0.5 rounded">{activeClass.meetingPassword || '816933'}</strong></span>
+                    </div>
+                  </div>
+                </div>
+
+                <a
+                  href={activeClass.meetingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-4 py-2.5 bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-black text-xs rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer whitespace-nowrap self-stretch sm:self-auto justify-center"
+                >
+                  <Video className="w-4 h-4 text-slate-950" />
+                  <span>Join Live Class (进入腾讯会议)</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-950" />
+                </a>
+              </div>
+            )}
 
             {/* Inner Sub-Navigation Tabs */}
             <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold">

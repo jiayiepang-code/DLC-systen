@@ -119,6 +119,10 @@ export interface ClassItem {
   monthlyFeeMYR: number;
   colorCode: string;
   specificDate?: string; // "YYYY-MM-DD"
+  meetingUrl?: string; // e.g. "https://voovmeeting.com/p/4540994938"
+  meetingId?: string; // e.g. "454-099-4938"
+  meetingPassword?: string; // e.g. "816933"
+  meetingPlatform?: string; // e.g. "VooV Meeting (腾讯会议)"
 }
 
 export interface AttendanceEntry {

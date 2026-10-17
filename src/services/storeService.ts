@@ -252,14 +252,25 @@ export const loadStoredClasses = (): ClassItem[] => {
       localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
       return INITIAL_CLASSES;
     }
-    // Ensure all online classes are present
-    const missing = INITIAL_CLASSES.filter((init) => !parsed.some((p: ClassItem) => p.id === init.id));
-    if (missing.length > 0) {
-      const merged = [...parsed, ...missing];
-      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(merged));
-      return merged;
-    }
-    return parsed;
+    // Ensure all online classes are present and sync meeting details
+    const merged = parsed.map((p: ClassItem) => {
+      const match = INITIAL_CLASSES.find((init) => init.id === p.id);
+      if (match && match.meetingUrl) {
+        return {
+          ...p,
+          classroom: match.classroom,
+          meetingUrl: match.meetingUrl,
+          meetingId: match.meetingId,
+          meetingPassword: match.meetingPassword,
+          meetingPlatform: match.meetingPlatform,
+        };
+      }
+      return p;
+    });
+    const missing = INITIAL_CLASSES.filter((init) => !merged.some((p: ClassItem) => p.id === init.id));
+    const finalList = missing.length > 0 ? [...merged, ...missing] : merged;
+    localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(finalList));
+    return finalList;
   } catch {
     return INITIAL_CLASSES;
   }

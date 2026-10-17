@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
+  Video,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { AttendanceEntry, AttendanceStatus, ClassItem, StudentProfile } from '../../types';
@@ -379,11 +380,25 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                         {st.user.firstName} {st.user.lastName}
                       </div>
                       {studentClass && (
-                        <div className="text-blue-700 font-bold text-xs flex items-center gap-1.5 mt-0.5">
-                          <Clock className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                          <span>
-                            {formatTime12h(studentClass.startTime)} - {formatTime12h(studentClass.endTime)} • {studentClass.subject}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                          <div className="text-blue-700 font-bold text-xs flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                            <span>
+                              {formatTime12h(studentClass.startTime)} - {formatTime12h(studentClass.endTime)} • {studentClass.subject}
+                            </span>
+                          </div>
+                          {studentClass.meetingUrl && (
+                            <a
+                              href={studentClass.meetingUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-purple-100 hover:bg-purple-200 text-purple-700 font-extrabold text-[10px] transition cursor-pointer"
+                              title={`Join VooV Meeting (${studentClass.meetingId || '454-099-4938'})`}
+                            >
+                              <Video className="w-2.5 h-2.5" />
+                              <span>VooV Live</span>
+                            </a>
+                          )}
                         </div>
                       )}
                       <div className="text-slate-400 text-[11px] mt-0.5">
