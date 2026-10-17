@@ -20,10 +20,10 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v8',
-  CLASSES: 'dlc_classes_data_v8',
+  STUDENTS: 'dlc_students_data_v9',
+  CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v10',
+  INVOICES: 'dlc_invoices_data_v11',
   MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -68,6 +68,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
       s.user.email.toLowerCase() === 'xiaobai@dlc.edu.my'
   );
 
+  let currentList = list;
   if (!hasXiaobai) {
     const xiaobaiStudent: StudentProfile = {
       id: 'std-xiaobai-1',
@@ -100,10 +101,30 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
       postcode: '47301',
       area: 'Selangor',
     };
-    return [xiaobaiStudent, ...list];
+    currentList = [xiaobaiStudent, ...currentList];
   }
 
-  return list;
+  // Ensure Ara Marjorie, Maryam Medina, and Logan David Utz are always present
+  const onlineIds = ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'];
+  const onlineStudentsFromMock = INITIAL_STUDENTS.filter((s) => onlineIds.includes(s.id));
+  for (const onl of onlineStudentsFromMock) {
+    const existingIndex = currentList.findIndex(
+      (s) => s.id === onl.id || s.user.email.toLowerCase() === onl.user.email.toLowerCase()
+    );
+    if (existingIndex >= 0) {
+      currentList[existingIndex] = {
+        ...onl,
+        ...currentList[existingIndex],
+        enrolledClasses: onl.enrolledClasses,
+        monthlyFee: onl.monthlyFee,
+        tuitionMode: 'ONLINE',
+      };
+    } else {
+      currentList.push(onl);
+    }
+  }
+
+  return currentList;
 };
 
 // -----------------------------------------------------------------------------
@@ -111,6 +132,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
 // -----------------------------------------------------------------------------
 export const loadStoredStudents = (): StudentProfile[] => {
   try {
+    localStorage.removeItem('dlc_students_data_v8');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
@@ -210,6 +232,7 @@ export const registerNewStudentProfile = (data: {
 // -----------------------------------------------------------------------------
 export const loadStoredClasses = (): ClassItem[] => {
   try {
+    localStorage.removeItem('dlc_classes_data_v8');
     const raw = localStorage.getItem(STORAGE_KEYS.CLASSES);
     if (!raw) {
       localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
@@ -228,6 +251,13 @@ export const loadStoredClasses = (): ClassItem[] => {
     if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
       localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
       return INITIAL_CLASSES;
+    }
+    // Ensure all online classes are present
+    const missing = INITIAL_CLASSES.filter((init) => !parsed.some((p: ClassItem) => p.id === init.id));
+    if (missing.length > 0) {
+      const merged = [...parsed, ...missing];
+      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(merged));
+      return merged;
     }
     return parsed;
   } catch {
@@ -361,6 +391,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v5');
     localStorage.removeItem('dlc_invoices_data_v8');
     localStorage.removeItem('dlc_invoices_data_v9');
+    localStorage.removeItem('dlc_invoices_data_v10');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
@@ -376,16 +407,12 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
       return INITIAL_INVOICES;
     }
 
-    // Ensure September invoices are present
-    const hasSeptember = parsed.some((p: InvoiceRecord) =>
-      p.billingMonth && p.billingMonth.toUpperCase().includes('SEPTEMBER')
+    // Ensure all INITIAL_INVOICES (including online student invoices) are present
+    const missingInvoices = INITIAL_INVOICES.filter(
+      (init) => !parsed.some((p: InvoiceRecord) => p.id === init.id)
     );
-    let invoiceList = parsed;
-    if (!hasSeptember) {
-      const sepInvoices = INITIAL_INVOICES.filter((inv) =>
-        inv.billingMonth && inv.billingMonth.toUpperCase().includes('SEPTEMBER')
-      );
-      invoiceList = [...parsed, ...sepInvoices];
+    let invoiceList = missingInvoices.length > 0 ? [...parsed, ...missingInvoices] : parsed;
+    if (missingInvoices.length > 0) {
       localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(invoiceList));
     }
 
