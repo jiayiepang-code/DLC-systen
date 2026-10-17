@@ -338,7 +338,7 @@ const MainApplication: React.FC = () => {
       return [
         { id: 'dashboard', label: 'Tutor Desk' },
         { id: 'homework', label: 'Grade Homework' },
-        { id: 'materials', label: 'Courseware' },
+        { id: 'materials', label: 'Class Materials' },
         { id: 'attendance', label: 'Attendance' },
         { id: 'timetable', label: 'My Schedule' },
       ];
@@ -349,9 +349,9 @@ const MainApplication: React.FC = () => {
         { id: 'discussion', label: 'Discussion' },
         { id: 'messenger', label: 'Messenger' },
         { id: 'homework', label: 'My Homework' },
-        { id: 'materials', label: 'Courseware' },
+        { id: 'materials', label: 'Class Materials' },
         { id: 'timetable', label: 'My Classes' },
-        { id: 'billing', label: 'Invoices' },
+        { id: 'billing', label: 'Billing Receipts' },
       ];
     }
     return [

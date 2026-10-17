@@ -293,7 +293,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         },
         {
           id: 'materials',
-          label: 'Courseware & LMS',
+          label: t.nav.materials,
           icon: <BookOpen className="w-4 h-4" />,
         },
         {
