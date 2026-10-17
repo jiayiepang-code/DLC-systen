@@ -180,7 +180,8 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>👨‍🎓 {t.homework.myAssignments}</span>
+              <BookOpen className="w-4 h-4 text-amber-400" />
+              <span>{t.homework.myAssignments}</span>
             </button>
             <button
               type="button"
@@ -208,7 +209,7 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
               </span>
             ) : (
               <span>
-                <strong className="text-rose-600">{submissions.filter((s) => s.status === 'SUBMITTED').length}</strong> submissions awaiting grading
+                <strong className="text-slate-900">{submissions.filter((s) => s.status === 'SUBMITTED').length}</strong> submissions awaiting grading
               </span>
             )}
           </div>
@@ -458,8 +459,9 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                 Click "Grade with Red Pen" on any student submission to open the live vector red-pen workspace.
               </p>
             </div>
-            <span className="text-xs font-semibold bg-rose-50 text-rose-700 px-3 py-1 rounded-full border border-rose-200">
-              {submissions.filter((s) => s.status === 'SUBMITTED').length} Pending Review
+            <span className="text-xs font-bold bg-amber-50 text-amber-800 px-3 py-1 rounded-full border border-amber-200/80 flex items-center gap-1.5 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span>{submissions.filter((s) => s.status === 'SUBMITTED').length} Pending Review</span>
             </span>
           </div>
 
@@ -467,13 +469,13 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200/60">
                 <tr>
-                  <th className="py-3 px-6">Student</th>
-                  <th className="py-3 px-6">Assignment</th>
-                  <th className="py-3 px-6">Submitted Date</th>
-                  <th className="py-3 px-6">Pages</th>
-                  <th className="py-3 px-6">Status</th>
-                  <th className="py-3 px-6">Score</th>
-                  <th className="py-3 px-6 text-right">Grading Action</th>
+                  <th className="py-3.5 px-6 font-bold text-slate-700">Student</th>
+                  <th className="py-3.5 px-6 font-bold text-slate-700">Assignment</th>
+                  <th className="py-3.5 px-6 font-bold text-slate-700 whitespace-nowrap">Submitted Date</th>
+                  <th className="py-3.5 px-4 font-bold text-slate-700 text-center whitespace-nowrap">Pages</th>
+                  <th className="py-3.5 px-6 font-bold text-slate-700 text-center whitespace-nowrap min-w-[140px]">Status</th>
+                  <th className="py-3.5 px-4 font-bold text-slate-700 text-center whitespace-nowrap min-w-[90px]">Score</th>
+                  <th className="py-3.5 px-6 font-bold text-slate-700 text-right whitespace-nowrap min-w-[170px]">Grading Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -492,33 +494,38 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                     <td className="py-4 px-6 font-semibold">
                       {sub.pages.length} pages
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-6 text-center whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
+                        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full font-bold text-xs whitespace-nowrap ${
                           sub.status === 'GRADED'
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : sub.status === 'SUBMITTED'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-rose-100 text-rose-800'
+                            ? 'bg-amber-100 text-amber-900 border border-amber-200'
+                            : 'bg-rose-100 text-rose-800 border border-rose-200'
                         }`}
                       >
-                        {sub.status === 'GRADED' ? 'Graded' : 'Awaiting Grading'}
+                        <span className={`w-1.5 h-1.5 rounded-full ${sub.status === 'GRADED' ? 'bg-emerald-600' : 'bg-amber-500'}`} />
+                        <span>{sub.status === 'GRADED' ? 'Graded' : 'Awaiting Grading'}</span>
                       </span>
                     </td>
-                    <td className="py-4 px-6 font-extrabold text-sm">
+                    <td className="py-4 px-4 text-center font-extrabold text-sm whitespace-nowrap">
                       {sub.score !== undefined ? (
-                        <span className="text-emerald-600">{sub.score} / {sub.maxScore}</span>
+                        <span className="text-emerald-700 font-mono">{sub.score} / {sub.maxScore}</span>
                       ) : (
-                        <span className="text-slate-400 font-normal">-</span>
+                        <span className="text-slate-400 font-normal font-mono">-</span>
                       )}
                     </td>
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-6 text-right whitespace-nowrap">
                       <button
                         onClick={() => setGradingSubmission(sub)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold text-xs rounded-xl shadow-sm transition active:scale-95"
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 font-bold text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer whitespace-nowrap ${
+                          sub.status === 'GRADED'
+                            ? 'bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80'
+                            : 'bg-[#0f2b5c] hover:bg-[#163b7c] text-white shadow-md'
+                        }`}
                       >
-                        <PenTool className="w-3.5 h-3.5" />
-                        {sub.status === 'GRADED' ? 'Re-grade / Edit' : 'Grade with Red Pen'}
+                        <PenTool className={`w-3.5 h-3.5 ${sub.status === 'GRADED' ? 'text-blue-600' : 'text-amber-400'}`} />
+                        <span>{sub.status === 'GRADED' ? 'Re-grade / Edit' : 'Grade with Red Pen'}</span>
                       </button>
                     </td>
                   </tr>
