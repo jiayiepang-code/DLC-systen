@@ -869,20 +869,20 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             {/* 1-Click Conduct Monthly Invoices */}
             <button
               onClick={() => setIsBatchBillingModalOpen(true)}
-              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
               title="Automatically conduct billing invoices for all students for the month as PENDING"
             >
-              <Zap className="w-4 h-4 text-amber-300" />
+              <Zap className="w-4 h-4 text-amber-400" />
               <span>Conduct Monthly Invoices</span>
             </button>
 
             {/* Custom Individual Receipt Modal */}
             <button
               onClick={handleOpenCreateReceipt}
-              className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-blue-600" />
-              <span>+ Custom Receipt</span>
+              <Plus className="w-4 h-4 text-amber-400" />
+              <span>Custom Receipt</span>
             </button>
           </div>
         )}
