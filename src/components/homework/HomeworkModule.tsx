@@ -273,12 +273,14 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                   {viewingSubmission.score ?? 'Pending'} / {viewingSubmission.maxScore}
                 </div>
               </div>
-              <div className="text-right max-w-md">
-                <span className="text-xs font-bold text-slate-700">Tutor Feedback:</span>
-                <p className="text-xs text-slate-600 italic mt-0.5">
-                  "{viewingSubmission.tutorFeedback || 'Pending final remarks'}"
-                </p>
-              </div>
+              {viewingSubmission.tutorFeedback && (
+                <div className="text-right max-w-md">
+                  <span className="text-xs font-bold text-slate-700">Tutor Feedback:</span>
+                  <p className="text-xs text-slate-600 italic mt-0.5">
+                    "{viewingSubmission.tutorFeedback}"
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Pages Gallery */}

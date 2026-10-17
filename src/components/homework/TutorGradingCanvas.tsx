@@ -13,10 +13,6 @@ import {
   Save,
   Download,
   Award,
-  Sparkles,
-  MessageSquare,
-  AlertTriangle,
-  Send,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { HomeworkSubmissionItem } from '../../types';
@@ -61,10 +57,6 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
 
   // Score & Evaluation state
   const [score, setScore] = useState<number>(submission.score ?? 92);
-  const [feedback, setFeedback] = useState<string>(
-    submission.tutorFeedback ||
-      'Great work! Question 1 and 2 are executed accurately. Please note the perimeter formula on Question 3.'
-  );
 
   // State of annotations per page
   const [annotations, setAnnotations] = useState<Record<number, PageAnnotationState>>(() => {
@@ -386,7 +378,6 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
       ...submission,
       status: 'GRADED',
       score,
-      tutorFeedback: feedback,
       pages: submission.pages.map((p, idx) => ({
         ...p,
         annotationData: annotations[idx]?.items || [],
@@ -431,14 +422,6 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
     bgImg.src = currentPage.originalUrl;
   };
 
-  const cleanText = (str: string) => str.replace(/[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{26FF}]/gu, '').trim();
-
-  const quickRemarks = [
-    { label: cleanText(t.grading.quickExcellent), text: 'Excellent work! Neat calculation and accurate solution.' },
-    { label: cleanText(t.grading.quickGoodWork), text: 'Good attempt! Review question 3 carefully.' },
-    { label: cleanText(t.grading.quickCheckFormula), text: 'Remember the formula: Area = 1/2 × Base × Height.' },
-    { label: cleanText(t.grading.quickShowSteps), text: 'Please write down full intermediate steps for full marks.' },
-  ];
 
   return (
     <div className="bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
@@ -751,66 +734,16 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                 "{submission.studentNotes}"
               </div>
             )}
-
-            {/* Written Summary Evaluation */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
-                {t.grading.teacherFeedback}
-              </label>
-              <textarea
-                rows={4}
-                value={feedback}
-                onChange={(e) => setFeedback(e.target.value)}
-                placeholder={t.grading.feedbackPlaceholder}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 outline-none focus:border-[#0f2b5c] focus:bg-white focus:ring-2 focus:ring-[#0f2b5c]/10 transition resize-none font-medium"
-              />
-            </div>
-
-            {/* Quick Remarks Presets */}
-            <div className="space-y-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                {t.grading.quickRemarks}
-              </span>
-              <div className="space-y-1.5">
-                {quickRemarks.map((qr, index) => (
-                  <button
-                    key={index}
-                    onClick={() =>
-                      setFeedback((prev) => (prev ? `${prev}\n${qr.text}` : qr.text))
-                    }
-                    className="w-full text-left text-[11px] p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 text-slate-700 hover:text-blue-900 border border-slate-200/80 hover:border-blue-200 transition font-medium cursor-pointer"
-                  >
-                    {qr.label}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* Bottom Actions */}
-          <div className="space-y-2.5 pt-4 border-t border-slate-100">
+          <div className="pt-4 border-t border-slate-100">
             <button
               onClick={handleSaveGrading}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-sm rounded-xl shadow-md transition cursor-pointer active:scale-98"
             >
               <Save className="w-4 h-4 text-amber-400" />
               {t.grading.saveGrading}
-            </button>
-
-            <button
-              onClick={() => {
-                const updated: HomeworkSubmissionItem = {
-                  ...submission,
-                  status: 'RETURNED_FOR_REVISION',
-                  tutorFeedback: feedback || 'Please review mistakes and re-submit page 1.',
-                };
-                onSaveGrading(updated);
-              }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs rounded-xl border border-amber-300 transition cursor-pointer"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-              {t.grading.returnForRevision}
             </button>
           </div>
         </div>
