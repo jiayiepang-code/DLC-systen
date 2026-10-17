@@ -1099,7 +1099,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       </div>
 
       {/* Filter Tabs & Search Controls */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           <button
@@ -1107,7 +1107,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               statusFilter === 'ALL'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             All Invoices ({baseInvoices.length})
@@ -1116,8 +1116,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             onClick={() => setStatusFilter('PENDING')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               statusFilter === 'PENDING'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
@@ -1127,8 +1127,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             onClick={() => setStatusFilter('PAID')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               statusFilter === 'PAID'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <CheckCircle className="w-3.5 h-3.5" />
@@ -1138,8 +1138,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             onClick={() => setStatusFilter('OVERDUE')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               statusFilter === 'OVERDUE'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
             <AlertCircle className="w-3.5 h-3.5" />

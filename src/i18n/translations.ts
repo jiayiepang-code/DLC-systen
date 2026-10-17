@@ -218,7 +218,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
       studentsCRM: 'Student Records',
       timetable: 'Teacher Schedule',
       attendance: 'Attendance',
-      billing: 'Tuition & Invoicing',
+      billing: 'Billing Receipts',
       materials: 'Courseware & LMS',
       homework: 'Homework Hub',
       gradingCanvas: 'Digital Grading Canvas',
@@ -279,7 +279,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
       absentCount: 'Absent / Unexcused',
     },
     billing: {
-      title: 'Tuition Billing, Invoices & Receipts',
+      title: 'Billing Receipts',
       subtitle: 'Generate official PDF receipts, manage online bank transfers and cash payments.',
       invoicesList: 'Tuition Invoices',
       newInvoice: '+ Generate Receipt',

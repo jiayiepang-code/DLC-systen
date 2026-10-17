@@ -947,7 +947,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                 className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Add Class Schedule</span>
+                <span>Add Class Schedule</span>
               </button>
             </>
           )}
@@ -968,56 +968,56 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
       )}
 
       {/* Calendar Controls & View Switcher Bar */}
-      <div className="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
         {/* View Switcher Tabs */}
-        <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+        <div className="flex items-center gap-1.5 overflow-x-auto">
           <button
             type="button"
             onClick={() => setViewMode('teacher_matrix')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               viewMode === 'teacher_matrix'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            <User className="w-4 h-4" />
+            <User className="w-3.5 h-3.5" />
             <span>Teacher & Room Matrix</span>
           </button>
 
           <button
             type="button"
             onClick={() => setViewMode('weekly')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               viewMode === 'weekly'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            <LayoutGrid className="w-4 h-4" />
+            <LayoutGrid className="w-3.5 h-3.5" />
             <span>Weekly Calendar</span>
           </button>
 
           <button
             onClick={() => setViewMode('monthly')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               viewMode === 'monthly'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            <CalendarDays className="w-4 h-4" />
+            <CalendarDays className="w-3.5 h-3.5" />
             <span>Monthly Calendar</span>
           </button>
 
           <button
             onClick={() => setViewMode('list')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               viewMode === 'list'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
           >
-            <List className="w-4 h-4" />
+            <List className="w-3.5 h-3.5" />
             <span>List View</span>
           </button>
         </div>

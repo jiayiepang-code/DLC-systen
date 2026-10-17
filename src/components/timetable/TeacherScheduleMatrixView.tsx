@@ -232,13 +232,13 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
           </button>
 
           {/* Teacher Selection Filter (No Room View, strictly Teacher Focus) */}
-          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+          <div className="flex items-center gap-1.5">
             <button
               onClick={() => setTeacherFilter('ALL')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 teacherFilter === 'ALL'
                   ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -246,10 +246,10 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
             </button>
             <button
               onClick={() => setTeacherFilter('t-chloe')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 teacherFilter === 't-chloe'
                   ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -257,10 +257,10 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
             </button>
             <button
               onClick={() => setTeacherFilter('t-olivia')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
                 teacherFilter === 't-olivia'
                   ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <User className="w-3.5 h-3.5" />
