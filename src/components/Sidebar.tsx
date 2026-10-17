@@ -286,17 +286,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           icon: <LayoutDashboard className="w-4 h-4" />,
         },
         {
-          id: 'homework',
-          label: 'Grade Homework',
-          icon: <FileCheck className="w-4 h-4" />,
-          badge: pendingGradingCount > 0 ? pendingGradingCount : undefined,
-        },
-        {
-          id: 'materials',
-          label: t.nav.materials,
-          icon: <BookOpen className="w-4 h-4" />,
-        },
-        {
           id: 'attendance',
           label: 'Class Attendance',
           icon: <ClipboardCheck className="w-4 h-4" />,
@@ -305,6 +294,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           id: 'timetable',
           label: 'My Teaching Schedule',
           icon: <Calendar className="w-4 h-4" />,
+        },
+        {
+          id: 'materials',
+          label: t.nav.materials,
+          icon: <BookOpen className="w-4 h-4" />,
+        },
+        {
+          id: 'homework',
+          label: 'Grade Homework',
+          icon: <FileCheck className="w-4 h-4" />,
+          badge: pendingGradingCount > 0 ? pendingGradingCount : undefined,
         },
       ];
     }
@@ -315,12 +315,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         id: 'dashboard',
         label: t.nav.dashboard,
         icon: <LayoutDashboard className="w-4 h-4" />,
-      },
-      {
-        id: 'homework',
-        label: t.nav.homework,
-        icon: <FileCheck className="w-4 h-4" />,
-        badge: pendingGradingCount > 0 ? pendingGradingCount : undefined,
       },
       {
         id: 'attendance',
@@ -347,6 +341,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         label: t.nav.materials,
         icon: <BookOpen className="w-4 h-4" />,
       },
+      {
+        id: 'homework',
+        label: t.nav.homework,
+        icon: <FileCheck className="w-4 h-4" />,
+        badge: pendingGradingCount > 0 ? pendingGradingCount : undefined,
+      },
     ];
   };
 
@@ -355,12 +355,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="w-64 flex-shrink-0 bg-white border-r border-slate-200/80 p-4 flex flex-col justify-between hidden md:flex min-h-[calc(100vh-4.5rem)] sticky top-18 self-start">
       <div className="space-y-1.5">
-        <div className="px-3 py-2 text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center justify-between">
+        <div className="px-3 py-2 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
           <span>
             {currentRole === 'SUPER_ADMIN' ? 'Admin Suite' : 'Tutor Portal'}
-          </span>
-          <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold">
-            {currentRole}
           </span>
         </div>
 

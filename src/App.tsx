@@ -356,12 +356,12 @@ const MainApplication: React.FC = () => {
     }
     return [
       { id: 'dashboard', label: t.nav.dashboard },
-      { id: 'homework', label: t.nav.homework },
       { id: 'attendance', label: t.nav.attendance },
       { id: 'crm', label: t.nav.studentsCRM },
       { id: 'timetable', label: t.nav.timetable },
       { id: 'billing', label: t.nav.billing },
       { id: 'materials', label: t.nav.materials },
+      { id: 'homework', label: t.nav.homework },
     ];
   };
 
