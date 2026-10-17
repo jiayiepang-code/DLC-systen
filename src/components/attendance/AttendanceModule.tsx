@@ -8,8 +8,12 @@ import {
   Users,
   UserCheck,
   Send,
-  Sparkles,
   AlertTriangle,
+  Calendar,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { AttendanceEntry, AttendanceStatus, ClassItem, StudentProfile } from '../../types';
@@ -21,6 +25,27 @@ interface AttendanceModuleProps {
   initialAttendance: AttendanceEntry[];
 }
 
+const DAYS_OF_WEEK = [
+  { dayOfWeek: 1, label: 'Monday (周一)' },
+  { dayOfWeek: 2, label: 'Tuesday (周二)' },
+  { dayOfWeek: 3, label: 'Wednesday (周三)' },
+  { dayOfWeek: 4, label: 'Thursday (周四)' },
+  { dayOfWeek: 5, label: 'Friday (周五)' },
+  { dayOfWeek: 6, label: 'Saturday (周六)' },
+];
+
+const formatTime12h = (t24?: string): string => {
+  if (!t24) return '';
+  const [hStr, mStr] = t24.split(':');
+  let h = parseInt(hStr, 10);
+  if (isNaN(h)) return t24;
+  const m = mStr || '00';
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  if (h === 0) h = 12;
+  else if (h > 12) h -= 12;
+  return `${h}:${m} ${ampm}`;
+};
+
 export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
   classes,
   students,
@@ -28,35 +53,74 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
 }) => {
   const { t } = useI18n();
 
-  const [selectedClassId, setSelectedClassId] = useState(classes[0]?.id || 'cls-1');
   const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedClassId, setSelectedClassId] = useState<string>('ALL_DAY');
   const [records, setRecords] = useState<AttendanceEntry[]>(initialAttendance);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState(false);
 
-  const currentClass = classes.find((c) => c.id === selectedClassId) || classes[0];
+  // Compute Day of Week (1=Monday, 7=Sunday) and Academic Week Number
+  const dateObj = new Date(selectedDate + 'T00:00:00');
+  const dayOfWeekIndex = dateObj.getDay() === 0 ? 7 : dateObj.getDay();
+  const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const selectedDayName = dayNames[dayOfWeekIndex - 1] || 'Monday';
 
-  // Students in this class
-  const classStudents = students.filter((s) =>
-    s.enrolledClasses.includes(selectedClassId)
-  );
+  const getWeekNumber = (d: Date): number => {
+    const startOfYear = new Date(d.getFullYear(), 0, 1);
+    const days = Math.floor((d.getTime() - startOfYear.getTime()) / (24 * 60 * 60 * 1000));
+    return Math.ceil((days + startOfYear.getDay() + 1) / 7);
+  };
+  const weekNumber = getWeekNumber(dateObj);
 
-  const getRecordForStudent = (studentId: string): AttendanceStatus => {
+  // Filter classes strictly to only those scheduled on the chosen day of the week
+  const classesOnSelectedDay = classes.filter((c) => c.dayOfWeek === dayOfWeekIndex);
+  const currentClass = classes.find((c) => c.id === selectedClassId) || classesOnSelectedDay[0] || classes[0];
+
+  // Helper to jump to a specific day of week within the selected week
+  const handleSelectDayOfWeek = (targetDayOfWeek: number) => {
+    const current = new Date(selectedDate + 'T00:00:00');
+    const currentDay = current.getDay() === 0 ? 7 : current.getDay();
+    const diffDays = targetDayOfWeek - currentDay;
+    current.setDate(current.getDate() + diffDays);
+    setSelectedDate(current.toISOString().split('T')[0]);
+    setSelectedClassId('ALL_DAY');
+  };
+
+  // Helper to shift full weeks
+  const handleShiftWeek = (weeks: number) => {
+    const current = new Date(selectedDate + 'T00:00:00');
+    current.setDate(current.getDate() + weeks * 7);
+    setSelectedDate(current.toISOString().split('T')[0]);
+    setSelectedClassId('ALL_DAY');
+  };
+
+  // Compute students scheduled for today's classes
+  const classStudents = (() => {
+    if (selectedClassId === 'ALL_DAY') {
+      const dayClassIds = classesOnSelectedDay.map((c) => c.id);
+      return students.filter((s) =>
+        s.enrolledClasses.some((id) => dayClassIds.includes(id))
+      );
+    }
+    return students.filter((s) => s.enrolledClasses.includes(selectedClassId));
+  })();
+
+  const getRecordForStudent = (studentId: string, classId: string): AttendanceStatus => {
     const entry = records.find(
       (r) =>
         r.studentId === studentId &&
-        r.classId === selectedClassId &&
-        r.lessonDate === selectedDate
+        r.lessonDate === selectedDate &&
+        (selectedClassId === 'ALL_DAY' ? true : r.classId === classId)
     );
     return entry ? entry.status : 'PRESENT';
   };
 
-  const updateStatus = (studentId: string, status: AttendanceStatus) => {
+  const updateStatus = (studentId: string, classId: string, status: AttendanceStatus) => {
     setRecords((prev) => {
       const idx = prev.findIndex(
         (r) =>
           r.studentId === studentId &&
-          r.classId === selectedClassId &&
-          r.lessonDate === selectedDate
+          r.lessonDate === selectedDate &&
+          (selectedClassId === 'ALL_DAY' ? true : r.classId === classId)
       );
       if (idx >= 0) {
         const copy = [...prev];
@@ -68,9 +132,9 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
           ...prev,
           {
             id: `att-${Date.now()}-${studentId}`,
-            classId: selectedClassId,
+            classId,
             studentId,
-            studentName: student ? student.user.lastName + ' ' + student.user.firstName : 'Student',
+            studentName: student ? `${student.user.firstName} ${student.user.lastName}` : 'Student',
             studentCode: student?.studentCode || 'DLC-2026',
             lessonDate: selectedDate,
             status,
@@ -81,7 +145,10 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
   };
 
   const markAllPresent = () => {
-    classStudents.forEach((st) => updateStatus(st.id, 'PRESENT'));
+    classStudents.forEach((st) => {
+      const stClass = classesOnSelectedDay.find((c) => st.enrolledClasses.includes(c.id)) || currentClass;
+      updateStatus(st.id, stClass ? stClass.id : 'cls-1', 'PRESENT');
+    });
   };
 
   const handleSave = () => {
@@ -94,18 +161,22 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
     setTimeout(() => setSaveSuccessMsg(false), 4000);
   };
 
-  const presentCount = classStudents.filter(
-    (s) => getRecordForStudent(s.id) === 'PRESENT'
-  ).length;
-  const absentCount = classStudents.filter(
-    (s) => getRecordForStudent(s.id) === 'ABSENT'
-  ).length;
-  const lateCount = classStudents.filter(
-    (s) => getRecordForStudent(s.id) === 'LATE'
-  ).length;
-  const excusedCount = classStudents.filter(
-    (s) => getRecordForStudent(s.id) === 'EXCUSED'
-  ).length;
+  const presentCount = classStudents.filter((s) => {
+    const stClass = classesOnSelectedDay.find((c) => s.enrolledClasses.includes(c.id)) || currentClass;
+    return getRecordForStudent(s.id, stClass ? stClass.id : '') === 'PRESENT';
+  }).length;
+  const absentCount = classStudents.filter((s) => {
+    const stClass = classesOnSelectedDay.find((c) => s.enrolledClasses.includes(c.id)) || currentClass;
+    return getRecordForStudent(s.id, stClass ? stClass.id : '') === 'ABSENT';
+  }).length;
+  const lateCount = classStudents.filter((s) => {
+    const stClass = classesOnSelectedDay.find((c) => s.enrolledClasses.includes(c.id)) || currentClass;
+    return getRecordForStudent(s.id, stClass ? stClass.id : '') === 'LATE';
+  }).length;
+  const excusedCount = classStudents.filter((s) => {
+    const stClass = classesOnSelectedDay.find((c) => s.enrolledClasses.includes(c.id)) || currentClass;
+    return getRecordForStudent(s.id, stClass ? stClass.id : '') === 'EXCUSED';
+  }).length;
 
   return (
     <div className="space-y-6">
@@ -158,57 +229,111 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
         </div>
       )}
 
-      {/* Class & Date Filter Bar */}
-      <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-        <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-            {t.attendance.selectClass}
-          </label>
-          <select
-            value={selectedClassId}
-            onChange={(e) => setSelectedClassId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            {classes.map((cls) => (
-              <option key={cls.id} value={cls.id}>
-                {cls.name} ({cls.dayName} {cls.startTime})
-              </option>
+      {/* Date, Week & Class Filter Card */}
+      <div className="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-4">
+        {/* Tier 1: Day of Week Pills + Week Navigator */}
+        <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
+            <span className="text-slate-400 uppercase text-[10px] font-bold px-1.5 flex items-center gap-1 flex-shrink-0">
+              <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
+              Day:
+            </span>
+            {DAYS_OF_WEEK.map((d) => (
+              <button
+                key={d.dayOfWeek}
+                type="button"
+                onClick={() => handleSelectDayOfWeek(d.dayOfWeek)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex-shrink-0 cursor-pointer ${
+                  dayOfWeekIndex === d.dayOfWeek
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {d.label}
+              </button>
             ))}
-          </select>
+          </div>
+
+          {/* Academic Week Badge and Shift Buttons */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              onClick={() => handleShiftWeek(-1)}
+              className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              title="Previous Week (上一周)"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs font-bold rounded-xl border border-blue-200/80">
+              Week {weekNumber} • {selectedDayName}
+            </span>
+            <button
+              onClick={() => handleShiftWeek(1)}
+              className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              title="Next Week (下一周)"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-            {t.attendance.selectDate}
-          </label>
-          <input
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+        {/* Tier 2: Date Picker + Dynamic Class Session (Only for today's classes!) + Live Status Counts */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div>
+            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              {t.attendance.selectDate} (日期)
+            </label>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => {
+                setSelectedDate(e.target.value);
+                setSelectedClassId('ALL_DAY');
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
 
-        {/* Live Counters */}
-        <div className="flex items-center justify-around bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-center">
           <div>
-            <div className="text-base font-black text-emerald-600">{presentCount}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.present}</div>
+            <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+              {t.attendance.selectClass} ({selectedDayName})
+            </label>
+            <select
+              value={selectedClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="ALL_DAY">
+                All {selectedDayName} Classes ({classesOnSelectedDay.length} sessions)
+              </option>
+              {classesOnSelectedDay.map((cls) => (
+                <option key={cls.id} value={cls.id}>
+                  {cls.name} • {formatTime12h(cls.startTime)} - {formatTime12h(cls.endTime)}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="h-6 w-px bg-slate-200" />
-          <div>
-            <div className="text-base font-black text-rose-600">{absentCount}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.absent}</div>
-          </div>
-          <div className="h-6 w-px bg-slate-200" />
-          <div>
-            <div className="text-base font-black text-amber-600">{lateCount}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.late}</div>
-          </div>
-          <div className="h-6 w-px bg-slate-200" />
-          <div>
-            <div className="text-base font-black text-indigo-600">{excusedCount}</div>
-            <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.excused}</div>
+
+          {/* Live Counters */}
+          <div className="flex items-center justify-around bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-center">
+            <div>
+              <div className="text-base font-black text-emerald-600">{presentCount}</div>
+              <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.present}</div>
+            </div>
+            <div className="h-6 w-px bg-slate-200" />
+            <div>
+              <div className="text-base font-black text-rose-600">{absentCount}</div>
+              <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.absent}</div>
+            </div>
+            <div className="h-6 w-px bg-slate-200" />
+            <div>
+              <div className="text-base font-black text-amber-600">{lateCount}</div>
+              <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.late}</div>
+            </div>
+            <div className="h-6 w-px bg-slate-200" />
+            <div>
+              <div className="text-base font-black text-indigo-600">{excusedCount}</div>
+              <div className="text-[10px] font-bold text-slate-500 uppercase">{t.attendance.excused}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -222,7 +347,7 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
               <strong>{absentCount} student(s) marked Absent:</strong> {t.attendance.absenceAlertNotice}
             </span>
           </div>
-          <button className="flex items-center gap-1 px-3 py-1 bg-rose-600 text-white rounded-lg font-bold text-[11px] shadow-sm hover:bg-rose-700">
+          <button className="flex items-center gap-1 px-3 py-1 bg-rose-600 text-white rounded-lg font-bold text-[11px] shadow-sm hover:bg-rose-700 cursor-pointer">
             <Send className="w-3 h-3" />
             Send WhatsApp Parent Alerts
           </button>
@@ -243,21 +368,31 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {classStudents.map((st) => {
-                const currentStatus = getRecordForStudent(st.id);
+                const studentClass = classesOnSelectedDay.find((c) => st.enrolledClasses.includes(c.id)) || currentClass;
+                const studentClassId = studentClass ? studentClass.id : selectedClassId;
+                const currentStatus = getRecordForStudent(st.id, studentClassId);
 
                 return (
                   <tr key={st.id} className="hover:bg-slate-50/60 transition">
                     <td className="py-4 px-6">
-                      <div className="font-bold text-slate-900 text-sm">
-                        {st.user.lastName} {st.user.firstName}
+                      <div className="font-extrabold text-slate-900 text-sm">
+                        {st.user.firstName} {st.user.lastName}
                       </div>
-                      <div className="text-slate-400 text-[11px]">
-                        {st.studentCode} • {st.schoolName}
+                      {studentClass && (
+                        <div className="text-blue-700 font-bold text-xs flex items-center gap-1.5 mt-0.5">
+                          <Clock className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                          <span>
+                            {formatTime12h(studentClass.startTime)} - {formatTime12h(studentClass.endTime)} • {studentClass.subject}
+                          </span>
+                        </div>
+                      )}
+                      <div className="text-slate-400 text-[11px] mt-0.5">
+                        {st.schoolName}
                       </div>
                     </td>
                     <td className="py-4 px-6 text-slate-600">
-                      <div>{st.parentName}</div>
-                      <div className="text-[11px] text-slate-400">{st.parentPhone}</div>
+                      <div className="font-semibold text-slate-800">{st.parentName || 'Parent'}</div>
+                      <div className="text-[11px] text-slate-400 font-mono">{st.parentPhone}</div>
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-2">
@@ -275,8 +410,8 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                         {/* PRESENT */}
                         <button
                           type="button"
-                          onClick={() => updateStatus(st.id, 'PRESENT')}
-                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${
+                          onClick={() => updateStatus(st.id, studentClassId, 'PRESENT')}
+                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                             currentStatus === 'PRESENT'
                               ? 'bg-emerald-600 text-white shadow-xs'
                               : 'text-slate-600 hover:text-emerald-700 hover:bg-white'
@@ -289,8 +424,8 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                         {/* ABSENT */}
                         <button
                           type="button"
-                          onClick={() => updateStatus(st.id, 'ABSENT')}
-                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${
+                          onClick={() => updateStatus(st.id, studentClassId, 'ABSENT')}
+                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                             currentStatus === 'ABSENT'
                               ? 'bg-rose-600 text-white shadow-xs'
                               : 'text-slate-600 hover:text-rose-700 hover:bg-white'
@@ -303,8 +438,8 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                         {/* LATE */}
                         <button
                           type="button"
-                          onClick={() => updateStatus(st.id, 'LATE')}
-                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${
+                          onClick={() => updateStatus(st.id, studentClassId, 'LATE')}
+                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                             currentStatus === 'LATE'
                               ? 'bg-amber-500 text-white shadow-xs'
                               : 'text-slate-600 hover:text-amber-700 hover:bg-white'
@@ -317,8 +452,8 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                         {/* EXCUSED */}
                         <button
                           type="button"
-                          onClick={() => updateStatus(st.id, 'EXCUSED')}
-                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 ${
+                          onClick={() => updateStatus(st.id, studentClassId, 'EXCUSED')}
+                          className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
                             currentStatus === 'EXCUSED'
                               ? 'bg-purple-600 text-white shadow-xs'
                               : 'text-slate-600 hover:text-purple-700 hover:bg-white'
@@ -332,6 +467,22 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
                   </tr>
                 );
               })}
+
+              {classStudents.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-12 text-center text-slate-400 text-xs">
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <p className="font-bold text-slate-700">No students scheduled for {selectedDayName}</p>
+                      <p className="text-[11px] text-slate-400">
+                        Select a different day of the week or pick another date above to view that day's scheduled classes.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
