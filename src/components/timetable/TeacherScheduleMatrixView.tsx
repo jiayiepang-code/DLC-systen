@@ -15,6 +15,8 @@ import {
   Sparkles,
   BookOpen,
   KeyRound,
+  Sun,
+  GraduationCap,
 } from 'lucide-react';
 import type { ClassItem, StudentProfile } from '../../types';
 import { TeacherCredentialsModal } from '../admin/TeacherCredentialsModal';
@@ -209,8 +211,9 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
 
         {/* Center: Selected Date Display */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-black text-slate-800 bg-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200/60 tracking-wider">
-            📅 {formattedSelectedDate}
+          <span className="text-xs font-black text-slate-800 bg-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200/60 tracking-wider flex items-center gap-1.5">
+            <CalendarIcon className="w-3.5 h-3.5 text-slate-500" />
+            <span>{formattedSelectedDate}</span>
           </span>
           <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg">
             {selectedDate.toLocaleDateString('en-US', { weekday: 'long' })}
@@ -264,11 +267,13 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-extrabold border border-amber-300/80 shadow-2xs">
-            ☀️ Saturday: 09:00 - 11:00 AM (Morning)
+          <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-extrabold border border-amber-300/80 shadow-2xs flex items-center gap-1.5">
+            <Sun className="w-3.5 h-3.5 text-amber-600" />
+            <span>Saturday: 09:00 - 11:00 AM (Morning)</span>
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-extrabold border border-blue-300/80 shadow-2xs">
-            ⛅ Weekdays: 1:00 - 5:00 PM (Afternoon)
+          <span className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-[11px] font-extrabold border border-blue-300/80 shadow-2xs flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-blue-600" />
+            <span>Weekdays: 1:00 - 5:00 PM (Afternoon)</span>
           </span>
         </div>
       </div>
@@ -439,9 +444,9 @@ export const TeacherScheduleMatrixView: React.FC<TeacherScheduleMatrixViewProps>
                             {t.name}
                           </span>
 
-                          {/* Cute Laptop Illustration SVG matching SimTrain */}
-                          <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center shadow-2xs">
-                            <span className="text-base">👨‍🏫</span>
+                          {/* Center Favicon / Brand Logo */}
+                          <div className="w-9 h-9 rounded-xl bg-white border border-blue-200/90 flex items-center justify-center shadow-2xs overflow-hidden p-0.5">
+                            <img src="/logo.jpeg" alt={t.name} className="w-full h-full object-cover rounded-lg" />
                           </div>
 
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
