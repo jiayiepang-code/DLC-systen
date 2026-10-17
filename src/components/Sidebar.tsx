@@ -17,6 +17,10 @@ import {
   Flame,
   Star,
   ChevronRight,
+  ChevronDown,
+  FileSpreadsheet,
+  Phone,
+  Plus,
   MessageSquare,
   Send,
 } from 'lucide-react';
@@ -29,6 +33,9 @@ interface SidebarProps {
   currentRole: UserRole;
   currentUser?: User | null;
   pendingGradingCount: number;
+  crmSubView?: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration';
+  onSelectCrmSubView?: (subView: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => void;
+  pendingGoogleCount?: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -37,8 +44,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentRole,
   currentUser,
   pendingGradingCount,
+  crmSubView = 'directory',
+  onSelectCrmSubView,
+  pendingGoogleCount,
 }) => {
   const { t } = useI18n();
+  const [isCrmExpanded, setIsCrmExpanded] = React.useState<boolean>(() => currentModule === 'crm');
+
+  React.useEffect(() => {
+    if (currentModule === 'crm') {
+      setIsCrmExpanded(true);
+    }
+  }, [currentModule]);
 
   // -------------------------------------------------------------
   // STUDENT PORTAL SIDEBAR (SimTrain Eco Style with DLC Navy & Gold)
@@ -363,35 +380,168 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {navItems.map((item) => {
           const isActive = currentModule === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onSelectModule(item.id)}
-              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                isActive
-                  ? 'bg-[#0f2b5c] text-white shadow-sm shadow-[#0f2b5c]/20'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <span className={isActive ? 'text-white' : 'text-slate-500'}>
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </div>
+          const isCrm = item.id === 'crm';
 
-              {item.badge && (
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isActive
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'bg-rose-100 text-rose-700'
-                  }`}
-                >
-                  {item.badge}
-                </span>
+          return (
+            <div key={item.id} className="space-y-1">
+              <button
+                onClick={() => {
+                  if (isCrm) {
+                    if (currentModule !== 'crm') {
+                      onSelectModule('crm');
+                      setIsCrmExpanded(true);
+                    } else {
+                      setIsCrmExpanded(!isCrmExpanded);
+                    }
+                  } else {
+                    onSelectModule(item.id);
+                  }
+                }}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#0f2b5c] text-white shadow-sm shadow-[#0f2b5c]/20'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className={isActive ? 'text-white' : 'text-slate-500'}>
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {item.badge && (
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        isActive
+                          ? 'bg-amber-400 text-slate-950'
+                          : 'bg-rose-100 text-rose-700'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  {isCrm && (
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                        isCrmExpanded ? 'rotate-0 text-cyan-300' : '-rotate-90 text-slate-400'
+                      }`}
+                    />
+                  )}
+                </div>
+              </button>
+
+              {/* Nested Sub-Menu for Student Records (Option B: Expandable / Nested Sidebar) */}
+              {isCrm && isCrmExpanded && (
+                <div className="pl-4 pr-1 py-1 space-y-1 ml-3 border-l-2 border-slate-200/90 animate-in fade-in slide-in-from-top-1 duration-150">
+                  {/* 1. Students Directory */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectModule('crm');
+                      onSelectCrmSubView?.('directory');
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                      currentModule === 'crm' && (crmSubView === 'directory' || !crmSubView)
+                        ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          currentModule === 'crm' && (crmSubView === 'directory' || !crmSubView)
+                            ? 'bg-blue-600'
+                            : 'bg-slate-300'
+                        }`}
+                      />
+                      <span>Students Directory</span>
+                    </div>
+                  </button>
+
+                  {/* 2. Google Sheet Sync */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectModule('crm');
+                      onSelectCrmSubView?.('sheets_sync');
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                      currentModule === 'crm' && crmSubView === 'sheets_sync'
+                        ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          currentModule === 'crm' && crmSubView === 'sheets_sync'
+                            ? 'bg-emerald-600'
+                            : 'bg-slate-300'
+                        }`}
+                      />
+                      <span>Google Sheet Sync</span>
+                    </div>
+                    {pendingGoogleCount && pendingGoogleCount > 0 ? (
+                      <span className="px-1.5 py-0.2 bg-amber-400 text-amber-950 font-black text-[9px] rounded-full">
+                        {pendingGoogleCount}
+                      </span>
+                    ) : null}
+                  </button>
+
+                  {/* 3. Parent Contacts (WhatsApp) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectModule('crm');
+                      onSelectCrmSubView?.('parent_contacts');
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                      currentModule === 'crm' && crmSubView === 'parent_contacts'
+                        ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          currentModule === 'crm' && crmSubView === 'parent_contacts'
+                            ? 'bg-emerald-600'
+                            : 'bg-slate-300'
+                        }`}
+                      />
+                      <span>Parent Contacts (WhatsApp)</span>
+                    </div>
+                  </button>
+
+                  {/* 4. Register Student */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectModule('crm');
+                      onSelectCrmSubView?.('registration');
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                      currentModule === 'crm' && crmSubView === 'registration'
+                        ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          currentModule === 'crm' && crmSubView === 'registration'
+                            ? 'bg-amber-500'
+                            : 'bg-slate-300'
+                        }`}
+                      />
+                      <span>+ Register Student</span>
+                    </div>
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
           );
         })}
       </div>

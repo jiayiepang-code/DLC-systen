@@ -67,6 +67,8 @@ interface StudentCRMModuleProps {
   onAddClass?: (newClass: ClassItem) => void;
   onUpdateClass?: (updatedClass: ClassItem) => void;
   onNavigateToBilling?: (studentId: string) => void;
+  activeSubView?: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration';
+  onSubViewChange?: (view: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => void;
 }
 
 // Simulated Google Form responses stored in Google Sheet
@@ -350,11 +352,26 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   onDeleteStudent,
   onSyncStudents,
   onNavigateToBilling,
+  activeSubView,
+  onSubViewChange,
 }) => {
   const { t } = useI18n();
 
   // Secondary Menu Sub-Navigation: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'
-  const [secondaryView, setSecondaryView] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>('directory');
+  const [secondaryView, setSecondaryViewState] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>(activeSubView || 'directory');
+
+  useEffect(() => {
+    if (activeSubView && activeSubView !== secondaryView) {
+      setSecondaryViewState(activeSubView);
+    }
+  }, [activeSubView]);
+
+  const setSecondaryView = (view: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => {
+    setSecondaryViewState(view);
+    if (onSubViewChange) {
+      onSubViewChange(view);
+    }
+  };
   // Mode: 'split' (SimTrain Master-Detail Student Records) or 'grid' (Classic Cards Grid)
   const [crmViewMode, setCrmViewMode] = useState<'split' | 'grid'>('split');
   const [searchQuery, setSearchQuery] = useState('');

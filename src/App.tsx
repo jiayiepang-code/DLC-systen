@@ -103,6 +103,7 @@ const MainApplication: React.FC = () => {
 
   // Active Navigation Module
   const [currentModule, setCurrentModule] = useState<string>('dashboard');
+  const [crmSubView, setCrmSubView] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>('directory');
 
   // Core Reactive Data Store with LocalStorage Persistence
   const [students, setStudents] = useState<StudentProfile[]>(() => loadStoredStudents());
@@ -388,6 +389,11 @@ const MainApplication: React.FC = () => {
           currentRole={currentRole}
           currentUser={currentUser}
           pendingGradingCount={pendingGradingCount}
+          crmSubView={crmSubView}
+          onSelectCrmSubView={(sub) => {
+            setCrmSubView(sub);
+            setCurrentModule('crm');
+          }}
         />
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
@@ -551,6 +557,8 @@ const MainApplication: React.FC = () => {
                   onAddClass={handleAddClass}
                   onUpdateClass={handleUpdateClass}
                   onNavigateToBilling={(_stdId) => setCurrentModule('billing')}
+                  activeSubView={crmSubView}
+                  onSubViewChange={setCrmSubView}
                 />
               )}
 
