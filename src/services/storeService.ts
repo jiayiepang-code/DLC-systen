@@ -23,7 +23,7 @@ const STORAGE_KEYS = {
   STUDENTS: 'dlc_students_data_v4',
   CLASSES: 'dlc_classes_data_v3',
   ATTENDANCE: 'dlc_attendance_data_v3',
-  INVOICES: 'dlc_invoices_data_v3',
+  INVOICES: 'dlc_invoices_data_v6',
   MATERIALS: 'dlc_materials_data_v3',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -329,13 +329,25 @@ export const saveStoredAttendance = (att: AttendanceEntry[]) => {
 
 export const loadStoredInvoices = (): InvoiceRecord[] => {
   try {
+    // Clean up older legacy storage keys if present
+    localStorage.removeItem('dlc_invoices_data_v3');
+    localStorage.removeItem('dlc_invoices_data_v4');
+    localStorage.removeItem('dlc_invoices_data_v5');
+
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
       localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
       return INITIAL_INVOICES;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_INVOICES;
+    const hasLegacy = Array.isArray(parsed) && parsed.some((p: InvoiceRecord) =>
+      p.id === 'inv-emma-1' || p.id === 'inv-1' || p.id === 'inv-2' || p.id === 'inv-3'
+    );
+    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
+      return INITIAL_INVOICES;
+    }
+    return parsed;
   } catch {
     return INITIAL_INVOICES;
   }

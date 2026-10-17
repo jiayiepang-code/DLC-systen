@@ -19,7 +19,7 @@ import {
   Award,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import type { ClassItem, HomeworkSubmissionItem, StudentProfile, UserRole, MaterialItem, User } from '../../types';
+import type { ClassItem, HomeworkSubmissionItem, StudentProfile, UserRole, MaterialItem, User, InvoiceRecord } from '../../types';
 import { StudentDashboardView } from '../student/StudentDashboardView';
 
 interface DashboardModuleProps {
@@ -29,6 +29,7 @@ interface DashboardModuleProps {
   classes: ClassItem[];
   submissions: HomeworkSubmissionItem[];
   materials?: MaterialItem[];
+  invoices?: InvoiceRecord[];
   onNavigate: (module: string) => void;
 }
 
@@ -39,9 +40,18 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
   classes,
   submissions,
   materials = [],
+  invoices = [],
   onNavigate,
 }) => {
   const { t } = useI18n();
+
+  const totalBilled = invoices.length > 0
+    ? invoices.reduce((acc, inv) => acc + inv.totalAmount, 0)
+    : 1710;
+  const totalCollected = invoices.length > 0
+    ? invoices.filter((i) => i.status === 'PAID').reduce((acc, inv) => acc + inv.totalAmount, 0)
+    : 1080;
+  const collectionPct = totalBilled > 0 ? Math.round((totalCollected / totalBilled) * 100) : 0;
 
   const pendingGradingCount = submissions.filter((s) => s.status === 'SUBMITTED').length;
 
@@ -326,10 +336,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-black text-slate-900">RM 48,600</span>
-            <span className="text-xs font-bold text-emerald-600">92% Collected</span>
+            <span className="text-3xl font-black text-slate-900 font-mono">RM {totalCollected.toLocaleString()}</span>
+            <span className="text-xs font-bold text-emerald-600 font-mono">{collectionPct}% Collected</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">October 2026 Tuition Cycle</p>
+          <p className="text-[11px] text-slate-400 mt-1">August 2026 Tuition Cycle (Total Expected: RM {totalBilled.toLocaleString()})</p>
         </div>
 
         {/* Pending Grading */}

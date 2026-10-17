@@ -443,6 +443,7 @@ const MainApplication: React.FC = () => {
                   classes={currentRole === 'STUDENT' ? studentEnrolledClasses : classes}
                   submissions={submissions}
                   materials={materials}
+                  invoices={invoices}
                   onNavigate={handleNavigate}
                 />
               )}

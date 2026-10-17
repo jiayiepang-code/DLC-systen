@@ -557,12 +557,13 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
 
     // 2. PAYMENT DETAILS Section (directly below BILL, clean, no border boxes)
     // Only 4 fields: Reference ID, Name (Person who paid), Payment Method (NO account number), Date
-    const payerDisplayName = cleanText(invoice.payerName || invoice.parentName || invoice.studentName);
-    const bankName = invoice.recipientBank || '';
+    const payerDisplayName = cleanText(invoice.payerName || invoice.parentName || invoice.studentName).toUpperCase();
+    const bankName = (invoice.recipientBank || '').toUpperCase();
+    const bankAcc = (invoice.recipientAccount || '').trim();
     const paymentMethodDisplay = invoice.paymentMethod === 'CASH'
-      ? 'Cash Payment'
-      : (bankName ? `Online Transfer (${bankName})` : 'Online Transfer');
-    const cleanDateDisplay = (invoice.paidAt || '2026-10-04').split(' ')[0];
+      ? 'CASH PAYMENT'
+      : (bankName ? `ONLINE TRANSFER (${bankName}${bankAcc ? ` - ${bankAcc}` : ''})` : 'ONLINE TRANSFER');
+    const cleanDateDisplay = (invoice.paidAt || '2026-08-05').split(' ')[0];
 
     pdf.setFontSize(8);
     pdf.setFont('helvetica', 'bold');
@@ -1598,15 +1599,21 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     </div>
                     <div className="sm:text-right">
                       <strong className="font-bold text-slate-700">Payment Method: </strong>
-                      <span className="text-slate-900">{activeReceiptInvoice.paymentMethod === 'CASH' ? 'Cash Payment' : (activeReceiptInvoice.recipientBank ? `Online Transfer (${activeReceiptInvoice.recipientBank})` : 'Online Transfer')}</span>
+                      <span className="text-slate-900 font-bold uppercase">
+                        {activeReceiptInvoice.paymentMethod === 'CASH'
+                          ? 'CASH PAYMENT'
+                          : (activeReceiptInvoice.recipientBank
+                              ? `ONLINE TRANSFER (${activeReceiptInvoice.recipientBank}${activeReceiptInvoice.recipientAccount ? ` • ACC: ${activeReceiptInvoice.recipientAccount}` : ''})`
+                              : 'ONLINE TRANSFER')}
+                      </span>
                     </div>
                     <div>
                       <strong className="font-bold text-slate-700">Name: </strong>
-                      <span className="text-slate-900 font-semibold">{cleanText(activeReceiptInvoice.payerName || activeReceiptInvoice.parentName || activeReceiptInvoice.studentName)}</span>
+                      <span className="text-slate-900 font-bold uppercase">{cleanText(activeReceiptInvoice.payerName || activeReceiptInvoice.parentName || activeReceiptInvoice.studentName)}</span>
                     </div>
                     <div className="sm:text-right">
                       <strong className="font-bold text-slate-700">Date: </strong>
-                      <span className="text-slate-900 font-semibold">{(activeReceiptInvoice.paidAt || '2026-10-04').split(' ')[0]}</span>
+                      <span className="text-slate-900 font-semibold font-mono">{(activeReceiptInvoice.paidAt || '2026-08-05').split(' ')[0]}</span>
                     </div>
                   </div>
                 </div>
@@ -1618,15 +1625,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-300">
                     <tr>
                       <th className="py-2.5 px-4 w-12 text-center">No.</th>
-                      <th className="py-2.5 px-4">Package</th>
-                      <th className="py-2.5 px-4 text-right w-32">Fee (MYR)</th>
+                      <th className="py-2.5 px-4 uppercase">Package</th>
+                      <th className="py-2.5 px-4 text-right w-32 uppercase">Fee (MYR)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-slate-800">
                     {activeReceiptInvoice.items.map((item, idx) => (
                       <tr key={item.id} className="hover:bg-slate-50/50">
                         <td className="py-3 px-4 text-center font-medium text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4 font-semibold text-slate-900">{cleanText(item.title)}</td>
+                        <td className="py-3 px-4 font-bold uppercase text-slate-900">{cleanText(item.title)}</td>
                         <td className="py-3 px-4 text-right font-mono font-bold">
                           {item.totalPrice.toFixed(2)}
                         </td>
@@ -1634,6 +1641,47 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Editable Bank Details Section Under Table (Quick Live Edit) */}
+              <div className="no-print bg-emerald-50/70 border border-emerald-200/90 rounded-xl p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between text-emerald-800">
+                  <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Bank & Account Details (收据银行与账号 - 点击直接修改):</span>
+                  </span>
+                  <span className="text-[10px] text-emerald-600 font-semibold">Immediate live update on receipt & PDF</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Bank Name (银行名称)</label>
+                    <input
+                      type="text"
+                      value={activeReceiptInvoice.recipientBank || ''}
+                      onChange={(e) => {
+                        const updated = { ...activeReceiptInvoice, recipientBank: e.target.value.toUpperCase() };
+                        setActiveReceiptInvoice(updated);
+                        onUpdateInvoice?.(updated);
+                      }}
+                      placeholder="e.g. MAYBANK / PUBLIC BANK / CIMB"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold uppercase text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Account Number (银行账号)</label>
+                    <input
+                      type="text"
+                      value={activeReceiptInvoice.recipientAccount || ''}
+                      onChange={(e) => {
+                        const updated = { ...activeReceiptInvoice, recipientAccount: e.target.value };
+                        setActiveReceiptInvoice(updated);
+                        onUpdateInvoice?.(updated);
+                      }}
+                      placeholder="e.g. 5141 2345 6789"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Editable Notes Section Under Table */}
@@ -2215,9 +2263,22 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     <input
                       type="text"
                       value={editingInvoice.recipientBank || ''}
-                      onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value })}
-                      placeholder="e.g. CIMB / Maybank / Public Bank"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value.toUpperCase() })}
+                      placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Bank Account Number (银行账号)
+                    </label>
+                    <input
+                      type="text"
+                      value={editingInvoice.recipientAccount || ''}
+                      onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientAccount: e.target.value })}
+                      placeholder="e.g. 5141 2345 6789"
+                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
                     />
                   </div>
                 </div>
