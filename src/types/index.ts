@@ -182,6 +182,8 @@ export interface MaterialItem {
   type: MaterialType;
   fileSize: string;
   downloadUrl: string;
+  fileName?: string;
+  fileMimeType?: string;
   releaseDate: string;
   isLocked: boolean;
 }

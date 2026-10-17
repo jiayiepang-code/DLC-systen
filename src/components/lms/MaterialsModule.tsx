@@ -23,6 +23,7 @@ import {
 import { useI18n } from '../../i18n/I18nContext';
 import type { MaterialItem, MaterialType, UserRole, ClassItem, StudentProfile } from '../../types';
 import { MaterialPreviewModal } from './MaterialPreviewModal';
+import { triggerMaterialDownload, saveMaterialFile } from '../../services/materialFileStore';
 
 interface MaterialsModuleProps {
   currentRole: UserRole;
@@ -189,34 +190,69 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
     (m) => matchesSubject(m.subject, selectedSubject) && matchesGrade(m, selectedGrade)
   );
 
-  const handlePdfFileSelect = (file: File) => {
+  const handleDocumentFileSelect = (file: File) => {
     if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      alert('Please upload a valid PDF document (.pdf only).');
+    const nameLower = file.name.toLowerCase();
+    const isValidFormat =
+      nameLower.endsWith('.pdf') ||
+      nameLower.endsWith('.ppt') ||
+      nameLower.endsWith('.pptx') ||
+      nameLower.endsWith('.ppsx') ||
+      nameLower.endsWith('.doc') ||
+      nameLower.endsWith('.docx') ||
+      file.type.includes('pdf') ||
+      file.type.includes('presentation') ||
+      file.type.includes('powerpoint');
+
+    if (!isValidFormat) {
+      alert('Please upload a PDF document (.pdf) or PowerPoint presentation slides (.ppt, .pptx).');
       return;
     }
+
     setUploadedPdfFile(file);
     const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
     setUploadedPdfSize(`${sizeMb} MB`);
     const objUrl = URL.createObjectURL(file);
     setUploadedPdfUrl(objUrl);
 
-    // Auto-populate title if empty
+    // Auto-detect format type: Slides vs PDF
+    const isPpt =
+      nameLower.endsWith('.ppt') ||
+      nameLower.endsWith('.pptx') ||
+      nameLower.endsWith('.ppsx') ||
+      nameLower.includes('ppt') ||
+      nameLower.includes('slide') ||
+      file.type.includes('presentation') ||
+      file.type.includes('powerpoint');
+
+    if (isPpt) {
+      setNewType('SLIDES_PPT');
+    } else {
+      setNewType('PDF_WORKSHEET');
+    }
+
+    // Auto-populate title if empty, preserving unit/topic naming
     if (!newTitle.trim()) {
       const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
       setNewTitle(cleanName);
     }
-    setNewType('PDF_WORKSHEET');
   };
 
-  const handleUploadSubmit = (e: React.FormEvent) => {
+  const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
     const chosenClass = classes.find((c) => c.id === newClassId);
+    const newId = `mat-${Date.now()}`;
+
+    // Auto-detect type if title explicitly says PPT
+    let finalType = newType;
+    if (newTitle.toLowerCase().includes('ppt') || newTitle.toLowerCase().includes('slides')) {
+      finalType = 'SLIDES_PPT';
+    }
 
     const newMat: MaterialItem = {
-      id: `mat-${Date.now()}`,
+      id: newId,
       classId: newClassId,
       className: chosenClass ? chosenClass.name : `${newSubject} (${newGrade}) Session`,
       subject: newSubject,
@@ -224,12 +260,27 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
       title: newTitle.trim(),
       chapter: newChapter.trim() || 'Unit 5 Special Topics',
       weekNumber: Number(newWeek),
-      type: newType,
+      type: finalType,
       fileSize: uploadedPdfSize || '3.8 MB',
       downloadUrl: uploadedPdfUrl || '#',
+      fileName: uploadedPdfFile?.name,
+      fileMimeType: uploadedPdfFile?.type,
       releaseDate: releaseDate,
       isLocked: isLocked,
     };
+
+    // Save actual file blob to IndexedDB for persistent viewing & real downloads
+    if (uploadedPdfFile) {
+      try {
+        await saveMaterialFile(newId, uploadedPdfFile, {
+          name: uploadedPdfFile.name,
+          type: uploadedPdfFile.type,
+          size: uploadedPdfFile.size,
+        });
+      } catch (err) {
+        console.warn('Failed saving to IndexedDB:', err);
+      }
+    }
 
     if (onAddMaterial) {
       onAddMaterial(newMat);
@@ -241,19 +292,16 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
     setUploadedPdfUrl(null);
   };
 
-  const handleDownload = (mat: MaterialItem) => {
-    if (mat.downloadUrl && mat.downloadUrl.startsWith('blob:')) {
-      const link = document.createElement('a');
-      link.href = mat.downloadUrl;
-      link.download = `${mat.title}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => document.body.removeChild(link), 1000);
-      setDownloadNotice(`Downloading PDF "${mat.title}.pdf" (${mat.fileSize})...`);
-    } else {
+  const handleDownload = async (mat: MaterialItem) => {
+    setDownloadNotice(`Preparing download for "${mat.title}"...`);
+    try {
+      const result = await triggerMaterialDownload(mat);
+      setDownloadNotice(result.message);
+    } catch (err) {
+      console.error('Download error:', err);
       setDownloadNotice(`Downloading "${mat.title}" (${mat.fileSize})...`);
     }
-    setTimeout(() => setDownloadNotice(null), 3000);
+    setTimeout(() => setDownloadNotice(null), 3500);
   };
 
   return (
@@ -444,11 +492,11 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                 />
               </div>
 
-              {/* PDF Document Upload Area */}
+              {/* Document / Slides Upload Area */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1 flex items-center justify-between">
-                  <span>Upload PDF Document (上传PDF课件讲义) *</span>
-                  <span className="text-[10px] text-blue-600 font-semibold">PDF Only (.pdf)</span>
+                  <span>Upload Courseware / Slides (上传课件讲义/PPT幻灯片) *</span>
+                  <span className="text-[10px] text-blue-600 font-semibold">PDF, PPT, PPTX (.pdf, .pptx)</span>
                 </label>
 
                 {!uploadedPdfFile ? (
@@ -462,7 +510,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                       e.preventDefault();
                       setIsDraggingPdf(false);
                       if (e.dataTransfer.files?.[0]) {
-                        handlePdfFileSelect(e.dataTransfer.files[0]);
+                        handleDocumentFileSelect(e.dataTransfer.files[0]);
                       }
                     }}
                     className={`border-2 border-dashed rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition ${
@@ -473,11 +521,11 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                   >
                     <input
                       type="file"
-                      accept=".pdf,application/pdf"
+                      accept=".pdf,.ppt,.pptx,.ppsx,.doc,.docx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
                       className="hidden"
                       onChange={(e) => {
                         if (e.target.files?.[0]) {
-                          handlePdfFileSelect(e.target.files[0]);
+                          handleDocumentFileSelect(e.target.files[0]);
                         }
                       }}
                     />
@@ -485,24 +533,59 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                       <UploadCloud className="w-5 h-5" />
                     </div>
                     <div className="font-bold text-xs text-slate-800">
-                      Click to upload or drag & drop PDF here
+                      Click to upload or drag &amp; drop PDF or PowerPoint slides
                     </div>
                     <div className="text-[10px] text-slate-400 mt-0.5">
-                      Upload worksheets, past year papers, or slides (.pdf up to 50MB)
+                      Accepts PPTX slides, PDF worksheets, or lecture notes (up to 50MB)
                     </div>
                   </label>
                 ) : (
-                  <div className="bg-emerald-50/80 border border-emerald-300 rounded-xl p-3 flex items-center justify-between shadow-2xs">
+                  <div
+                    className={`border rounded-xl p-3 flex items-center justify-between shadow-2xs ${
+                      uploadedPdfFile.name.toLowerCase().includes('ppt') ||
+                      uploadedPdfFile.name.toLowerCase().endsWith('.pptx') ||
+                      uploadedPdfFile.name.toLowerCase().endsWith('.ppt')
+                        ? 'bg-amber-50/80 border-amber-300'
+                        : 'bg-emerald-50/80 border-emerald-300'
+                    }`}
+                  >
                     <div className="flex items-center gap-2.5">
-                      <div className="p-2 bg-emerald-100 text-emerald-700 rounded-lg">
-                        <FileText className="w-4 h-4" />
+                      <div
+                        className={`p-2 rounded-lg ${
+                          uploadedPdfFile.name.toLowerCase().includes('ppt') ||
+                          uploadedPdfFile.name.toLowerCase().endsWith('.pptx') ||
+                          uploadedPdfFile.name.toLowerCase().endsWith('.ppt')
+                            ? 'bg-amber-100 text-amber-700'
+                            : 'bg-emerald-100 text-emerald-700'
+                        }`}
+                      >
+                        {uploadedPdfFile.name.toLowerCase().includes('ppt') ||
+                        uploadedPdfFile.name.toLowerCase().endsWith('.pptx') ||
+                        uploadedPdfFile.name.toLowerCase().endsWith('.ppt') ? (
+                          <Presentation className="w-4 h-4" />
+                        ) : (
+                          <FileText className="w-4 h-4" />
+                        )}
                       </div>
                       <div>
                         <div className="font-bold text-xs text-slate-900 truncate max-w-xs sm:max-w-md">
                           {uploadedPdfFile.name}
                         </div>
-                        <div className="text-[11px] text-emerald-700 font-mono font-medium">
-                          {uploadedPdfSize} • PDF Attached Ready to Publish
+                        <div
+                          className={`text-[11px] font-mono font-medium ${
+                            uploadedPdfFile.name.toLowerCase().includes('ppt') ||
+                            uploadedPdfFile.name.toLowerCase().endsWith('.pptx') ||
+                            uploadedPdfFile.name.toLowerCase().endsWith('.ppt')
+                              ? 'text-amber-800'
+                              : 'text-emerald-700'
+                          }`}
+                        >
+                          {uploadedPdfSize} •{' '}
+                          {uploadedPdfFile.name.toLowerCase().includes('ppt') ||
+                          uploadedPdfFile.name.toLowerCase().endsWith('.pptx') ||
+                          uploadedPdfFile.name.toLowerCase().endsWith('.ppt')
+                            ? 'PowerPoint Slides Attached Ready to Publish'
+                            : 'PDF Document Attached Ready to Publish'}
                         </div>
                       </div>
                     </div>
@@ -512,8 +595,8 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                         setUploadedPdfFile(null);
                         setUploadedPdfUrl(null);
                       }}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-emerald-100/50 transition"
-                      title="Remove PDF"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-200/50 transition cursor-pointer"
+                      title="Remove File"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -715,6 +798,17 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
                         {getMaterialGrade(mat)}
                       </span>
+                      {mat.type === 'SLIDES_PPT' ||
+                      mat.title.toLowerCase().includes('ppt') ||
+                      mat.title.toLowerCase().includes('slides') ? (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                          PPT Slides
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200">
+                          PDF Doc
+                        </span>
+                      )}
                     </div>
 
                     {mat.isLocked ? (
@@ -734,7 +828,9 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                     <div className="p-3 rounded-xl bg-slate-100 text-slate-700 flex-shrink-0">
                       {mat.type === 'VIDEO_RECORDING' ? (
                         <Video className="w-6 h-6 text-purple-600" />
-                      ) : mat.type === 'SLIDES_PPT' ? (
+                      ) : mat.type === 'SLIDES_PPT' ||
+                        mat.title.toLowerCase().includes('ppt') ||
+                        mat.title.toLowerCase().includes('slides') ? (
                         <Presentation className="w-6 h-6 text-amber-600" />
                       ) : (
                         <FileText className="w-6 h-6 text-blue-600" />
