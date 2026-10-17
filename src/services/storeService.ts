@@ -23,7 +23,7 @@ const STORAGE_KEYS = {
   STUDENTS: 'dlc_students_data_v8',
   CLASSES: 'dlc_classes_data_v8',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v8',
+  INVOICES: 'dlc_invoices_data_v9',
   MATERIALS: 'dlc_materials_data_v3',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -349,6 +349,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v3');
     localStorage.removeItem('dlc_invoices_data_v4');
     localStorage.removeItem('dlc_invoices_data_v5');
+    localStorage.removeItem('dlc_invoices_data_v8');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
@@ -363,7 +364,16 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
       localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
       return INITIAL_INVOICES;
     }
-    return parsed;
+    return parsed.map((inv: InvoiceRecord) => {
+      if (inv.notes && (inv.notes.startsWith('PAID IN FULL') || inv.notes.startsWith('PACKAGE FEE') || inv.notes.includes('Monthly tuition fee for'))) {
+        const bMonth = (inv.billingMonth || 'AUGUST 2026').toUpperCase();
+        return {
+          ...inv,
+          notes: bMonth.includes('TUITION FEE') ? bMonth : `${bMonth} TUITION FEE`,
+        };
+      }
+      return inv;
+    });
   } catch {
     return INITIAL_INVOICES;
   }

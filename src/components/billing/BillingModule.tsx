@@ -121,6 +121,82 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     return `Ringgit Malaysia ${words.trim()} Only`;
   };
 
+  // Helper: Dynamic Notes e.g. "AUGUST TUITION FEE 2026", "OCTOBER TUITION FEE 2026"
+  const getDefaultTuitionNotes = (billingMonthStr?: string): string => {
+    if (billingMonthStr && billingMonthStr.trim()) {
+      const cleaned = billingMonthStr.toUpperCase().trim();
+      if (cleaned.includes('TUITION FEE')) return cleaned;
+      const parts = cleaned.split(/\s+/);
+      if (parts.length >= 2 && !isNaN(Number(parts[parts.length - 1]))) {
+        const yr = parts[parts.length - 1];
+        const m = parts.slice(0, parts.length - 1).join(' ');
+        return `${m} TUITION FEE ${yr}`;
+      }
+      return `${cleaned} TUITION FEE`;
+    }
+    const now = new Date();
+    const monthNames = [
+      'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+      'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+    ];
+    return `${monthNames[now.getMonth()]} TUITION FEE ${now.getFullYear()}`;
+  };
+
+  // Helper: PDF filename strictly according to month and student name e.g. "DLC-OCT 2026 Receipt (Khayla).pdf"
+  const getReceiptPdfFilename = (invoice: InvoiceRecord): string => {
+    const fullMonths = [
+      { name: 'JANUARY', abbr: 'JAN' }, { name: 'FEBRUARY', abbr: 'FEB' }, { name: 'MARCH', abbr: 'MAR' },
+      { name: 'APRIL', abbr: 'APR' }, { name: 'MAY', abbr: 'MAY' }, { name: 'JUNE', abbr: 'JUN' },
+      { name: 'JULY', abbr: 'JUL' }, { name: 'AUGUST', abbr: 'AUG' }, { name: 'SEPTEMBER', abbr: 'SEP' },
+      { name: 'OCTOBER', abbr: 'OCT' }, { name: 'NOVEMBER', abbr: 'NOV' }, { name: 'DECEMBER', abbr: 'DEC' },
+    ];
+
+    let monthAbbr = 'OCT';
+    let yearStr = '2026';
+
+    const billingMonthStr = (invoice.billingMonth || '').toUpperCase();
+    const dateStr = invoice.paidAt || invoice.issueDate || invoice.dueDate || '';
+
+    let matched = false;
+    for (const m of fullMonths) {
+      if (billingMonthStr.includes(m.name) || billingMonthStr.includes(m.abbr)) {
+        monthAbbr = m.abbr;
+        matched = true;
+        break;
+      }
+    }
+
+    const yearMatch = billingMonthStr.match(/\b(20\d{2})\b/) || dateStr.match(/\b(20\d{2})\b/);
+    if (yearMatch) {
+      yearStr = yearMatch[1];
+    } else {
+      yearStr = String(new Date().getFullYear());
+    }
+
+    if (!matched && dateStr) {
+      try {
+        const d = new Date(dateStr.replace(/-/g, '/'));
+        if (!isNaN(d.getTime())) {
+          const monthNamesAbbr = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+          monthAbbr = monthNamesAbbr[d.getMonth()] || 'OCT';
+          yearStr = String(d.getFullYear());
+        }
+      } catch {}
+    }
+
+    let studentFirstName = 'Student';
+    if (invoice.studentName && invoice.studentName.trim()) {
+      const rawFirst = invoice.studentName.trim().split(/\s+/)[0];
+      if (rawFirst.toUpperCase() === rawFirst && rawFirst.length > 2) {
+        studentFirstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
+      } else {
+        studentFirstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
+      }
+    }
+
+    return `DLC-${monthAbbr} ${yearStr} Receipt (${studentFirstName}).pdf`;
+  };
+
   // New Receipt Form State
   const currentYearNow = new Date().getFullYear();
   const currentMonthNow = String(new Date().getMonth() + 1).padStart(2, '0');
@@ -277,7 +353,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         status: 'PENDING', // Conducted as PENDING! NOT marked as paid.
         paymentMethod: 'BANK_TRANSFER_MANUAL',
         recipientBank: 'CIMB',
-        notes: `Monthly tuition fee for ${targetMonth}`,
+        notes: getDefaultTuitionNotes(targetMonth),
         items: [
           {
             id: '1',
@@ -327,12 +403,19 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     setFormBillingMonth(mStr);
     setFormBillingDate(now.toISOString().split('T')[0]);
     setFormReferenceId(''); // Entered by user according to bank receipt
-    setFormNotes('');
+    setFormNotes(getDefaultTuitionNotes(mStr));
     setIsCreateReceiptOpen(true);
   };
 
   const handleOpenEdit = (inv: InvoiceRecord) => {
-    setEditingInvoice({ ...inv });
+    const defaultNotes = getDefaultTuitionNotes(inv.billingMonth || inv.paidAt || inv.issueDate);
+    const notes = (!inv.notes || inv.notes.startsWith('PAID IN FULL') || inv.notes.startsWith('PACKAGE FEE') || inv.notes.includes('Monthly tuition fee for'))
+      ? defaultNotes
+      : inv.notes;
+    setEditingInvoice({
+      ...inv,
+      notes,
+    });
     setIsEditModalOpen(true);
   };
 
@@ -677,7 +760,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const handleSaveReceiptPdf = (invoice: InvoiceRecord) => {
     setIsGeneratingPdf(true);
     const receiptNo = formatReceiptNo(invoice);
-    const filename = `DLC-Receipt-${receiptNo}.pdf`;
+    const filename = getReceiptPdfFilename(invoice);
 
     try {
       const vectorPdf = generateDirectVectorPdf(invoice);
@@ -1666,20 +1749,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold uppercase text-xs outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                   </div>
-                  <div>
-                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Account Number (银行账号)</label>
-                    <input
-                      type="text"
-                      value={activeReceiptInvoice.recipientAccount || ''}
-                      onChange={(e) => {
-                        const updated = { ...activeReceiptInvoice, recipientAccount: e.target.value };
-                        setActiveReceiptInvoice(updated);
-                        onUpdateInvoice?.(updated);
-                      }}
-                      placeholder="e.g. 5141 2345 6789"
-                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
-                  </div>
                 </div>
               </div>
 
@@ -2295,19 +2364,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value.toUpperCase() })}
                       placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
                       className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Bank Account Number (银行账号)
-                    </label>
-                    <input
-                      type="text"
-                      value={editingInvoice.recipientAccount || ''}
-                      onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientAccount: e.target.value })}
-                      placeholder="e.g. 5141 2345 6789"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
                     />
                   </div>
                 </div>

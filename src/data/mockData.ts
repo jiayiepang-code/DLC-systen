@@ -1242,7 +1242,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'NUR ZYHANA BINTI SIMUDAH @ ZAIDI',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID IN FULL (RM 80.00)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-01',
@@ -1275,7 +1275,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'SURI',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID IN FULL (RM 150.00)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-02',
@@ -1306,7 +1306,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'ALICE JALIPIN',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PACKAGE FEE RM 280.00 (PENDING PAYMENT)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-03',
@@ -1337,7 +1337,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'PARENT OF FELICIA',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PACKAGE FEE RM 350.00 (PENDING PAYMENT)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-04',
@@ -1370,7 +1370,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'AERICCA BINTI HAMZAH',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'BASE PACKAGE RM 280.00 + EXTRA BC (24 & 31 AUG) RM 35.00. TOTAL PAID: RM 315.00',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-05a',
@@ -1410,7 +1410,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'GERALDINE SAM',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID IN FULL (RM 90.00)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-06',
@@ -1443,7 +1443,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'EMMA',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID RM 160.00 FOR 2 SUBJECTS (BC & BM)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-07',
@@ -1476,7 +1476,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'CONSTANCE DANA JAFFAR',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID IN FULL (RM 130.00)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-08',
@@ -1509,7 +1509,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'GERALDINE SAM',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PAID IN FULL (RM 80.00)',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-09',
@@ -1542,7 +1542,7 @@ export const INITIAL_INVOICES: InvoiceRecord[] = [
     payerName: 'ZYERA',
     recipientBank: 'MAYBANK',
     recipientAccount: '5141 2345 6789',
-    notes: 'PRORATED PAYMENT: BC 1 CLASS + BM 2 CLASSES = RM 75.00',
+    notes: 'AUGUST TUITION FEE 2026',
     items: [
       {
         id: 'item-aug-10',
