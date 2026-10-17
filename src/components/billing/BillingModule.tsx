@@ -2016,10 +2016,22 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {visibleInvoices.map((inv) => {
                 const isSelected = selectedInvoiceIds.includes(inv.id);
+                const isPending = inv.status === 'PENDING' || inv.status === 'ISSUED';
+                const isOverdue = inv.status === 'OVERDUE';
+
+                // Highlight pending/overdue in color; paid rows have no color (clean white)
+                const rowBgClass = isSelected
+                  ? 'bg-blue-50/70 hover:bg-blue-100/60'
+                  : isOverdue
+                  ? 'bg-rose-50/75 hover:bg-rose-100/70'
+                  : isPending
+                  ? 'bg-amber-50/75 hover:bg-amber-100/70'
+                  : 'bg-white hover:bg-slate-50/70';
+
                 return (
                   <tr
                     key={inv.id}
-                    className={`hover:bg-slate-50/60 transition ${isSelected ? 'bg-emerald-50/50' : ''}`}
+                    className={`${rowBgClass} transition`}
                   >
                     <td className="py-4 px-4 text-center">
                       <input
@@ -2040,18 +2052,18 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       )}
                     </td>
                     <td className="py-4 px-4 font-mono">
-                      <span className="bg-slate-100 text-slate-800 font-bold px-2 py-1 rounded border border-slate-200 text-xs">
+                      <span className="bg-white/90 text-slate-800 font-bold px-2 py-1 rounded border border-slate-200 text-xs shadow-2xs">
                         {inv.referenceId || inv.invoiceNumber}
                       </span>
                     </td>
                     <td className="py-4 px-4">
                       <div className="font-bold text-slate-900">{inv.studentName}</div>
-                      <div className="text-[11px] text-slate-400">{inv.parentName}</div>
+                      <div className="text-[11px] text-slate-500">{inv.parentName}</div>
                     </td>
                     <td className="py-4 px-4 font-mono font-bold text-slate-900 text-sm">
                       RM {inv.totalAmount.toFixed(2)}
                     </td>
-                    <td className="py-4 px-4 text-slate-500">{inv.dueDate}</td>
+                    <td className="py-4 px-4 text-slate-600 font-medium">{inv.dueDate}</td>
                     <td className="py-4 px-4">
                       {currentRole === 'SUPER_ADMIN' ? (
                         <div className="relative inline-block">
@@ -2067,9 +2079,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                             }`}
                             title="Click to toggle / set status: Paid, Pending, or Overdue"
                           >
-                            <option value="PENDING">🟡 PENDING (待付款)</option>
-                            <option value="PAID">🟢 PAID (已付)</option>
-                            <option value="OVERDUE">🔴 OVERDUE (逾期)</option>
+                            <option value="PENDING">PENDING (待付款)</option>
+                            <option value="PAID">PAID (已付)</option>
+                            <option value="OVERDUE">OVERDUE (逾期)</option>
                           </select>
                           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-slate-500">
                             <ChevronDown className="w-3 h-3" />
