@@ -41,6 +41,48 @@ export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
   return 'PHYSICAL';
 };
 
+export const isInvoiceForStudent = (inv: InvoiceRecord, st?: StudentProfile | null): boolean => {
+  if (!st || !inv) return false;
+  // 1. Direct ID / Code match
+  if (inv.studentId && (inv.studentId === st.id || inv.studentId === st.studentCode || inv.studentId === st.userId)) {
+    return true;
+  }
+
+  // Normalize strings for matching (removes spaces, symbols, lowercase)
+  const norm = (str?: string) => (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  const invName = norm(inv.studentName);
+  const stFullName = norm(`${st.user.firstName || ''} ${st.user.lastName || ''}`);
+  const stFirstName = norm(st.user.firstName);
+  const stCode = norm(st.studentCode);
+
+  if (stCode && invName.includes(stCode)) return true;
+
+  if (invName && stFullName) {
+    if (invName === stFullName || invName.includes(stFullName) || stFullName.includes(invName)) {
+      return true;
+    }
+  }
+
+  if (invName && stFirstName && stFirstName.length >= 4) {
+    if (invName.includes(stFirstName) || stFirstName.includes(invName)) {
+      return true;
+    }
+  }
+
+  // Phone number match (last 8 digits)
+  const normPhone = (p?: string) => (p || '').replace(/[^0-9]/g, '').slice(-8);
+  const invPhone = normPhone(inv.parentPhone);
+  const stParentPhone = normPhone(st.parentPhone);
+  const stUserPhone = normPhone(st.user.phoneNumber);
+
+  if (invPhone && (invPhone === stParentPhone || invPhone === stUserPhone)) {
+    return true;
+  }
+
+  return false;
+};
+
 interface StudentRecordsManagementViewProps {
   students: StudentProfile[];
   classes: ClassItem[];
@@ -144,15 +186,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   // Selected student (fallback to first filtered student if activeStudent is null)
   const currentStudent = activeStudent || filteredStudents[0] || students[0];
 
-  // Invoices for current student
-  const studentInvoices = invoices.filter(
-    (inv) => inv.studentId === currentStudent?.id || inv.studentName.includes(currentStudent?.user.firstName || '')
-  );
+  // Invoices for current student (synced with Billing Receipts)
+  const studentInvoices = invoices.filter((inv) => isInvoiceForStudent(inv, currentStudent));
 
   const unpaidBalance =
     studentInvoices
       .filter((inv) => inv.status !== 'PAID')
-      .reduce((sum, inv) => sum + inv.totalAmount, 0) || currentStudent?.unpaidTuition || 0;
+      .reduce((sum, inv) => sum + inv.totalAmount, 0) || (currentStudent?.unpaidTuition ?? 0);
 
   // Enrolled classes for current student
   const enrolledClassesList = classes.filter((c) => currentStudent?.enrolledClasses.includes(c.id));
@@ -399,11 +439,12 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
             const renderStudentItem = (st: StudentProfile) => {
               const isSelected = currentStudent?.id === st.id;
               const mode = getTuitionMode(st);
+              const matchedInvoices = invoices.filter((i) => isInvoiceForStudent(i, st));
               const studentDue =
                 st.unpaidTuition !== undefined
                   ? st.unpaidTuition
-                  : invoices
-                      .filter((i) => i.studentId === st.id && i.status !== 'PAID')
+                  : matchedInvoices
+                      .filter((i) => i.status !== 'PAID')
                       .reduce((sum, i) => sum + i.totalAmount, 0);
 
               return (
@@ -448,23 +489,20 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <h4
-                          className={`text-xs font-black truncate leading-tight ${
+                          className={`text-xs font-black truncate leading-tight uppercase ${
                             isSelected ? 'text-slate-900' : 'text-slate-800'
                           }`}
                         >
-                          {st.user.firstName} {st.user.lastName}
+                          {(`${st.user.firstName || ''} ${st.user.lastName || ''}`).trim().toUpperCase()}
                         </h4>
                         {st.alternateName && (
-                          <span className="text-[10px] text-slate-500 font-normal truncate">
-                            ({st.alternateName})
+                          <span className="text-[10px] text-slate-500 font-normal truncate uppercase">
+                            ({st.alternateName.toUpperCase()})
                           </span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="text-[10px] font-mono text-slate-400 font-semibold">
-                          {st.studentCode}
-                        </span>
                         <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 uppercase">
                           {st.level.startsWith('TADIKA_')
                             ? 'K1'
@@ -655,33 +693,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
 
             {/* Quick Action Buttons on Right */}
             <div className="flex items-center gap-2 py-2">
-              {/* Quick Switch Physical vs Online */}
-              <button
-                onClick={() => {
-                  const currentMode = getTuitionMode(currentStudent);
-                  const newMode = currentMode === 'ONLINE' ? 'PHYSICAL' : 'ONLINE';
-                  onUpdateStudent({ ...currentStudent, tuitionMode: newMode });
-                }}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs ${
-                  getTuitionMode(currentStudent) === 'ONLINE'
-                    ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
-                    : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
-                }`}
-                title="Click to toggle between Physical Tuition and Online Tuition"
-              >
-                {getTuitionMode(currentStudent) === 'ONLINE' ? (
-                  <>
-                    <Globe className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Mode: Online (点击转为实体班)</span>
-                  </>
-                ) : (
-                  <>
-                    <Building className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Mode: Physical (点击转为网课班)</span>
-                  </>
-                )}
-              </button>
-
               <button
                 onClick={() => onEditStudentClick(currentStudent)}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
@@ -739,9 +750,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                   {/* Hero Information */}
                   <div className="text-center md:text-left flex-1 min-w-0">
                     <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                      <span className="text-xs font-mono font-bold text-slate-500 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
-                        {currentStudent.studentCode}
-                      </span>
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-200/80 text-slate-700">
                         {currentStudent.level.startsWith('TADIKA_')
                           ? 'K1'
@@ -958,7 +966,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                       <div>
                         <span className="text-[11px] text-slate-400 block font-medium">Parent / Guardian Name (家长姓名)</span>
                         <span className="font-bold text-slate-900 text-sm block mt-0.5">
@@ -983,13 +991,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             </a>
                           )}
                         </div>
-                      </div>
-
-                      <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Student Code & Portal Email</span>
-                        <span className="font-mono font-bold text-blue-700 block mt-0.5 truncate">
-                          {currentStudent.studentCode} • {currentStudent.user.email}
-                        </span>
                       </div>
                     </div>
                   </div>
