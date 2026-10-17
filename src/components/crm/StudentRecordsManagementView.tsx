@@ -264,14 +264,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                 />
               </div>
 
-              <button
-                onClick={onAddStudentClick}
-                className="px-3 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New</span>
-              </button>
-
               {/* Collapse Sidebar Arrow Button */}
               <button
                 type="button"
