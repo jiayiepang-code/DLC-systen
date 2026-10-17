@@ -886,49 +886,47 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
       {/* Top Header Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-              <CalendarIcon className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>{t.nav.timetable}</span>
-                <span className="text-sm font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
-                  Big Calendar (排课大日历)
-                </span>
-              </h1>
-              <p className="text-slate-500 text-xs md:text-sm mt-0.5">
-                Full-width interactive calendar with automated package assignment, manual student enroll/edit, and clash detection.
-              </p>
-            </div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+              <CalendarIcon className="w-5 h-5" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              Timetable & Schedule
+            </span>
           </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+            {t.nav.timetable}
+          </h1>
+          <p className="text-slate-500 text-sm mt-1 max-w-2xl">
+            Manage weekly classes, teacher assignments, and classroom schedules.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {totalConflicts === 0 ? (
-            <div className="flex items-center gap-2 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Conflict Engine: 0 Overlaps</span>
+              <span>0 Conflicts</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 bg-amber-50 text-amber-800 border border-amber-300 px-3.5 py-2 rounded-xl text-xs font-semibold shadow-2xs">
+            <div className="flex items-center gap-1.5 bg-amber-50 text-amber-800 border border-amber-300 px-3 py-2 rounded-xl text-xs font-bold shadow-2xs">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>Conflict Engine: {totalConflicts} Overlap{totalConflicts > 1 ? 's' : ''} Detected</span>
+              <span>{totalConflicts} Conflict{totalConflicts > 1 ? 's' : ''}</span>
             </div>
           )}
 
           <button
             onClick={() => window.print()}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
             title="Print Timetable"
           >
             <Printer className="w-4 h-4 text-slate-500" />
-            <span className="hidden sm:inline">Print (打印)</span>
+            <span>Print</span>
           </button>
 
           {currentRole !== 'STUDENT' && (
             <>
-              {/* ⚡ Automated Class Assignment Button */}
+              {/* Automated Class Assignment Button */}
               <button
                 onClick={() => {
                   if (students.length > 0 && !selectedAutoStudentId) {
@@ -936,20 +934,20 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                   }
                   setIsAutoAssignOpen(true);
                 }}
-                className="px-4 py-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
                 title="Automated class assignment based on student enrolled package and subjects"
               >
-                <Zap className="w-4 h-4 text-slate-950 fill-slate-950" />
-                <span>⚡ Auto-Assign Classes (智能排课分班)</span>
+                <Zap className="w-4 h-4 text-blue-600 fill-blue-600" />
+                <span>Auto-Assign Classes</span>
               </button>
 
               {/* Manual Add Class Schedule */}
               <button
                 onClick={() => handleOpenAddModal(1)}
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Add Class Schedule (添加排课)</span>
+                <span>+ Add Class Schedule</span>
               </button>
             </>
           )}
@@ -970,7 +968,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
       )}
 
       {/* Calendar Controls & View Switcher Bar */}
-      <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
         {/* View Switcher Tabs */}
         <div className="flex items-center bg-slate-100 p-1 rounded-xl">
           <button
@@ -982,8 +980,8 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <User className="w-4 h-4 text-cyan-400" />
-            <span>Teacher & Room Matrix (SimTrain 教师与教室排课)</span>
+            <User className="w-4 h-4" />
+            <span>Teacher & Room Matrix</span>
           </button>
 
           <button
@@ -991,36 +989,36 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
             onClick={() => setViewMode('weekly')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
               viewMode === 'weekly'
-                ? 'bg-white text-blue-700 shadow-xs'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <LayoutGrid className="w-4 h-4 text-blue-600" />
-            <span>Weekly Grid Calendar (周课表大日历)</span>
+            <LayoutGrid className="w-4 h-4" />
+            <span>Weekly Calendar</span>
           </button>
 
           <button
             onClick={() => setViewMode('monthly')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
               viewMode === 'monthly'
-                ? 'bg-white text-blue-700 shadow-xs'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <CalendarDays className="w-4 h-4 text-purple-600" />
-            <span>Monthly Calendar (整月大日历)</span>
+            <CalendarDays className="w-4 h-4" />
+            <span>Monthly Calendar</span>
           </button>
 
           <button
             onClick={() => setViewMode('list')}
             className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
               viewMode === 'list'
-                ? 'bg-white text-blue-700 shadow-xs'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <List className="w-4 h-4 text-slate-600" />
-            <span>List View (列表视图)</span>
+            <List className="w-4 h-4" />
+            <span>List View</span>
           </button>
         </div>
 
@@ -1124,7 +1122,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
               onChange={(e) => setSelectedSubjectFilter(e.target.value)}
               className="bg-transparent font-semibold text-slate-700 outline-none text-xs cursor-pointer"
             >
-              <option value="ALL">All Subjects (全部科目)</option>
+              <option value="ALL">All Subjects</option>
               <option value="Bahasa Cina">Bahasa Cina (BC)</option>
               <option value="Bahasa Melayu">Bahasa Melayu (BM)</option>
               <option value="Bahasa Inggeris">Bahasa Inggeris (BI)</option>
@@ -1141,7 +1139,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
               onChange={(e) => setSelectedStudentFilter(e.target.value)}
               className="bg-transparent font-semibold text-slate-700 outline-none text-xs cursor-pointer max-w-[150px] sm:max-w-[200px] truncate"
             >
-              <option value="ALL">All Students (全部学生)</option>
+              <option value="ALL">All Students</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.user.lastName} {s.user.firstName} ({s.studentCode})
@@ -1161,61 +1159,6 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
               className="bg-transparent font-medium text-slate-700 outline-none text-xs w-28 sm:w-36"
             />
           </div>
-        </div>
-      </div>
-
-      {/* Official Packages & Weekly Schedule Overview Card */}
-      <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-md border border-slate-800 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-wider border border-blue-500/30">
-                Official Curriculum
-              </span>
-              <span className="text-xs text-slate-300">
-                1 minggu 1 kali, 4 kali sebulan (1 sesi - 2 jam) • 1 week 1 time, 4 times a month (1 session - 2 hours)
-              </span>
-            </div>
-            <h2 className="text-lg font-bold text-white mt-1">
-              Course Packages & Weekly Subject Schedule (学费配套与上课时段总览)
-            </h2>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700">
-            <Clock className="w-4 h-4 text-amber-400" />
-            <span>4 Official Sessions: <strong>9AM-11AM</strong> | <strong>11AM-1PM</strong> | <strong>1PM-3PM</strong> | <strong>3PM-5PM</strong></span>
-          </div>
-        </div>
-
-        {/* 3 Packages Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {OFFICIAL_COURSE_PACKAGES.map((pkg) => (
-            <div key={pkg.id} className="bg-slate-800/60 hover:bg-slate-800/90 rounded-xl p-3.5 border border-slate-700/80 transition space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <h4 className="text-xs font-bold text-slate-100 leading-snug">{pkg.name}</h4>
-                <span className="text-xs font-mono font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 whitespace-nowrap">
-                  RM {pkg.monthlyFeeMYR}/mo
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">{pkg.description}</p>
-              <div className="text-[10px] text-blue-300/80 font-medium">
-                {pkg.frequency} • {pkg.duration}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Weekly Day by Day Subject Schedule */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-1">
-          {OFFICIAL_SUBJECTS.map((s) => (
-            <div key={s.id} className="bg-slate-800/40 rounded-xl p-2.5 border border-slate-700/50 text-center space-y-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                {s.day}
-              </span>
-              <span className="text-xs font-extrabold block" style={{ color: s.color }}>
-                {s.shortName}
-              </span>
-            </div>
-          ))}
         </div>
       </div>
 
