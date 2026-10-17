@@ -74,6 +74,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
   const [tuitionModeFilter, setTuitionModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
   const [detailTab, setDetailTab] = useState<'profile' | 'enrolment' | 'billing' | 'timetable'>('profile');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Counts across all students
   const totalPhysical = students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length;
@@ -161,29 +162,86 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
       {/* ========================================================================= */}
       {/* LEFT PANE: STUDENT DIRECTORY LIST                                         */}
       {/* ========================================================================= */}
-      <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/50 flex flex-col">
-        {/* Top Controls: Search, Filter & New Button */}
-        <div className="p-4 border-b border-slate-200/80 bg-white space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search students (A-Z)..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#0f2b5c]/20 focus:border-[#0f2b5c] transition"
-              />
-            </div>
+      {isSidebarCollapsed ? (
+        <div className="w-16 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/80 p-3 flex flex-col items-center gap-4 transition-all duration-300">
+          {/* Expand Button with Arrow */}
+          <button
+            type="button"
+            onClick={() => setIsSidebarCollapsed(false)}
+            className="w-10 h-10 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 text-slate-700 hover:text-blue-700 flex items-center justify-center transition shadow-2xs cursor-pointer active:scale-95"
+            title="Expand Student Sidebar (展开学员列表)"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
 
-            <button
-              onClick={onAddStudentClick}
-              className="px-3 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New</span>
-            </button>
+          {/* DLC Favicon Logo in collapsed sidebar */}
+          <div
+            onClick={() => setIsSidebarCollapsed(false)}
+            className="w-10 h-10 rounded-xl bg-white border border-blue-200 shadow-2xs overflow-hidden p-0.5 cursor-pointer hover:scale-105 transition group"
+            title="Click to expand student directory (点击展开学员列表)"
+          >
+            <img
+              src="/logo.jpeg"
+              alt="DLC Favicon"
+              className="w-full h-full object-cover rounded-lg group-hover:scale-110 transition"
+            />
           </div>
+
+          {/* Student count indicator */}
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-[10px] font-extrabold text-[#0f2b5c] bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+              {students.length}
+            </span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
+              Students
+            </span>
+          </div>
+
+          {/* Quick Active Student Avatar */}
+          {currentStudent && (
+            <div
+              onClick={() => setIsSidebarCollapsed(false)}
+              className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f2b5c] to-blue-700 text-white font-black text-xs flex items-center justify-center shadow-xs cursor-pointer hover:ring-2 hover:ring-blue-400 transition"
+              title={`Current: ${currentStudent.user.firstName}`}
+            >
+              {(currentStudent.user.firstName || 'S').charAt(0).toUpperCase()}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="w-full lg:w-96 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/50 flex flex-col transition-all duration-300">
+          {/* Top Controls: Search, Filter, New Button & Collapse Arrow */}
+          <div className="p-4 border-b border-slate-200/80 bg-white space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search students (A-Z)..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#0f2b5c]/20 focus:border-[#0f2b5c] transition"
+                />
+              </div>
+
+              <button
+                onClick={onAddStudentClick}
+                className="px-3 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New</span>
+              </button>
+
+              {/* Collapse Sidebar Arrow Button */}
+              <button
+                type="button"
+                onClick={() => setIsSidebarCollapsed(true)}
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition cursor-pointer border border-slate-200/80 active:scale-95"
+                title="Hide Student Sidebar (收起学员列表)"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
 
           {/* Exact Grade / Syllabus Filter Tabs (Tadika, SJKC, SK, SMK) */}
           <div className="relative flex items-center">
@@ -517,6 +575,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
           )}
         </div>
       </div>
+      )}
 
       {/* ========================================================================= */}
       {/* RIGHT PANE: MASTER-DETAIL STUDENT RECORD (SIMTRAIN STYLE)                 */}
@@ -526,6 +585,17 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
           {/* Sub Navigation Bar: Profile, Enrolment, Billing, Timetable */}
           <div className="border-b border-slate-200/80 bg-slate-50/70 px-6 flex items-center justify-between overflow-x-auto scrollbar-none">
             <div className="flex items-center gap-2">
+              {isSidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarCollapsed(false)}
+                  className="p-1.5 mr-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-2xs flex items-center gap-1 text-xs font-bold transition cursor-pointer"
+                  title="Expand Student Sidebar (展开学员列表)"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-[#0f2b5c]" />
+                  <span className="hidden sm:inline">Students</span>
+                </button>
+              )}
               <button
                 onClick={() => setDetailTab('profile')}
                 className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
