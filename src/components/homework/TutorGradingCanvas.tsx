@@ -431,32 +431,34 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
     bgImg.src = currentPage.originalUrl;
   };
 
+  const cleanText = (str: string) => str.replace(/[\u{1F300}-\u{1FAFF}]|[\u{2600}-\u{26FF}]/gu, '').trim();
+
   const quickRemarks = [
-    { label: t.grading.quickExcellent, text: '🌟 Excellent work! Neat calculation and accurate solution.' },
-    { label: t.grading.quickGoodWork, text: '👍 Good attempt! Review question 3 carefully.' },
-    { label: t.grading.quickCheckFormula, text: '⚠️ Remember the formula: Area = 1/2 × Base × Height.' },
-    { label: t.grading.quickShowSteps, text: '📝 Please write down full intermediate steps for full marks.' },
+    { label: cleanText(t.grading.quickExcellent), text: 'Excellent work! Neat calculation and accurate solution.' },
+    { label: cleanText(t.grading.quickGoodWork), text: 'Good attempt! Review question 3 carefully.' },
+    { label: cleanText(t.grading.quickCheckFormula), text: 'Remember the formula: Area = 1/2 × Base × Height.' },
+    { label: cleanText(t.grading.quickShowSteps), text: 'Please write down full intermediate steps for full marks.' },
   ];
 
   return (
-    <div className="bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-800 overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="bg-white text-slate-800 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
       {/* Top Bar: Title & Metadata */}
-      <div className="bg-slate-950 px-6 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-500 flex items-center justify-center font-bold text-lg shadow-md">
-            ✍️
+          <div className="w-10 h-10 rounded-2xl bg-[#0f2b5c] text-white flex items-center justify-center font-bold shadow-md">
+            <PenTool className="w-5 h-5 text-amber-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-white tracking-wide">
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">
                 {t.grading.title}
               </h2>
-              <span className="text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-xs bg-rose-50 text-rose-700 border border-rose-200/80 px-2.5 py-0.5 rounded-full font-bold">
                 Live Red Pen
               </span>
             </div>
-            <p className="text-xs text-slate-400">
-              Student: <strong className="text-slate-200">{submission.studentName}</strong> ({submission.studentCode}) • Assignment: {submission.assignmentTitle}
+            <p className="text-xs text-slate-500">
+              Student: <strong className="text-slate-900 font-semibold">{submission.studentName}</strong> ({submission.studentCode}) • Assignment: <span className="text-slate-700 font-medium">{submission.assignmentTitle}</span>
             </p>
           </div>
         </div>
@@ -464,16 +466,16 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
         {/* Top Controls: Page Pagination & Export */}
         <div className="flex items-center gap-2.5">
           {/* Pagination */}
-          <div className="flex items-center bg-slate-800/80 rounded-xl p-1 border border-slate-700/60 text-xs">
+          <div className="flex items-center bg-slate-50 rounded-xl p-1 border border-slate-200 text-xs font-semibold">
             <button
               onClick={() => setActivePageIndex((prev) => Math.max(0, prev - 1))}
               disabled={activePageIndex === 0}
-              className="p-1 rounded-lg hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+              className="p-1 rounded-lg hover:bg-slate-200/80 text-slate-600 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer"
               title="Previous Page"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="px-2.5 font-semibold text-slate-200">
+            <span className="px-2.5 font-bold text-slate-700">
               {t.grading.pageOf} {activePageIndex + 1} / {submission.pages.length}
             </span>
             <button
@@ -483,7 +485,7 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                 )
               }
               disabled={activePageIndex === submission.pages.length - 1}
-              className="p-1 rounded-lg hover:bg-slate-700 disabled:opacity-30 disabled:hover:bg-transparent"
+              className="p-1 rounded-lg hover:bg-slate-200/80 text-slate-600 disabled:opacity-30 disabled:hover:bg-transparent transition cursor-pointer"
               title="Next Page"
             >
               <ChevronRight className="w-4 h-4" />
@@ -492,7 +494,7 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
 
           <button
             onClick={handleExportAnnotatedImage}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 text-xs font-bold rounded-xl border border-slate-200 transition cursor-pointer shadow-2xs"
           >
             <Download className="w-3.5 h-3.5" />
             {t.grading.exportAnnotatedPdf}
@@ -501,28 +503,29 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-white text-xs px-2.5 py-1.5 rounded-lg hover:bg-slate-800"
+              className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+              title="Close Annotation"
             >
-              ✕
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
       </div>
 
       {/* Main Workspace Body */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-slate-900/60">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden bg-slate-100/70">
         {/* Left Toolbar */}
-        <div className="lg:col-span-1 bg-slate-950/70 border-r border-slate-800/80 p-3 flex lg:flex-col items-center justify-center lg:justify-start gap-2.5">
+        <div className="lg:col-span-1 bg-white border-r border-slate-200 p-3 flex lg:flex-col items-center justify-center lg:justify-start gap-2.5 shadow-2xs">
           {/* Red Pen */}
           <button
             onClick={() => {
               setActiveTool('pen');
               setPenColor('#EF4444');
             }}
-            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition ${
+            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition cursor-pointer ${
               activeTool === 'pen'
-                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 ring-2 ring-rose-300'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
             title={t.grading.tools.redPen}
           >
@@ -533,10 +536,10 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           {/* Tick Stamp */}
           <button
             onClick={() => setActiveTool('tick')}
-            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition ${
+            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition cursor-pointer ${
               activeTool === 'tick'
-                ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30 ring-2 ring-emerald-300'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
             title={t.grading.tools.tickStamp}
           >
@@ -547,10 +550,10 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           {/* Cross Stamp */}
           <button
             onClick={() => setActiveTool('cross')}
-            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition ${
+            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition cursor-pointer ${
               activeTool === 'cross'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-red-600 text-white shadow-md shadow-red-600/30 ring-2 ring-red-300'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
             title={t.grading.tools.crossStamp}
           >
@@ -561,10 +564,10 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           {/* Text Comment */}
           <button
             onClick={() => setActiveTool('text')}
-            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition ${
+            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition cursor-pointer ${
               activeTool === 'text'
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-[#0f2b5c] text-white shadow-md shadow-blue-900/30 ring-2 ring-blue-300'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
             title={t.grading.tools.textComment}
           >
@@ -575,10 +578,10 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           {/* Eraser */}
           <button
             onClick={() => setActiveTool('eraser')}
-            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition ${
+            className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center transition cursor-pointer ${
               activeTool === 'eraser'
-                ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30 ring-2 ring-amber-300'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
             }`}
             title={t.grading.tools.eraser}
           >
@@ -586,17 +589,17 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
             <span className="text-[9px] font-bold mt-0.5">Erase</span>
           </button>
 
-          <div className="w-full h-px bg-slate-800 my-1 hidden lg:block" />
+          <div className="w-full h-px bg-slate-200 my-1 hidden lg:block" />
 
           {/* Stroke Size Selector */}
           <div className="hidden lg:flex flex-col items-center gap-1.5">
-            <span className="text-[9px] text-slate-500 font-semibold uppercase">Size</span>
+            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Size</span>
             {[2, 3.5, 6].map((sz) => (
               <button
                 key={sz}
                 onClick={() => setLineWidth(sz)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
-                  lineWidth === sz ? 'bg-slate-700 border border-slate-500' : 'hover:bg-slate-800'
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                  lineWidth === sz ? 'bg-slate-100 border-2 border-[#0f2b5c] shadow-2xs' : 'hover:bg-slate-100 border border-slate-200'
                 }`}
                 title={`Stroke ${sz}px`}
               >
@@ -608,27 +611,27 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
             ))}
           </div>
 
-          <div className="w-full h-px bg-slate-800 my-1 hidden lg:block" />
+          <div className="w-full h-px bg-slate-200 my-1 hidden lg:block" />
 
           {/* Undo / Redo / Clear */}
           <div className="flex lg:flex-col items-center gap-1">
             <button
               onClick={handleUndo}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+              className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
               title={t.grading.tools.undo}
             >
               <Undo2 className="w-4 h-4" />
             </button>
             <button
               onClick={handleRedo}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+              className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
               title={t.grading.tools.redo}
             >
               <Redo2 className="w-4 h-4" />
             </button>
             <button
               onClick={handleClearPage}
-              className="p-2 text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition"
+              className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
               title={t.grading.tools.clearCanvas}
             >
               <RotateCcw className="w-4 h-4" />
@@ -639,12 +642,12 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
         {/* Center: Layered Interactive Canvas Workspace */}
         <div
           ref={containerRef}
-          className="lg:col-span-8 p-4 md:p-6 overflow-auto flex items-center justify-center bg-slate-950 relative"
+          className="lg:col-span-8 p-4 md:p-6 overflow-auto flex items-center justify-center bg-slate-100/90 relative"
           style={{ minHeight: '520px' }}
         >
           {/* Layered Canvas Container */}
           <div
-            className="relative shadow-2xl rounded-lg overflow-hidden border border-slate-700 bg-white"
+            className="relative shadow-xl rounded-2xl overflow-hidden border border-slate-200/90 bg-white"
             style={{ width: '100%', maxWidth: '750px', aspectRatio: '3 / 4' }}
           >
             {/* Background Layer: Student's original homework page */}
@@ -666,14 +669,14 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
             {/* Floating Text Comment Modal */}
             {textModalPos && (
               <div
-                className="absolute z-30 bg-slate-900 border border-slate-700 shadow-2xl rounded-xl p-3 text-xs w-64 animate-in fade-in zoom-in-95"
+                className="absolute z-30 bg-white border border-slate-200 shadow-2xl rounded-2xl p-3.5 text-xs w-64 animate-in fade-in zoom-in-95 text-slate-800"
                 style={{
                   left: `${(textModalPos.x / 900) * 100}%`,
                   top: `${(textModalPos.y / 1200) * 100}%`,
                 }}
               >
-                <div className="font-semibold text-white mb-1.5 flex items-center gap-1.5">
-                  <Type className="w-3.5 h-3.5 text-blue-400" />
+                <div className="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
+                  <Type className="w-3.5 h-3.5 text-blue-600" />
                   Add Red-Pen Remark:
                 </div>
                 <input
@@ -686,18 +689,18 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                     if (e.key === 'Escape') setTextModalPos(null);
                   }}
                   placeholder="e.g. Check unit: km/h or show formula"
-                  className="w-full px-2.5 py-1.5 bg-slate-800 border border-slate-600 rounded-lg text-white text-xs outline-none focus:border-rose-500 mb-2"
+                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 text-xs outline-none focus:ring-2 focus:ring-[#0f2b5c]/20 focus:border-[#0f2b5c] mb-2 font-medium"
                 />
                 <div className="flex justify-end gap-1.5">
                   <button
                     onClick={() => setTextModalPos(null)}
-                    className="px-2 py-1 text-slate-400 hover:text-white rounded"
+                    className="px-2.5 py-1 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition cursor-pointer font-medium"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleAddTextComment}
-                    className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded font-medium"
+                    className="px-3 py-1 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-lg font-bold transition shadow-xs cursor-pointer"
                   >
                     Place Note
                   </button>
@@ -708,16 +711,16 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
         </div>
 
         {/* Right Sidebar: Evaluation Score, Summary Feedback & Presets */}
-        <div className="lg:col-span-3 bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-800 p-5 flex flex-col justify-between gap-6 overflow-y-auto">
+        <div className="lg:col-span-3 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-5 flex flex-col justify-between gap-6 overflow-y-auto">
           <div className="space-y-5">
             {/* Numeric Score Box */}
-            <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-sm">
+            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-amber-500" />
                   {t.grading.evaluationScore}
                 </span>
-                <span className="text-xs text-slate-400">Max: 100</span>
+                <span className="text-xs text-slate-400 font-semibold">Max: 100</span>
               </div>
               <div className="flex items-center gap-3">
                 <input
@@ -726,11 +729,13 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                   max="100"
                   value={score}
                   onChange={(e) => setScore(Number(e.target.value))}
-                  className="w-24 text-3xl font-extrabold text-white bg-slate-950 border-2 border-rose-500/60 focus:border-rose-500 rounded-xl px-3 py-1.5 text-center outline-none"
+                  className="w-24 text-3xl font-extrabold text-[#0f2b5c] bg-white border-2 border-slate-200 focus:border-[#0f2b5c] rounded-xl px-3 py-1.5 text-center outline-none shadow-2xs font-mono"
                 />
-                <div className="text-xs text-slate-400">
+                <div className="text-xs text-slate-500">
                   Grade:{' '}
-                  <strong className="text-emerald-400 text-sm">
+                  <strong className={`text-xs px-2 py-0.5 rounded-full font-bold ml-1 border ${
+                    score >= 85 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : score >= 70 ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}>
                     {score >= 85 ? 'A (Excellent)' : score >= 70 ? 'B (Good)' : 'C (Satisfactory)'}
                   </strong>
                 </div>
@@ -739,8 +744,8 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
 
             {/* Student Note Reference */}
             {submission.studentNotes && (
-              <div className="bg-blue-950/30 border border-blue-900/40 rounded-xl p-3 text-xs text-blue-200">
-                <span className="font-bold text-blue-400 block mb-0.5">
+              <div className="bg-blue-50/80 border border-blue-200/80 rounded-xl p-3 text-xs text-blue-900">
+                <span className="font-bold text-blue-800 block mb-0.5">
                   Student's Question:
                 </span>
                 "{submission.studentNotes}"
@@ -749,8 +754,8 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
 
             {/* Written Summary Evaluation */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5 text-blue-400" />
+              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
                 {t.grading.teacherFeedback}
               </label>
               <textarea
@@ -758,13 +763,13 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
                 placeholder={t.grading.feedbackPlaceholder}
-                className="w-full bg-slate-900 border border-slate-700/80 rounded-xl p-3 text-xs text-slate-200 outline-none focus:border-rose-500 transition resize-none"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 outline-none focus:border-[#0f2b5c] focus:bg-white focus:ring-2 focus:ring-[#0f2b5c]/10 transition resize-none font-medium"
               />
             </div>
 
             {/* Quick Remarks Presets */}
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 {t.grading.quickRemarks}
               </span>
               <div className="space-y-1.5">
@@ -774,7 +779,7 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                     onClick={() =>
                       setFeedback((prev) => (prev ? `${prev}\n${qr.text}` : qr.text))
                     }
-                    className="w-full text-left text-[11px] p-2 rounded-lg bg-slate-900/60 hover:bg-slate-800 text-slate-300 border border-slate-800/80 hover:border-slate-700 transition"
+                    className="w-full text-left text-[11px] p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 text-slate-700 hover:text-blue-900 border border-slate-200/80 hover:border-blue-200 transition font-medium cursor-pointer"
                   >
                     {qr.label}
                   </button>
@@ -784,12 +789,12 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
           </div>
 
           {/* Bottom Actions */}
-          <div className="space-y-2.5 pt-4 border-t border-slate-800">
+          <div className="space-y-2.5 pt-4 border-t border-slate-100">
             <button
               onClick={handleSaveGrading}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-bold text-sm rounded-xl shadow-lg shadow-rose-900/40 transition active:scale-98"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-sm rounded-xl shadow-md transition cursor-pointer active:scale-98"
             >
-              <Save className="w-4 h-4" />
+              <Save className="w-4 h-4 text-amber-400" />
               {t.grading.saveGrading}
             </button>
 
@@ -802,9 +807,9 @@ export const TutorGradingCanvas: React.FC<TutorGradingCanvasProps> = ({
                 };
                 onSaveGrading(updated);
               }}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-amber-300 font-semibold text-xs rounded-xl border border-amber-500/30 transition"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-xs rounded-xl border border-amber-300 transition cursor-pointer"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
+              <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
               {t.grading.returnForRevision}
             </button>
           </div>

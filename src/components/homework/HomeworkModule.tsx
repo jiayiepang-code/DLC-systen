@@ -231,8 +231,8 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
 
       {/* Modal / Overlay: Tutor Grading Canvas */}
       {gradingSubmission && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md p-2 md:p-4 overflow-y-auto flex items-center justify-center">
-          <div className="w-full max-w-6xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm p-3 md:p-6 overflow-y-auto flex items-center justify-center animate-in fade-in">
+          <div className="w-full max-w-6xl my-auto">
             <TutorGradingCanvas
               submission={gradingSubmission}
               onSaveGrading={handleGradingSave}
