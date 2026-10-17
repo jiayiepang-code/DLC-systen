@@ -643,10 +643,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     // Only 4 fields: Reference ID, Name (Person who paid), Payment Method (NO account number), Date
     const payerDisplayName = cleanText(invoice.payerName || invoice.parentName || invoice.studentName).toUpperCase();
     const bankName = (invoice.recipientBank || '').toUpperCase();
-    const bankAcc = (invoice.recipientAccount || '').trim();
     const paymentMethodDisplay = invoice.paymentMethod === 'CASH'
       ? 'CASH PAYMENT'
-      : (bankName ? `ONLINE TRANSFER (${bankName}${bankAcc ? ` - ${bankAcc}` : ''})` : 'ONLINE TRANSFER');
+      : (bankName ? `ONLINE TRANSFER (${bankName})` : 'ONLINE TRANSFER');
     const cleanDateDisplay = (invoice.paidAt || '2026-08-05').split(' ')[0];
 
     pdf.setFontSize(8);
@@ -1682,7 +1681,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         {activeReceiptInvoice.paymentMethod === 'CASH'
                           ? 'CASH PAYMENT'
                           : (activeReceiptInvoice.recipientBank
-                              ? `ONLINE TRANSFER (${activeReceiptInvoice.recipientBank}${activeReceiptInvoice.recipientAccount ? ` • ACC: ${activeReceiptInvoice.recipientAccount}` : ''})`
+                              ? `ONLINE TRANSFER (${activeReceiptInvoice.recipientBank})`
                               : 'ONLINE TRANSFER')}
                       </span>
                     </div>
@@ -1727,7 +1726,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 <div className="flex items-center justify-between text-emerald-800">
                   <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
                     <Building className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Bank & Account Details (收据银行与账号 - 点击直接修改):</span>
+                    <span>Bank Details (收据银行 - 点击直接修改):</span>
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">Immediate live update on receipt & PDF</span>
                 </div>
