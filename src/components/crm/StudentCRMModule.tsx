@@ -929,39 +929,52 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 
       // Map syllabus & level
       let syllabus: SyllabusType = 'SJKC';
-      let level: EducationLevel = 'PRIMARY_6';
+      let level: EducationLevel = 'PRIMARY_1';
 
-      const checkStr = `${rawGrade} ${rawSchool} ${rawPackage} ${rawAge}`.toLowerCase();
-      if (checkStr.includes('sjkc') || checkStr.includes('sjk (c)')) {
-        syllabus = 'SJKC';
-      } else if (checkStr.includes('smk')) {
+      const checkStr = `${rawGrade} ${rawSchool} ${rawPackage} ${rawAge} ${rawSubject}`.toLowerCase();
+      const ageNum = parseInt(rawAge, 10);
+
+      // Check SMK (Secondary School)
+      if (checkStr.includes('smk') || rawGrade.toLowerCase().includes('form') || rawPackage.toLowerCase().includes('secondary') || (ageNum >= 13 && ageNum <= 18)) {
         syllabus = 'SMK';
-      } else if (checkStr.includes('sk ') || checkStr.includes('kebangsaan')) {
-        syllabus = 'SK';
-      } else if (checkStr.includes('tadika') || checkStr.includes('kindergarten')) {
+      }
+      // Check TADIKA (Kindergarten)
+      else if (checkStr.includes('tadika') || checkStr.includes('kindergarten') || checkStr.includes('幼教') || rawGrade === '6' || rawAge === '4' || rawAge === '5' || rawAge === '6' || rawPackage.toLowerCase().includes('kindergarten')) {
         syllabus = 'TADIKA';
       }
+      // Check SK (Sekolah Kebangsaan)
+      else if (checkStr.includes('sk ') || checkStr.includes('kebangsaan') || checkStr.includes('api-api') || checkStr.includes('sk full') || checkStr.includes('sk primary') || rawSchool.toLowerCase().startsWith('sk ')) {
+        syllabus = 'SK';
+      }
+      // Check SJKC (Chinese Primary)
+      else if (checkStr.includes('sjkc') || checkStr.includes('sjk (c)') || checkStr.includes('s.jkc') || checkStr.includes('chung hwa') || checkStr.includes('good shepherd') || checkStr.includes('sjkc full')) {
+        syllabus = 'SJKC';
+      }
 
-      if (checkStr.includes('tadika') || checkStr.includes('kindergarten') || rawAge === '6' || rawGrade === '6') {
-        level = 'TADIKA_6YO';
-      } else if (checkStr.includes('primary 1') || checkStr.includes('darjah 1') || rawAge === '7') {
+      if (syllabus === 'TADIKA' || ageNum <= 6 || rawGrade === '6') {
+        level = ageNum === 4 ? 'TADIKA_4YO' : ageNum === 5 ? 'TADIKA_5YO' : 'TADIKA_6YO';
+      } else if (checkStr.includes('primary 1') || checkStr.includes('darjah 1') || checkStr.includes('tahun 1') || ageNum === 7) {
         level = 'PRIMARY_1';
-      } else if (checkStr.includes('primary 2') || checkStr.includes('darjah 2') || rawAge === '8') {
+      } else if (checkStr.includes('primary 2') || checkStr.includes('darjah 2') || checkStr.includes('tahun 2') || ageNum === 8) {
         level = 'PRIMARY_2';
-      } else if (checkStr.includes('primary 3') || checkStr.includes('darjah 3') || rawAge === '9') {
+      } else if (checkStr.includes('primary 3') || checkStr.includes('darjah 3') || checkStr.includes('tahun 3') || ageNum === 9) {
         level = 'PRIMARY_3';
-      } else if (checkStr.includes('primary 4') || checkStr.includes('darjah 4') || rawAge === '10') {
+      } else if (checkStr.includes('primary 4') || checkStr.includes('darjah 4') || checkStr.includes('tahun 4') || ageNum === 10) {
         level = 'PRIMARY_4';
-      } else if (checkStr.includes('primary 5') || checkStr.includes('darjah 5') || rawAge === '11') {
+      } else if (checkStr.includes('primary 5') || checkStr.includes('darjah 5') || checkStr.includes('tahun 5') || ageNum === 11) {
         level = 'PRIMARY_5';
-      } else if (checkStr.includes('primary 6') || checkStr.includes('darjah 6') || rawAge === '12') {
+      } else if (checkStr.includes('primary 6') || checkStr.includes('darjah 6') || checkStr.includes('tahun 6') || ageNum === 12) {
         level = 'PRIMARY_6';
-      } else if (checkStr.includes('form 1') || rawAge === '13') {
+      } else if (checkStr.includes('form 1') || ageNum === 13) {
         level = 'FORM_1';
-      } else if (checkStr.includes('form 2') || rawAge === '14') {
+      } else if (checkStr.includes('form 2') || ageNum === 14) {
         level = 'FORM_2';
-      } else if (checkStr.includes('form 3') || rawAge === '15') {
+      } else if (checkStr.includes('form 3') || ageNum === 15) {
         level = 'FORM_3';
+      } else if (checkStr.includes('form 4') || ageNum === 16) {
+        level = 'FORM_4';
+      } else if (checkStr.includes('form 5') || ageNum === 17) {
+        level = 'FORM_5';
       }
 
       const emailPrefix = rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || `student${r}`;
@@ -1256,6 +1269,13 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       gridTuitionModeFilter === 'ALL' || getTuitionMode(st) === gridTuitionModeFilter;
 
     return matchesSearch && matchesSyllabus && matchesTuitionMode;
+  });
+
+  // Sort strictly in ascending alphabetical order from A to Z
+  filtered.sort((a, b) => {
+    const nameA = `${a.user.firstName || ''} ${a.user.lastName || ''}`.trim();
+    const nameB = `${b.user.firstName || ''} ${b.user.lastName || ''}`.trim();
+    return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
   });
 
   return (

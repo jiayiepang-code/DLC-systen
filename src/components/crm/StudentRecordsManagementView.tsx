@@ -78,6 +78,12 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const totalPhysical = students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length;
   const totalOnline = students.filter((s) => getTuitionMode(s) === 'ONLINE').length;
 
+  // Grade / Syllabus counts
+  const totalTadika = students.filter((s) => s.syllabus === 'TADIKA').length;
+  const totalSjkc = students.filter((s) => s.syllabus === 'SJKC').length;
+  const totalSk = students.filter((s) => s.syllabus === 'SK').length;
+  const totalSmk = students.filter((s) => s.syllabus === 'SMK').length;
+
   // Filter students
   const filteredStudents = students.filter((st) => {
     const q = searchQuery.toLowerCase();
@@ -94,6 +100,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
     const matchesMode = tuitionModeFilter === 'ALL' || mode === tuitionModeFilter;
 
     return matchesSearch && matchesSyllabus && matchesMode;
+  });
+
+  // Strictly sort all students in ascending alphabetical order from A to Z
+  filteredStudents.sort((a, b) => {
+    const nameA = `${a.user.firstName || ''} ${a.user.lastName || ''}`.trim();
+    const nameB = `${b.user.firstName || ''} ${b.user.lastName || ''}`.trim();
+    return nameA.localeCompare(nameB, undefined, { sensitivity: 'base' });
   });
 
   const physicalFiltered = filteredStudents.filter((s) => getTuitionMode(s) === 'PHYSICAL');
@@ -130,32 +143,10 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search..."
+                placeholder="Search students (A-Z)..."
                 className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#0f2b5c]/20 focus:border-[#0f2b5c] transition"
               />
             </div>
-
-            <button
-              onClick={() => {
-                const nextSyllabus: Record<string, 'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'> = {
-                  ALL: 'TADIKA',
-                  TADIKA: 'SJKC',
-                  SJKC: 'SK',
-                  SK: 'SMK',
-                  SMK: 'ALL',
-                };
-                setSyllabusFilter(nextSyllabus[syllabusFilter]);
-              }}
-              title={`Filter syllabus: currently ${syllabusFilter}`}
-              className={`p-2 rounded-xl border text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                syllabusFilter !== 'ALL'
-                  ? 'bg-blue-50 border-blue-200 text-blue-700'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              <Filter className="w-4 h-4" />
-              {syllabusFilter !== 'ALL' && <span className="text-[10px]">{syllabusFilter}</span>}
-            </button>
 
             <button
               onClick={onAddStudentClick}
@@ -163,6 +154,77 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
+            </button>
+          </div>
+
+          {/* Exact Grade / Syllabus Filter Tabs (Tadika, SJKC, SK, SMK) */}
+          <div className="flex bg-slate-100 p-1 rounded-xl text-[11px] font-bold overflow-x-auto scrollbar-none gap-1">
+            <button
+              type="button"
+              onClick={() => setSyllabusFilter('ALL')}
+              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap cursor-pointer ${
+                syllabusFilter === 'ALL'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              All ({students.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusFilter('TADIKA')}
+              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                syllabusFilter === 'TADIKA'
+                  ? 'bg-pink-600 text-white shadow-xs'
+                  : 'text-pink-700 hover:bg-pink-50'
+              }`}
+            >
+              <span>🧸 Tadika</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'TADIKA' ? 'bg-pink-700 text-white' : 'bg-pink-100 text-pink-700'}`}>
+                {totalTadika}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusFilter('SJKC')}
+              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                syllabusFilter === 'SJKC'
+                  ? 'bg-amber-600 text-white shadow-xs'
+                  : 'text-amber-700 hover:bg-amber-50'
+              }`}
+            >
+              <span>🏫 SJKC</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SJKC' ? 'bg-amber-700 text-white' : 'bg-amber-100 text-amber-800'}`}>
+                {totalSjkc}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusFilter('SK')}
+              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                syllabusFilter === 'SK'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-emerald-700 hover:bg-emerald-50'
+              }`}
+            >
+              <span>🇲🇾 SK</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SK' ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+                {totalSk}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusFilter('SMK')}
+              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
+                syllabusFilter === 'SMK'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-purple-700 hover:bg-purple-50'
+              }`}
+            >
+              <span>🎓 SMK</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SMK' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-800'}`}>
+                {totalSmk}
+              </span>
             </button>
           </div>
 
