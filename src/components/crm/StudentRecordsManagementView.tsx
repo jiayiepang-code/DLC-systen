@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Search,
   Filter,
@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Clock,
   ChevronRight,
+  ChevronLeft,
   Shield,
   Layers,
   Sparkles,
@@ -83,6 +84,33 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const totalSjkc = students.filter((s) => s.syllabus === 'SJKC').length;
   const totalSk = students.filter((s) => s.syllabus === 'SK').length;
   const totalSmk = students.filter((s) => s.syllabus === 'SMK').length;
+
+  // Scroll state & arrow navigation for syllabus tabs (e.g. to reveal SMK)
+  const syllabusScrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkSyllabusScroll = () => {
+    if (syllabusScrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = syllabusScrollRef.current;
+      setCanScrollLeft(scrollLeft > 4);
+      setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 4);
+    }
+  };
+
+  useEffect(() => {
+    checkSyllabusScroll();
+    window.addEventListener('resize', checkSyllabusScroll);
+    return () => window.removeEventListener('resize', checkSyllabusScroll);
+  }, [students]);
+
+  const handleScrollSyllabus = (direction: 'left' | 'right') => {
+    if (syllabusScrollRef.current) {
+      const offset = direction === 'left' ? -120 : 120;
+      syllabusScrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+      setTimeout(checkSyllabusScroll, 220);
+    }
+  };
 
   // Filter students
   const filteredStudents = students.filter((st) => {
@@ -158,78 +186,106 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
           </div>
 
           {/* Exact Grade / Syllabus Filter Tabs (Tadika, SJKC, SK, SMK) */}
-          <div className="flex bg-slate-100 p-1 rounded-xl text-[11px] font-bold overflow-x-auto scrollbar-none gap-1">
-            <button
-              type="button"
-              onClick={() => setSyllabusFilter('ALL')}
-              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap cursor-pointer ${
-                syllabusFilter === 'ALL'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
+          <div className="relative flex items-center">
+            {canScrollLeft && (
+              <button
+                type="button"
+                onClick={() => handleScrollSyllabus('left')}
+                className="absolute -left-1 z-10 w-6 h-6 flex items-center justify-center bg-white hover:bg-slate-50 text-slate-700 rounded-full shadow-md border border-slate-200 transition cursor-pointer active:scale-95"
+                title="Scroll left"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <div
+              ref={syllabusScrollRef}
+              onScroll={checkSyllabusScroll}
+              className="flex bg-slate-100 p-1 rounded-xl text-[11px] font-bold overflow-x-auto scrollbar-none gap-1 scroll-smooth w-full px-0.5"
             >
-              All ({students.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyllabusFilter('TADIKA')}
-              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-                syllabusFilter === 'TADIKA'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-pink-500" />
-              <span>Tadika</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'TADIKA' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {totalTadika}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyllabusFilter('SJKC')}
-              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-                syllabusFilter === 'SJKC'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              <Building className="w-3.5 h-3.5 text-amber-500" />
-              <span>SJKC</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SJKC' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {totalSjkc}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyllabusFilter('SK')}
-              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-                syllabusFilter === 'SK'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              <School className="w-3.5 h-3.5 text-emerald-500" />
-              <span>SK</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {totalSk}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSyllabusFilter('SMK')}
-              className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
-                syllabusFilter === 'SMK'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
-              <span>SMK</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SMK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
-                {totalSmk}
-              </span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setSyllabusFilter('ALL')}
+                className={`px-2 py-1.5 rounded-lg transition text-center whitespace-nowrap cursor-pointer shrink-0 ${
+                  syllabusFilter === 'ALL'
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                All ({students.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSyllabusFilter('TADIKA')}
+                className={`px-2 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0 ${
+                  syllabusFilter === 'TADIKA'
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-pink-500" />
+                <span>Tadika</span>
+                <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'TADIKA' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {totalTadika}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSyllabusFilter('SJKC')}
+                className={`px-2 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0 ${
+                  syllabusFilter === 'SJKC'
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <Building className="w-3.5 h-3.5 text-amber-500" />
+                <span>SJKC</span>
+                <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SJKC' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {totalSjkc}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSyllabusFilter('SK')}
+                className={`px-2 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0 ${
+                  syllabusFilter === 'SK'
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <School className="w-3.5 h-3.5 text-emerald-500" />
+                <span>SK</span>
+                <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {totalSk}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSyllabusFilter('SMK')}
+                className={`px-2 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer shrink-0 ${
+                  syllabusFilter === 'SMK'
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
+                <span>SMK</span>
+                <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SMK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                  {totalSmk}
+                </span>
+              </button>
+            </div>
+
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={() => handleScrollSyllabus('right')}
+                className="absolute -right-1 z-10 w-6 h-6 flex items-center justify-center bg-white hover:bg-slate-50 text-[#0f2b5c] rounded-full shadow-md border border-slate-200 transition cursor-pointer active:scale-95"
+                title="Scroll right to view SMK"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {/* 2-Part Tuition Mode Segmented Tabs */}
