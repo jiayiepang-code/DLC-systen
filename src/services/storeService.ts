@@ -24,7 +24,7 @@ const STORAGE_KEYS = {
   CLASSES: 'dlc_classes_data_v8',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v10',
-  MATERIALS: 'dlc_materials_data_v3',
+  MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
 };
@@ -248,13 +248,23 @@ export const saveStoredClasses = (classes: ClassItem[]) => {
 // -----------------------------------------------------------------------------
 export const loadStoredMaterials = (): MaterialItem[] => {
   try {
+    localStorage.removeItem('dlc_materials_data_v3');
     const raw = localStorage.getItem(STORAGE_KEYS.MATERIALS);
     if (!raw) {
       localStorage.setItem(STORAGE_KEYS.MATERIALS, JSON.stringify(INITIAL_MATERIALS));
       return INITIAL_MATERIALS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_MATERIALS;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      localStorage.setItem(STORAGE_KEYS.MATERIALS, JSON.stringify(INITIAL_MATERIALS));
+      return INITIAL_MATERIALS;
+    }
+    // Retain custom uploads while ensuring all official 5 subjects are present
+    const customUploads = parsed.filter(
+      (p: MaterialItem) => !INITIAL_MATERIALS.some((init) => init.id === p.id)
+    );
+    const combined = [...INITIAL_MATERIALS, ...customUploads];
+    return combined;
   } catch {
     return INITIAL_MATERIALS;
   }

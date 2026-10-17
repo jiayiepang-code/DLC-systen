@@ -16,6 +16,8 @@ import {
   X,
   Sparkles,
   UploadCloud,
+  BookOpen,
+  GraduationCap,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MaterialItem, MaterialType, UserRole, ClassItem, StudentProfile } from '../../types';
@@ -29,6 +31,26 @@ interface MaterialsModuleProps {
   onNavigateHomework?: () => void;
 }
 
+const SUBJECT_OPTIONS = [
+  { id: 'ALL', label: 'All Subjects' },
+  { id: 'Chinese', label: 'Chinese (华文)' },
+  { id: 'Bahasa Melayu', label: 'Bahasa Melayu' },
+  { id: 'English', label: 'English' },
+  { id: 'Mathematics', label: 'Mathematics' },
+  { id: 'Science', label: 'Science' },
+];
+
+const GRADE_OPTIONS = [
+  { id: 'ALL', label: 'All Grades' },
+  { id: 'Tadika', label: 'Tadika' },
+  { id: 'Primary 1', label: 'Primary 1' },
+  { id: 'Primary 2', label: 'Primary 2' },
+  { id: 'Primary 3', label: 'Primary 3' },
+  { id: 'Primary 4', label: 'Primary 4' },
+  { id: 'Primary 5', label: 'Primary 5' },
+  { id: 'Primary 6', label: 'Primary 6' },
+];
+
 export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   currentRole,
   materials,
@@ -39,11 +61,13 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
 }) => {
   const { t } = useI18n();
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
+  const [selectedGrade, setSelectedGrade] = useState<string>('ALL');
   const [showUploadModal, setShowUploadModal] = useState(false);
 
   // New Material form state for Tutors/Admins
   const [newTitle, setNewTitle] = useState('');
-  const [newSubject, setNewSubject] = useState('Mathematics');
+  const [newSubject, setNewSubject] = useState('Chinese');
+  const [newGrade, setNewGrade] = useState('Primary 1');
   const [newClassId, setNewClassId] = useState<string>(classes[0]?.id || 'cls-1');
   const [newChapter, setNewChapter] = useState('');
   const [newWeek, setNewWeek] = useState(42);
@@ -58,6 +82,54 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
   const [uploadedPdfSize, setUploadedPdfSize] = useState<string>('2.4 MB');
   const [isDraggingPdf, setIsDraggingPdf] = useState(false);
 
+  // Helper matchers for 5 subjects and grades
+  const matchesSubject = (itemSubject: string, filterSubj: string): boolean => {
+    if (filterSubj === 'ALL') return true;
+    const s = (itemSubject || '').toLowerCase();
+    if (filterSubj === 'Chinese') {
+      return (
+        s.includes('chinese') ||
+        s.includes('cina') ||
+        s.includes('bc') ||
+        s.includes('华文') ||
+        s.includes('华语')
+      );
+    }
+    if (filterSubj === 'Bahasa Melayu') {
+      return s.includes('melayu') || s.includes('bm') || s.includes('malay');
+    }
+    if (filterSubj === 'English') {
+      return s.includes('english') || s.includes('inggeris') || s.includes('bi');
+    }
+    if (filterSubj === 'Mathematics') {
+      return s.includes('math') || s.includes('matematik') || s.includes('数');
+    }
+    if (filterSubj === 'Science') {
+      return s.includes('scien') || s.includes('sains') || s.includes('科');
+    }
+    return s.includes(filterSubj.toLowerCase());
+  };
+
+  const getMaterialGrade = (m: MaterialItem): string => {
+    if (m.grade) return m.grade;
+    const linkedClass = classes.find((c) => c.id === m.classId);
+    const text = `${m.className || ''} ${m.title || ''} ${linkedClass?.name || ''} ${linkedClass?.level || ''}`.toUpperCase();
+    if (text.includes('TADIKA') || text.includes('KINDERGARTEN') || text.includes('6YO') || text.includes('5YO') || text.includes('KDG')) return 'Tadika';
+    if (text.includes('PRIMARY_1') || text.includes('PRIMARY 1') || text.includes(' P1 ') || text.includes('P1-') || text.includes('DARJAH 1') || text.includes('一年级')) return 'Primary 1';
+    if (text.includes('PRIMARY_2') || text.includes('PRIMARY 2') || text.includes(' P2 ') || text.includes('P2-') || text.includes('DARJAH 2') || text.includes('SK P2') || text.includes('二年级')) return 'Primary 2';
+    if (text.includes('PRIMARY_3') || text.includes('PRIMARY 3') || text.includes(' P3 ') || text.includes('P3-') || text.includes('DARJAH 3') || text.includes('三年级')) return 'Primary 3';
+    if (text.includes('PRIMARY_4') || text.includes('PRIMARY 4') || text.includes(' P4 ') || text.includes('P4-') || text.includes('DARJAH 4') || text.includes('四年级')) return 'Primary 4';
+    if (text.includes('PRIMARY_5') || text.includes('PRIMARY 5') || text.includes(' P5 ') || text.includes('P5-') || text.includes('DARJAH 5') || text.includes('五年级')) return 'Primary 5';
+    if (text.includes('PRIMARY_6') || text.includes('PRIMARY 6') || text.includes(' P6 ') || text.includes('P6-') || text.includes('DARJAH 6') || text.includes('六年级')) return 'Primary 6';
+    return 'Primary 1';
+  };
+
+  const matchesGrade = (m: MaterialItem, filterGrade: string): boolean => {
+    if (filterGrade === 'ALL') return true;
+    const grade = getMaterialGrade(m);
+    return grade.toLowerCase() === filterGrade.toLowerCase();
+  };
+
   // Filter materials for enrolled students
   const enrolledClassIds = studentProfile?.enrolledClasses || [];
   const visibleMaterials =
@@ -66,7 +138,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
       : materials;
 
   const filtered = visibleMaterials.filter(
-    (m) => selectedSubject === 'ALL' || m.subject === selectedSubject
+    (m) => matchesSubject(m.subject, selectedSubject) && matchesGrade(m, selectedGrade)
   );
 
   const handlePdfFileSelect = (file: File) => {
@@ -98,8 +170,9 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
     const newMat: MaterialItem = {
       id: `mat-${Date.now()}`,
       classId: newClassId,
-      className: chosenClass ? chosenClass.name : `${newSubject} Standard Session`,
-      subject: chosenClass ? chosenClass.subject : newSubject,
+      className: chosenClass ? chosenClass.name : `${newSubject} (${newGrade}) Session`,
+      subject: newSubject,
+      grade: newGrade,
       title: newTitle.trim(),
       chapter: newChapter.trim() || 'Unit 5 Special Topics',
       weekNumber: Number(newWeek),
@@ -208,22 +281,83 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
         </div>
       )}
 
-      {/* Subject Filter Bar */}
-      <div className="flex items-center gap-2 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-xs overflow-x-auto text-xs font-semibold">
-        <span className="text-slate-400 uppercase text-[10px] font-bold px-2">Filter:</span>
-        {['ALL', 'Mathematics', 'Science'].map((subj) => (
-          <button
-            key={subj}
-            onClick={() => setSelectedSubject(subj)}
-            className={`px-3 py-1.5 rounded-xl transition ${
-              selectedSubject === subj
-                ? 'bg-[#0f2b5c] text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {subj === 'ALL' ? t.materials.allSubjects : subj}
-          </button>
-        ))}
+      {/* Subject & Grade Filter Bar */}
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2.5 text-xs font-semibold">
+        {/* Subject Filter Row */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-thin">
+          <span className="text-slate-400 uppercase text-[10px] font-bold px-2 flex-shrink-0 flex items-center gap-1">
+            <BookOpen className="w-3.5 h-3.5 text-slate-400" />
+            Subject:
+          </span>
+          {SUBJECT_OPTIONS.map((subj) => {
+            const count = visibleMaterials.filter((m) =>
+              subj.id === 'ALL'
+                ? matchesGrade(m, selectedGrade)
+                : matchesSubject(m.subject, subj.id) && matchesGrade(m, selectedGrade)
+            ).length;
+
+            return (
+              <button
+                key={subj.id}
+                onClick={() => setSelectedSubject(subj.id)}
+                className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer ${
+                  selectedSubject === subj.id
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{subj.id === 'ALL' ? t.materials.allSubjects : subj.label}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                    selectedSubject === subj.id
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Grade Filter Row */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-100 scrollbar-thin">
+          <span className="text-slate-400 uppercase text-[10px] font-bold px-2 flex-shrink-0 flex items-center gap-1">
+            <GraduationCap className="w-3.5 h-3.5 text-slate-400" />
+            Grade:
+          </span>
+          {GRADE_OPTIONS.map((grd) => {
+            const count = visibleMaterials.filter((m) =>
+              grd.id === 'ALL'
+                ? matchesSubject(m.subject, selectedSubject)
+                : matchesSubject(m.subject, selectedSubject) && matchesGrade(m, grd.id)
+            ).length;
+
+            return (
+              <button
+                key={grd.id}
+                onClick={() => setSelectedGrade(grd.id)}
+                className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 cursor-pointer ${
+                  selectedGrade === grd.id
+                    ? 'bg-[#0f2b5c] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                <span>{grd.label}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                    selectedGrade === grd.id
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-500'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tutor/Admin Upload Modal */}
@@ -364,20 +498,41 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Subject
+                    Subject (科目)
                   </label>
                   <select
                     value={newSubject}
                     onChange={(e) => setNewSubject(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none"
                   >
-                    <option value="Mathematics">Mathematics (数理思维)</option>
-                    <option value="Science">Science (科学实验)</option>
+                    <option value="Chinese">Chinese (华文)</option>
                     <option value="Bahasa Melayu">Bahasa Melayu</option>
-                    <option value="Bahasa Cina">Bahasa Cina</option>
                     <option value="English">English</option>
+                    <option value="Mathematics">Mathematics</option>
+                    <option value="Science">Science</option>
                   </select>
                 </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Grade Level (年级)
+                  </label>
+                  <select
+                    value={newGrade}
+                    onChange={(e) => setNewGrade(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none"
+                  >
+                    <option value="Tadika">Tadika (Kindergarten)</option>
+                    <option value="Primary 1">Primary 1</option>
+                    <option value="Primary 2">Primary 2</option>
+                    <option value="Primary 3">Primary 3</option>
+                    <option value="Primary 4">Primary 4</option>
+                    <option value="Primary 5">Primary 5</option>
+                    <option value="Primary 6">Primary 6</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Format Type
@@ -392,21 +547,6 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                     <option value="VIDEO_RECORDING">Video Recording</option>
                   </select>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">
-                    Chapter / Unit
-                  </label>
-                  <input
-                    type="text"
-                    value={newChapter}
-                    onChange={(e) => setNewChapter(e.target.value)}
-                    placeholder="e.g. Chapter 5: Geometry"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
-                  />
-                </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Week Number
@@ -420,6 +560,19 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Chapter / Unit (章节)
+                </label>
+                <input
+                  type="text"
+                  value={newChapter}
+                  onChange={(e) => setNewChapter(e.target.value)}
+                  placeholder="e.g. Chapter 5: Geometry"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
+                />
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
@@ -492,7 +645,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
           <p className="text-xs text-slate-400">
             {currentRole === 'STUDENT'
               ? 'No courseware files have been uploaded for your enrolled subjects yet.'
-              : 'Try selecting another subject filter or click "Upload Material" to publish new content.'}
+              : 'Try selecting another subject or grade filter or click "Upload Class Material" to publish new content.'}
           </p>
         </div>
       ) : (
@@ -504,9 +657,14 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                    {mat.subject} • Week {mat.weekNumber}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                      {mat.subject} • Week {mat.weekNumber}
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                      {getMaterialGrade(mat)}
+                    </span>
+                  </div>
 
                   {mat.isLocked ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">

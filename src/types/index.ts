@@ -171,6 +171,7 @@ export interface MaterialItem {
   classId: string;
   className: string;
   subject: string;
+  grade?: string;
   title: string;
   chapter: string;
   weekNumber: number;
