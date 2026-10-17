@@ -24,6 +24,7 @@ import {
   Clock3,
   AlertTriangle,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { InvoiceRecord, UserRole, StudentProfile, PaymentMethod, InvoiceStatus } from '../../types';
@@ -1579,17 +1580,17 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm p-2 sm:p-6 overflow-y-auto flex items-center justify-center">
           <div className="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
             {/* Top Toolbar (On-Screen Only - Hidden during print) */}
-            <div className="no-print bg-slate-900 text-white px-6 py-3.5 flex items-center justify-between border-b border-slate-800">
+            <div className="no-print bg-white text-slate-900 px-6 py-3.5 flex items-center justify-between border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
-                  <Download className="w-4 h-4" />
+                <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+                  <FileText className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-200 block">
-                    Official Receipt (Direct PDF Save)
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-900 block">
+                    Official Receipt Preview
                   </span>
-                  <span className="text-[10px] text-slate-400">
-                    No printing needed — saves directly to your device as a PDF file
+                  <span className="text-[10px] text-slate-500">
+                    Review receipt details and save directly to your device as a PDF file
                   </span>
                 </div>
               </div>
@@ -1598,14 +1599,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   id="save-receipt-pdf-btn"
                   onClick={() => handleSaveReceiptPdf(activeReceiptInvoice)}
                   disabled={isGeneratingPdf}
-                  className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-md active:scale-95 disabled:opacity-60"
+                  className="px-4 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-md active:scale-95 disabled:opacity-60 cursor-pointer"
+                  title="Directly save official receipt as a PDF document on your device"
                 >
-                  <Download className={`w-3.5 h-3.5 ${isGeneratingPdf ? 'animate-bounce' : ''}`} />
-                  <span>{isGeneratingPdf ? 'Generating PDF...' : 'Save as PDF (免打印直接下载PDF)'}</span>
+                  <Download className={`w-3.5 h-3.5 text-amber-400 ${isGeneratingPdf ? 'animate-bounce' : ''}`} />
+                  <span>{isGeneratingPdf ? 'Generating PDF...' : 'Save PDF'}</span>
                 </button>
                 <button
                   onClick={() => setActiveReceiptInvoice(null)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition cursor-pointer"
                   title="Close Preview"
                 >
                   <X className="w-4 h-4" />
@@ -2118,23 +2120,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         <span>Edit</span>
                       </button>
 
-                      {inv.status === 'PAID' ? (
-                        <button
-                          onClick={() => handleTableSavePdf(inv)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition shadow-2xs"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Save PDF</span>
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => setOnlinePayModalInvoice(inv)}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
-                        >
-                          <CreditCard className="w-3.5 h-3.5" />
-                          {t.billing.payNow}
-                        </button>
-                      )}
+                      {/* View PDF Button (Opens receipt preview where user can inspect & click Save PDF) */}
+                      <button
+                        onClick={() => setActiveReceiptInvoice(inv)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold rounded-xl transition shadow-2xs cursor-pointer"
+                        title="View Official Receipt & Save as PDF"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-blue-600" />
+                        <span>View PDF</span>
+                      </button>
                     </td>
                   </tr>
                 );
