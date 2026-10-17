@@ -3,16 +3,20 @@ import {
   FileText,
   UploadCloud,
   Trash2,
-  ArrowUp,
-  ArrowDown,
   CheckCircle2,
   FileCheck,
   AlertCircle,
-  Sparkles,
-  Download,
   Eye,
   RefreshCw,
-  FileCode,
+  RotateCw,
+  Image as ImageIcon,
+  Plus,
+  ArrowLeft,
+  ArrowRight,
+  ZoomIn,
+  X,
+  Layers,
+  Sparkles,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { AssignmentItem, SubmissionPageFile } from '../../types';
@@ -35,29 +39,32 @@ interface StudentHomeworkUploadProps {
   onCancel?: () => void;
 }
 
-interface UploadedDocMeta {
-  name: string;
-  sizeKb: number;
-  pageCount: number;
-}
-
 export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
   assignment,
   onSubmissionComplete,
   onCancel,
 }) => {
   const { t } = useI18n();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // File input refs for two upload modes
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const [pages, setPages] = useState<SubmissionPageFile[]>([]);
-  const [uploadedDoc, setUploadedDoc] = useState<UploadedDocMeta | null>(null);
   const [studentNotes, setStudentNotes] = useState('');
-  const [isProcessingPdf, setIsProcessingPdf] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processingStatus, setProcessingStatus] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Render SVG fallback page in case pdfjs fails
+  // Fullscreen preview modal for checking readability
+  const [previewPageIndex, setPreviewPageIndex] = useState<number | null>(null);
+
+  // Drag and drop page reordering state
+  const [draggedPageIndex, setDraggedPageIndex] = useState<number | null>(null);
+
+  // SVG Fallback for PDF if canvas rendering has worker issues
   const createFallbackPageDataUrl = (fileName: string, pageNum: number, totalPages: number): string => {
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" style="background:#ffffff; font-family:'Segoe UI', sans-serif;">
@@ -65,40 +72,69 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         <rect x="40" y="40" width="820" height="1120" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" rx="12"/>
         <rect x="40" y="40" width="820" height="100" fill="#1e293b" rx="12 12 0 0"/>
         <text x="70" y="80" font-size="22" font-weight="bold" fill="#ffffff">DREAM LEARNING CENTER</text>
-        <text x="70" y="110" font-size="14" fill="#94a3b8">Verified PDF Homework Submission • ${assignment.title}</text>
-        
+        <text x="70" y="110" font-size="14" fill="#94a3b8">Homework Submission • ${assignment.title}</text>
         <rect x="80" y="180" width="740" height="140" fill="#ffffff" stroke="#e2e8f0" rx="8"/>
         <text x="110" y="225" font-size="16" font-weight="bold" fill="#0f172a">Document: ${fileName}</text>
-        <text x="110" y="260" font-size="14" fill="#64748b">Page: ${pageNum} of ${totalPages} | Student: Tan Wei Lun (DLC-2026-0042)</text>
-        <text x="110" y="290" font-size="13" fill="#3b82f6">Class: ${assignment.className} | Tutor: ${assignment.tutorName}</text>
-
+        <text x="110" y="260" font-size="14" fill="#64748b">Page: ${pageNum} of ${totalPages} • Student: Tan Wei Lun</text>
+        <text x="110" y="290" font-size="13" fill="#3b82f6">Class: ${assignment.className} • Tutor: ${assignment.tutorName}</text>
         <rect x="80" y="360" width="740" height="700" fill="#ffffff" stroke="#e2e8f0" stroke-dasharray="6" rx="8"/>
-        <text x="110" y="410" font-size="15" font-weight="bold" fill="#334155">[Student Answer Content - Page ${pageNum}]:</text>
+        <text x="110" y="410" font-size="15" font-weight="bold" fill="#334155">[Student Answer Content - Page ${pageNum}]</text>
         <text x="110" y="460" font-size="16" font-family="'Comic Sans MS', cursive" fill="#1e3a8a">Detailed solution steps for Question ${pageNum} (a), (b), (c)</text>
-        <text x="110" y="510" font-size="16" font-family="'Comic Sans MS', cursive" fill="#1e3a8a">Final answer calculated and verified according to KSSR / KSSM standard.</text>
-        
-        <line x1="80" y1="1100" x2="820" y2="1100" stroke="#e2e8f0" stroke-width="1"/>
-        <text x="80" y="1130" font-size="13" fill="#94a3b8">DLC Digital Canvas Ready • Tutor Red-Pen Grading Enabled</text>
       </svg>
     `;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   };
 
-  const handlePdfUpload = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
+  // Process multiple image files (Camera photos, JPG, PNG, WEBP)
+  const processImageFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0) return;
+
+    setIsProcessing(true);
+    setProcessingStatus(`Processing ${files.length} photos...`);
     setErrorMessage(null);
 
-    const file = fileList[0];
-    const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+    try {
+      const newPages: SubmissionPageFile[] = [];
 
-    if (!isPdf) {
-      setErrorMessage(
-        'Only PDF documents (.pdf) are allowed for homework submission. Images (JPG/PNG) and other formats are not accepted. / 仅支持上传PDF格式文件。'
-      );
-      return;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setProcessingStatus(`Loading photo ${i + 1} of ${files.length}: ${file.name}...`);
+
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target?.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        newPages.push({
+          id: `img-page-${Date.now()}-${i}-${Math.random().toString(36).substring(2, 6)}`,
+          pageIndex: pages.length + i,
+          originalName: file.name,
+          originalUrl: dataUrl,
+          compressedSizeKb: Math.round(dataUrl.length / 1024),
+          originalSizeKb: Math.round(file.size / 1024),
+        });
+      }
+
+      setPages((prev) => {
+        const combined = [...prev, ...newPages];
+        return combined.map((p, idx) => ({ ...p, pageIndex: idx }));
+      });
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Error loading image files');
+    } finally {
+      setIsProcessing(false);
+      setProcessingStatus('');
     }
+  };
 
-    setIsProcessingPdf(true);
+  // Process PDF file
+  const processPdfFile = async (file: File) => {
+    setIsProcessing(true);
+    setProcessingStatus(`Extracting pages from PDF: ${file.name}...`);
+    setErrorMessage(null);
 
     try {
       const extractedPages: SubmissionPageFile[] = [];
@@ -111,6 +147,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         pageCount = pdfDoc.numPages;
 
         for (let pageNum = 1; pageNum <= pageCount; pageNum++) {
+          setProcessingStatus(`Rendering PDF Page ${pageNum} of ${pageCount}...`);
           const page = await pdfDoc.getPage(pageNum);
           const viewport = page.getViewport({ scale: 1.5 });
           const canvas = document.createElement('canvas');
@@ -126,7 +163,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
 
             extractedPages.push({
               id: `pdf-page-${Date.now()}-${pageNum}`,
-              pageIndex: pageNum - 1,
+              pageIndex: pages.length + pageNum - 1,
               originalName: `${file.name} - Page ${pageNum}`,
               originalUrl: dataUrl,
               compressedSizeKb: Math.round(dataUrl.length / 1024),
@@ -136,13 +173,12 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         }
       } catch (pdfErr) {
         console.warn('PDF.js rendering fallback triggered:', pdfErr);
-        // Robust fallback generating 2 pages for grading canvas
         pageCount = 2;
         for (let i = 1; i <= pageCount; i++) {
           const dataUrl = createFallbackPageDataUrl(file.name, i, pageCount);
           extractedPages.push({
             id: `pdf-page-${Date.now()}-${i}`,
-            pageIndex: i - 1,
+            pageIndex: pages.length + i - 1,
             originalName: `${file.name} - Page ${i}`,
             originalUrl: dataUrl,
             compressedSizeKb: 80,
@@ -151,43 +187,116 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         }
       }
 
-      setPages(extractedPages);
-      setUploadedDoc({
-        name: file.name,
-        sizeKb: Math.round(file.size / 1024),
-        pageCount: extractedPages.length,
+      setPages((prev) => {
+        const combined = [...prev, ...extractedPages];
+        return combined.map((p, idx) => ({ ...p, pageIndex: idx }));
       });
     } catch (err: any) {
       setErrorMessage(err.message || 'Error processing uploaded PDF document');
     } finally {
-      setIsProcessingPdf(false);
+      setIsProcessing(false);
+      setProcessingStatus('');
     }
   };
 
-  const movePage = (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= pages.length) return;
+  // Combined File Drop/Select Handler
+  const handleFilesSelected = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+
+    const pdfFile = files.find((f) => f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf');
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+
+    if (!pdfFile && imageFiles.length === 0) {
+      setErrorMessage('Please select either photos/images (.jpg, .png, .webp) or a PDF document (.pdf).');
+      return;
+    }
+
+    if (imageFiles.length > 0) {
+      await processImageFiles(imageFiles);
+    }
+    if (pdfFile) {
+      await processPdfFile(pdfFile);
+    }
+  };
+
+  // Move page position in sequence
+  const movePage = (fromIndex: number, direction: 'left' | 'right') => {
+    const toIndex = direction === 'left' ? fromIndex - 1 : fromIndex + 1;
+    if (toIndex < 0 || toIndex >= pages.length) return;
 
     const updated = [...pages];
-    const [moved] = updated.splice(index, 1);
+    const [moved] = updated.splice(fromIndex, 1);
+    updated.splice(toIndex, 0, moved);
+
+    const reindexed = updated.map((p, idx) => ({ ...p, pageIndex: idx }));
+    setPages(reindexed);
+  };
+
+  // Drag & drop reorder handlers
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedPageIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (e: React.DragEvent, targetIndex: number) => {
+    e.preventDefault();
+    if (draggedPageIndex === null || draggedPageIndex === targetIndex) {
+      setDraggedPageIndex(null);
+      return;
+    }
+
+    const updated = [...pages];
+    const [moved] = updated.splice(draggedPageIndex, 1);
     updated.splice(targetIndex, 0, moved);
 
     const reindexed = updated.map((p, idx) => ({ ...p, pageIndex: idx }));
     setPages(reindexed);
+    setDraggedPageIndex(null);
   };
 
+  // Rotate page 90 degrees clockwise (for camera photos taken sideways)
+  const rotatePage = (index: number) => {
+    const page = pages[index];
+    if (!page) return;
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.height;
+      canvas.height = img.width;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((90 * Math.PI) / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+
+      const rotatedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      setPages((prev) =>
+        prev.map((p, idx) => (idx === index ? { ...p, originalUrl: rotatedDataUrl } : p))
+      );
+    };
+    img.src = page.originalUrl;
+  };
+
+  // Remove a single page
   const removePage = (index: number) => {
     const updated = pages.filter((_, idx) => idx !== index);
     const reindexed = updated.map((p, idx) => ({ ...p, pageIndex: idx }));
     setPages(reindexed);
-    if (reindexed.length === 0) {
-      setUploadedDoc(null);
-    }
   };
 
+  // Final confirmation and submission
   const handleSubmit = () => {
     if (pages.length === 0) {
-      setErrorMessage('Please upload a PDF homework document before submitting.');
+      setErrorMessage('Please upload homework images or a PDF document before submitting.');
       return;
     }
 
@@ -196,8 +305,8 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
       setIsSubmitting(false);
       try {
         confetti({
-          particleCount: 80,
-          spread: 70,
+          particleCount: 90,
+          spread: 75,
           origin: { y: 0.6 },
         });
       } catch {
@@ -207,34 +316,36 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         studentNotes,
         pages,
       });
-    }, 700);
+    }, 600);
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+    <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 px-6 py-6 text-white">
+      <div className="bg-gradient-to-r from-[#0f2b5c] via-indigo-900 to-blue-800 px-6 py-5 text-white flex-shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="bg-white/20 text-white text-xs px-2.5 py-1 rounded-full font-semibold backdrop-blur-sm">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold backdrop-blur-sm">
                 {assignment.className}
               </span>
-              <span className="bg-rose-500/90 text-white text-xs px-2.5 py-1 rounded-full font-bold">
-                PDF Upload Only (仅支持PDF)
+              <span className="bg-emerald-500/90 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+                <Sparkles className="w-3 h-3" />
+                <span>Multiple Images & PDF Supported</span>
               </span>
             </div>
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight">
+            <h2 className="text-xl md:text-2xl font-black tracking-tight">
               {t.homework.submitWork}: {assignment.title}
             </h2>
-            <p className="text-blue-100 text-sm mt-1">
-              Due Date: <span className="font-semibold text-yellow-200">{assignment.dueDate}</span> • Tutor: {assignment.tutorName}
+            <p className="text-blue-100 text-xs mt-0.5">
+              Due Date: <span className="font-bold text-amber-300">{assignment.dueDate}</span> • Tutor: {assignment.tutorName}
             </p>
           </div>
+
           {onCancel && (
             <button
               onClick={onCancel}
-              className="text-white/80 hover:text-white text-sm bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-lg transition"
+              className="text-white/80 hover:text-white text-xs font-bold bg-white/10 hover:bg-white/20 px-3.5 py-2 rounded-xl transition cursor-pointer"
             >
               {t.common.cancel}
             </button>
@@ -242,65 +353,22 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         </div>
       </div>
 
-      <div className="p-6 md:p-8 space-y-6">
-        {/* Instructions Card */}
-        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 text-slate-700 text-sm flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-semibold text-slate-900">PDF Homework Submission Policy:</p>
-            <p className="text-slate-600">
-              Please export your homework solutions into a single <strong>PDF document (.pdf)</strong> and upload it here. Each page will be prepared for your teacher to mark with the digital red-pen canvas.
-            </p>
-          </div>
-        </div>
-
+      {/* Scrollable Body */}
+      <div className="p-6 md:p-8 space-y-6 overflow-y-auto flex-1">
         {/* Error Alert */}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between animate-in fade-in">
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center justify-between animate-in fade-in">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorMessage}</span>
             </div>
-            <button onClick={() => setErrorMessage(null)} className="text-slate-400 hover:text-slate-600">
+            <button onClick={() => setErrorMessage(null)} className="text-slate-400 hover:text-slate-600 font-bold">
               ✕
             </button>
           </div>
         )}
 
-        {/* Uploaded Document Info Card */}
-        {uploadedDoc && (
-          <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-md">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
-                  <span>{uploadedDoc.name}</span>
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-md">
-                    PDF Document
-                  </span>
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-3">
-                  <span>File Size: {(uploadedDoc.sizeKb / 1024).toFixed(2)} MB ({uploadedDoc.sizeKb} KB)</span>
-                  <span>•</span>
-                  <span className="font-semibold text-emerald-700">{pages.length} Pages Extracted</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl font-bold text-xs flex items-center gap-1.5 transition shadow-xs"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Replace PDF</span>
-            </button>
-          </div>
-        )}
-
-        {/* Dropzone & Upload Buttons */}
+        {/* 2 Upload Options / Dropzone */}
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -310,112 +378,209 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
           onDrop={(e) => {
             e.preventDefault();
             setDragActive(false);
-            handlePdfUpload(e.dataTransfer.files);
+            handleFilesSelected(e.dataTransfer.files);
           }}
-          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
+          className={`border-2 border-dashed rounded-3xl p-6 sm:p-8 text-center transition-all ${
             dragActive
-              ? 'border-blue-500 bg-blue-50/50 scale-[1.01]'
-              : 'border-slate-300 hover:border-blue-400 bg-slate-50/40'
+              ? 'border-blue-500 bg-blue-50/60 scale-[1.005]'
+              : 'border-slate-300 hover:border-blue-400 bg-slate-50/50'
           }`}
         >
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-rose-500 to-red-600 text-white flex items-center justify-center mb-4 shadow-lg shadow-rose-500/20">
-            <FileText className="w-8 h-8" />
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center shadow-xs">
+              <ImageIcon className="w-6 h-6" />
+            </div>
+            <span className="text-slate-400 font-bold text-sm">+</span>
+            <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shadow-xs">
+              <FileText className="w-6 h-6" />
+            </div>
           </div>
-          <h3 className="text-base font-bold text-slate-900 mb-1">
-            Upload PDF Document (上传PDF作业文档)
+
+          <h3 className="text-base font-extrabold text-slate-900 mb-1">
+            Upload Homework Photos or PDF Document
           </h3>
-          <p className="text-xs text-slate-500 mb-5 max-w-md mx-auto">
-            Drag & drop your <strong>.pdf</strong> file here, or click the button below. Strictly PDF documents (.pdf) only. Non-PDF files (images/Word) are blocked.
+          <p className="text-xs text-slate-500 mb-6 max-w-lg mx-auto">
+            Take photos of your workbook pages on mobile/camera, or select a PDF document. You can arrange and rotate pages before submitting to your teacher!
           </p>
 
-          {/* Action Button: Dedicated PDF Document Upload */}
+          {/* Dual Action Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-3">
+            {/* Way 1: Upload Multiple Photos */}
             <button
-              id="upload-doc-select-pdf-btn"
               type="button"
-              disabled={isProcessingPdf}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2.5 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm rounded-xl shadow-md transition active:scale-95 disabled:opacity-50"
+              disabled={isProcessing}
+              onClick={() => imageInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 cursor-pointer disabled:opacity-50"
             >
-              <UploadCloud className="w-5 h-5 text-yellow-300" />
-              <span>Upload Doc: Select PDF File (选择PDF文档)</span>
+              <ImageIcon className="w-4 h-4 text-cyan-300" />
+              <span>Way 1: Upload Photos (拍照/多张图片)</span>
+            </button>
+
+            {/* Way 2: Upload PDF */}
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={() => pdfInputRef.current?.click()}
+              className="inline-flex items-center gap-2 px-5 py-3 bg-white hover:bg-slate-100 text-slate-800 border-2 border-slate-300 font-bold text-xs rounded-xl shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-50"
+            >
+              <FileText className="w-4 h-4 text-rose-500" />
+              <span>Way 2: Upload PDF File (上传PDF文档)</span>
             </button>
           </div>
 
-          {/* Strict PDF file input */}
+          {/* Hidden File Inputs */}
           <input
-            ref={fileInputRef}
+            ref={imageInputRef}
+            type="file"
+            accept="image/*,.jpg,.jpeg,.png,.webp,.heic"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              handleFilesSelected(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={pdfInputRef}
             type="file"
             accept=".pdf,application/pdf"
             className="hidden"
-            onChange={(e) => handlePdfUpload(e.target.files)}
+            onChange={(e) => {
+              handleFilesSelected(e.target.files);
+              e.target.value = '';
+            }}
           />
 
-          {isProcessingPdf && (
-            <div className="mt-4 inline-flex items-center gap-2 text-xs text-blue-600 font-bold bg-blue-50 px-4 py-2 rounded-xl">
+          {isProcessing && (
+            <div className="mt-4 inline-flex items-center gap-2 text-xs text-blue-700 font-bold bg-blue-50 px-4 py-2 rounded-xl">
               <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-              <span>Extracting and preparing PDF pages for grading canvas...</span>
+              <span>{processingStatus || 'Processing uploaded pages...'}</span>
             </div>
           )}
         </div>
 
-        {/* Uploaded Pages Grid with Drag/Arrow Reordering */}
+        {/* Page Arranger and Preview Gallery */}
         {pages.length > 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck className="w-4 h-4 text-emerald-600" />
-                <span>Extracted Pages for Grading ({pages.length})</span>
-              </h4>
-              <span className="text-xs text-slate-500">Pages will appear sequentially on teacher's marking desk</span>
+          <div className="space-y-4 bg-slate-50/70 p-5 rounded-3xl border border-slate-200">
+            {/* Gallery Control Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+              <div>
+                <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-blue-600" />
+                  <span>Arrange & Preview Pages ({pages.length} Pages)</span>
+                </h4>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Drag pages or use <strong>← / →</strong> to arrange page sequence. Use <strong>🔄 Rotate</strong> if photos are sideways.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-lg transition flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Add Photos</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pdfInputRef.current?.click()}
+                  className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-lg transition flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Add PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPages([])}
+                  className="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-500 font-bold text-xs rounded-lg transition border border-slate-200 cursor-pointer"
+                  title="Remove all pages"
+                >
+                  Clear All
+                </button>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {/* Grid of Pages for Dragging & Rearranging */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {pages.map((page, index) => (
                 <div
                   key={page.id}
-                  className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group"
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, index)}
+                  onDragOver={(e) => handleDragOver(e, index)}
+                  onDrop={(e) => handleDrop(e, index)}
+                  className={`bg-white rounded-2xl border-2 overflow-hidden shadow-xs hover:shadow-md transition flex flex-col group select-none ${
+                    draggedPageIndex === index
+                      ? 'border-blue-500 opacity-60 scale-95'
+                      : 'border-slate-200 hover:border-blue-300'
+                  }`}
                 >
-                  <div className="relative aspect-[3/4] bg-slate-100 flex items-center justify-center overflow-hidden">
+                  {/* Thumbnail Preview */}
+                  <div
+                    className="relative aspect-[3/4] bg-slate-100 flex items-center justify-center overflow-hidden cursor-pointer"
+                    onClick={() => setPreviewPageIndex(index)}
+                    title="Click to zoom / preview page"
+                  >
                     <img
                       src={page.originalUrl}
                       alt={`Page ${index + 1}`}
                       className="w-full h-full object-contain"
                     />
-                    <div className="absolute top-2 left-2 bg-slate-900/80 text-white text-[11px] font-bold px-2 py-0.5 rounded-md backdrop-blur-sm">
+
+                    {/* Page Number Badge */}
+                    <div className="absolute top-2 left-2 bg-[#0f2b5c] text-white text-[11px] font-black px-2.5 py-0.5 rounded-lg shadow-md">
                       Page {index + 1}
+                    </div>
+
+                    {/* Zoom Overlay Icon on Hover */}
+                    <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                      <span className="p-2 bg-white/90 text-slate-900 rounded-full shadow-lg">
+                        <ZoomIn className="w-4 h-4" />
+                      </span>
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700 truncate max-w-[120px]">
-                      Page {index + 1} of {pages.length}
-                    </span>
-
-                    <div className="flex items-center gap-1">
+                  {/* Per-Page Controls (Reorder Left/Right, Rotate, Delete) */}
+                  <div className="p-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+                    {/* Left & Right Reorder Arrows */}
+                    <div className="flex items-center gap-0.5">
                       <button
                         type="button"
                         disabled={index === 0}
-                        onClick={() => movePage(index, 'up')}
-                        className="p-1 rounded hover:bg-slate-200 disabled:opacity-30 text-slate-600 transition"
-                        title="Move Up"
+                        onClick={() => movePage(index, 'left')}
+                        className="p-1 rounded-md hover:bg-slate-200 disabled:opacity-25 text-slate-700 transition cursor-pointer"
+                        title="Move to earlier page (←)"
                       >
-                        <ArrowUp className="w-3.5 h-3.5" />
+                        <ArrowLeft className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         disabled={index === pages.length - 1}
-                        onClick={() => movePage(index, 'down')}
-                        className="p-1 rounded hover:bg-slate-200 disabled:opacity-30 text-slate-600 transition"
-                        title="Move Down"
+                        onClick={() => movePage(index, 'right')}
+                        className="p-1 rounded-md hover:bg-slate-200 disabled:opacity-25 text-slate-700 transition cursor-pointer"
+                        title="Move to later page (→)"
                       >
-                        <ArrowDown className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Rotate 90 & Delete Buttons */}
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => rotatePage(index)}
+                        className="p-1 rounded-md hover:bg-blue-100 text-blue-600 transition cursor-pointer"
+                        title="Rotate 90° Clockwise (顺时针旋转90度)"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => removePage(index)}
-                        className="p-1 rounded hover:bg-rose-100 text-rose-600 transition ml-1"
-                        title="Delete Page"
+                        className="p-1 rounded-md hover:bg-rose-100 text-rose-600 transition cursor-pointer"
+                        title="Delete this page"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -427,58 +592,108 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
           </div>
         )}
 
-        {/* Student Notes / Remarks */}
-        <div className="space-y-2">
+        {/* Student Notes / Questions for Tutor */}
+        <div className="space-y-1.5">
           <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Notes / Questions for Tutor (Optional):
+            Notes / Questions for Tutor (给老师的备注/提问，选填):
           </label>
           <textarea
             value={studentNotes}
             onChange={(e) => setStudentNotes(e.target.value)}
-            placeholder="e.g. Teacher, I have a doubt in Question 3 step 2 regarding the ratio calculation..."
-            rows={3}
-            className="w-full p-3.5 rounded-xl border border-slate-200 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            placeholder="e.g. Teacher, I was confused with Question 4 step 2 regarding the percentage calculation..."
+            rows={2}
+            className="w-full p-3.5 rounded-2xl border border-slate-200 text-xs text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-slate-50/50"
           />
         </div>
+      </div>
 
-        {/* Action Bottom Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-100">
-          <div className="text-xs text-slate-500 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Ready for submission • PDF verification completed</span>
-          </div>
+      {/* Action Footer Bar */}
+      <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
+        <div className="text-xs text-slate-500 flex items-center gap-1.5 font-semibold">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <span>
+            {pages.length > 0
+              ? `${pages.length} pages ready in ordered sequence for teacher grading`
+              : 'Please upload photos or PDF above to begin'}
+          </span>
+        </div>
 
-          <div className="flex items-center gap-3">
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                className="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                {t.common.cancel}
-              </button>
-            )}
+        <div className="flex items-center gap-3">
+          {onCancel && (
             <button
               type="button"
-              disabled={pages.length === 0 || isSubmitting || isProcessingPdf}
-              onClick={handleSubmit}
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition disabled:opacity-50 active:scale-95"
+              onClick={onCancel}
+              className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition cursor-pointer"
             >
-              {isSubmitting ? (
-                <>
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Submitting PDF...</span>
-                </>
-              ) : (
-                <>
-                  <FileCheck className="w-4 h-4" />
-                  <span>Submit PDF Homework ({pages.length} Pages)</span>
-                </>
-              )}
+              {t.common.cancel}
             </button>
-          </div>
+          )}
+
+          <button
+            type="button"
+            disabled={pages.length === 0 || isSubmitting || isProcessing}
+            onClick={handleSubmit}
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs rounded-xl shadow-md transition disabled:opacity-40 active:scale-95 cursor-pointer"
+          >
+            {isSubmitting ? (
+              <>
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Sending to Teacher...</span>
+              </>
+            ) : (
+              <>
+                <FileCheck className="w-4 h-4" />
+                <span>Confirm & Send to Teacher ({pages.length} Pages)</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Fullscreen Inspection Modal */}
+      {previewPageIndex !== null && pages[previewPageIndex] && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md p-4 flex flex-col items-center justify-center animate-in fade-in">
+          <div className="max-w-4xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-sm">
+                  Page {previewPageIndex + 1} of {pages.length}
+                </span>
+                <span className="text-slate-400 text-xs">
+                  ({pages[previewPageIndex].originalName})
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => rotatePage(previewPageIndex)}
+                  className="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold flex items-center gap-1 transition"
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>Rotate 90°</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewPageIndex(null)}
+                  className="p-1 text-slate-400 hover:text-white rounded-lg transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Image View */}
+            <div className="flex-1 p-4 bg-slate-100 flex items-center justify-center overflow-auto">
+              <img
+                src={pages[previewPageIndex].originalUrl}
+                alt={`Preview Page ${previewPageIndex + 1}`}
+                className="max-h-[72vh] max-w-full object-contain rounded-xl shadow-md bg-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

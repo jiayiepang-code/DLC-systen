@@ -160,7 +160,7 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
               className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
             >
               <UploadCloud className="w-4 h-4 text-yellow-300" />
-              <span>Upload Doc (PDF Only / 上传PDF文档)</span>
+              <span>Upload Homework (Photos / PDF)</span>
             </button>
           )}
         </div>
@@ -315,7 +315,7 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
       {activeTab === 'student_view' ? (
         /* STUDENT VIEW */
         <div className="space-y-6">
-          {/* Strict PDF Policy Notice Bar with Direct Upload Button */}
+          {/* Dual Image & PDF Upload Station Notice Bar */}
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-start sm:items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
@@ -324,24 +324,24 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-extrabold text-slate-900 text-sm">
-                    PDF Homework Upload Station (PDF文件提交中心)
+                    Homework Upload Station (作业提交中心)
                   </span>
-                  <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-black rounded-md uppercase tracking-wider">
-                    PDF Only
+                  <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black rounded-md uppercase tracking-wider">
+                    Photos & PDF Supported
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Only PDF documents (<code className="font-bold text-blue-700">.pdf</code>) are supported. Pages are automatically formatted for your teacher's live red-pen grading.
+                  Upload multiple photos from your camera/phone or a PDF document. Arrange and preview page sequence before sending to your teacher.
                 </p>
               </div>
             </div>
 
             <button
               onClick={() => setUploadingAssignment(assignments[0] || null)}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2 active:scale-95"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center gap-2 active:scale-95 cursor-pointer"
             >
               <UploadCloud className="w-4 h-4 text-yellow-300" />
-              <span>Upload Doc (PDF Only)</span>
+              <span>Upload Homework (Photos / PDF)</span>
             </button>
           </div>
 
@@ -422,20 +422,20 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                         </button>
                         <button
                           onClick={() => setUploadingAssignment(asg)}
-                          className="w-full sm:flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition border border-blue-200"
-                          title="Upload new PDF document"
+                          className="w-full sm:flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition border border-blue-200 cursor-pointer"
+                          title="Upload new photos or PDF document"
                         >
                           <FileText className="w-3.5 h-3.5 text-blue-600" />
-                          <span>Upload Doc (PDF Only)</span>
+                          <span>Re-upload (Photos / PDF)</span>
                         </button>
                       </>
                     ) : (
                       <button
                         onClick={() => setUploadingAssignment(asg)}
-                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95"
+                        className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95 cursor-pointer"
                       >
                         <UploadCloud className="w-4 h-4 text-yellow-300" />
-                        <span>Upload Doc (PDF Only / 上传PDF文档)</span>
+                        <span>Upload Homework (Photos / PDF)</span>
                       </button>
                     )}
                   </div>
