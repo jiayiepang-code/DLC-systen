@@ -78,17 +78,16 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
               </span>
               <span className="text-[11px] font-bold text-blue-200 bg-white/10 px-2.5 py-1 rounded-full border border-white/15 flex items-center gap-1.5">
                 <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                <span>Learn • Grow • Achieve ⭐</span>
+                <span>Learn • Grow • Achieve</span>
               </span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
-              Good morning, {studentDisplayName} ...
+              Good morning, {studentDisplayName}
             </h1>
 
             <p className="text-blue-100 text-sm sm:text-base font-medium flex items-center gap-2">
               <span>Let's finish strong today. You've got this!</span>
-              <span className="text-amber-300">⭐</span>
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-3">

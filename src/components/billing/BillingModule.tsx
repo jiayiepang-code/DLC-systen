@@ -765,10 +765,18 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+              <CreditCard className="w-5 h-5" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              Tuition & Financial Management
+            </span>
+          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.billing.title}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {t.billing.subtitle}
           </p>
         </div>
@@ -778,20 +786,20 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             {/* 1-Click Conduct Monthly Invoices */}
             <button
               onClick={() => setIsBatchBillingModalOpen(true)}
-              className="px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
               title="Automatically conduct billing invoices for all students for the month as PENDING"
             >
               <Zap className="w-4 h-4 text-amber-300" />
-              <span>Conduct Monthly Invoices (批量生成月度账单)</span>
+              <span>Conduct Monthly Invoices</span>
             </button>
 
             {/* Custom Individual Receipt Modal */}
             <button
               onClick={handleOpenCreateReceipt}
-              className="px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-emerald-600" />
-              <span>+ Custom Receipt (单人收据)</span>
+              <Plus className="w-4 h-4 text-blue-600" />
+              <span>+ Custom Receipt</span>
             </button>
           </div>
         )}
@@ -802,21 +810,21 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
+            <div className="bg-white text-slate-900 px-6 py-4 flex items-center justify-between border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
-                  <Zap className="w-4 h-4 text-amber-300" />
+                <span className="p-2 bg-blue-100 text-blue-700 rounded-lg">
+                  <Zap className="w-4 h-4 text-amber-500" />
                 </span>
                 <div>
-                  <h3 className="font-bold text-sm">Conduct Monthly Invoices (批量生成月度账单)</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="font-bold text-sm text-slate-900">Conduct Monthly Invoices</h3>
+                  <p className="text-[11px] text-slate-500">
                     Automatically conducts invoices for all active CRM students as PENDING.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsBatchBillingModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -917,7 +925,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
               <button
                 type="button"
                 onClick={() => handleConductBatchBilling(batchTargetMonth, batchDueDate, false)}
-                className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+                className="px-5 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
               >
                 <Zap className="w-4 h-4 text-amber-300" />
                 <span>Confirm & Conduct Invoices</span>
@@ -1015,7 +1023,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
             onClick={() => setStatusFilter('ALL')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               statusFilter === 'ALL'
-                ? 'bg-slate-900 text-white shadow-xs'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >

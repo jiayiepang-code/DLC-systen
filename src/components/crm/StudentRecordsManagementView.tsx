@@ -150,7 +150,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
 
             <button
               onClick={onAddStudentClick}
-              className="px-3 py-2 bg-gradient-to-r from-[#0f2b5c] to-blue-700 hover:from-blue-900 hover:to-blue-800 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
+              className="px-3 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1 active:scale-95 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New</span>
@@ -164,7 +164,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setSyllabusFilter('ALL')}
               className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap cursor-pointer ${
                 syllabusFilter === 'ALL'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
@@ -175,12 +175,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setSyllabusFilter('TADIKA')}
               className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
                 syllabusFilter === 'TADIKA'
-                  ? 'bg-pink-600 text-white shadow-xs'
-                  : 'text-pink-700 hover:bg-pink-50'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <span>🧸 Tadika</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'TADIKA' ? 'bg-pink-700 text-white' : 'bg-pink-100 text-pink-700'}`}>
+              <Sparkles className="w-3.5 h-3.5 text-pink-500" />
+              <span>Tadika</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'TADIKA' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
                 {totalTadika}
               </span>
             </button>
@@ -189,12 +190,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setSyllabusFilter('SJKC')}
               className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
                 syllabusFilter === 'SJKC'
-                  ? 'bg-amber-600 text-white shadow-xs'
-                  : 'text-amber-700 hover:bg-amber-50'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <span>🏫 SJKC</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SJKC' ? 'bg-amber-700 text-white' : 'bg-amber-100 text-amber-800'}`}>
+              <Building className="w-3.5 h-3.5 text-amber-500" />
+              <span>SJKC</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SJKC' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
                 {totalSjkc}
               </span>
             </button>
@@ -203,12 +205,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setSyllabusFilter('SK')}
               className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
                 syllabusFilter === 'SK'
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-emerald-700 hover:bg-emerald-50'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <span>🇲🇾 SK</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SK' ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800'}`}>
+              <School className="w-3.5 h-3.5 text-emerald-500" />
+              <span>SK</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
                 {totalSk}
               </span>
             </button>
@@ -217,12 +220,13 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setSyllabusFilter('SMK')}
               className={`px-2.5 py-1.5 rounded-lg transition text-center whitespace-nowrap flex items-center gap-1 cursor-pointer ${
                 syllabusFilter === 'SMK'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-purple-700 hover:bg-purple-50'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <span>🎓 SMK</span>
-              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SMK' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-800'}`}>
+              <GraduationCap className="w-3.5 h-3.5 text-indigo-500" />
+              <span>SMK</span>
+              <span className={`text-[9px] px-1 rounded-full font-extrabold ${syllabusFilter === 'SMK' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
                 {totalSmk}
               </span>
             </button>
@@ -235,8 +239,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setTuitionModeFilter('PHYSICAL')}
               className={`flex-1 py-1.5 px-2 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer ${
                 tuitionModeFilter === 'PHYSICAL'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
               <Building className="w-3.5 h-3.5" />
@@ -247,8 +251,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setTuitionModeFilter('ONLINE')}
               className={`flex-1 py-1.5 px-2 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer ${
                 tuitionModeFilter === 'ONLINE'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -259,8 +263,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               onClick={() => setTuitionModeFilter('ALL')}
               className={`py-1.5 px-2.5 rounded-lg transition text-center cursor-pointer ${
                 tuitionModeFilter === 'ALL'
-                  ? 'bg-slate-800 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
               All ({students.length})
@@ -360,7 +364,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                               : 'bg-blue-100 text-blue-700'
                           }`}
                         >
-                          {mode === 'ONLINE' ? '💻 Online' : '🏫 Physical'}
+                          {mode === 'ONLINE' ? 'Online' : 'Physical'}
                         </span>
                       </div>
                     </div>
@@ -627,7 +631,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             : 'bg-blue-100 text-blue-800 border-blue-200'
                         }`}
                       >
-                        {getTuitionMode(currentStudent) === 'ONLINE' ? '💻 Online Tuition (网课班)' : '🏫 Physical Tuition (实体班)'}
+                        {getTuitionMode(currentStudent) === 'ONLINE' ? 'Online Tuition (网课班)' : 'Physical Tuition (实体班)'}
                       </span>
                     </div>
 

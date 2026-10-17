@@ -1308,9 +1308,9 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                 setGoogleActiveTab('sheet_inbox');
                 handleSyncGoogleSheet();
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl transition shadow-xs active:scale-95"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl transition shadow-xs active:scale-95 cursor-pointer"
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              <FileSpreadsheet className="w-4 h-4 text-blue-600" />
               <span>Google Sheets Sync ({googleResponses.filter((r) => !r.imported).length} New)</span>
             </button>
 
@@ -1319,10 +1319,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                 setShowGoogleModal(true);
                 setGoogleActiveTab('form');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span>+ Register Student (Google Form)</span>
+              <Plus className="w-4 h-4 text-amber-400" />
+              <span>Register Student (Google Form)</span>
             </button>
           </div>
         )}
@@ -1416,7 +1416,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
               onClick={() => setGridTuitionModeFilter('PHYSICAL')}
               className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
                 gridTuitionModeFilter === 'PHYSICAL'
-                  ? 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1428,7 +1428,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
               onClick={() => setGridTuitionModeFilter('ONLINE')}
               className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
                 gridTuitionModeFilter === 'ONLINE'
-                  ? 'bg-purple-600 text-white shadow-xs'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1440,7 +1440,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
               onClick={() => setGridTuitionModeFilter('ALL')}
               className={`py-1.5 px-2.5 rounded-lg transition cursor-pointer ${
                 gridTuitionModeFilter === 'ALL'
-                  ? 'bg-slate-800 text-white shadow-xs'
+                  ? 'bg-[#0f2b5c] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1460,35 +1460,39 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             </button>
             <button
               onClick={() => setSyllabusFilter('TADIKA')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1 ${
-                syllabusFilter === 'TADIKA' ? 'bg-white text-pink-600 shadow-xs' : 'text-slate-600'
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                syllabusFilter === 'TADIKA' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🧸 Tadika (幼教)</span>
+              <Sparkles className="w-3.5 h-3.5 text-pink-400" />
+              <span>Tadika</span>
             </button>
             <button
               onClick={() => setSyllabusFilter('SJKC')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1 ${
-                syllabusFilter === 'SJKC' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-600'
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                syllabusFilter === 'SJKC' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🏫 SJKC (华小)</span>
+              <Building className="w-3.5 h-3.5 text-amber-400" />
+              <span>SJKC</span>
             </button>
             <button
               onClick={() => setSyllabusFilter('SK')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1 ${
-                syllabusFilter === 'SK' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600'
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                syllabusFilter === 'SK' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🇲🇾 SK (国小)</span>
+              <School className="w-3.5 h-3.5 text-emerald-400" />
+              <span>SK</span>
             </button>
             <button
               onClick={() => setSyllabusFilter('SMK')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1 ${
-                syllabusFilter === 'SMK' ? 'bg-white text-purple-600 shadow-xs' : 'text-slate-600'
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                syllabusFilter === 'SMK' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>🎓 SMK (国中)</span>
+              <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
+              <span>SMK</span>
             </button>
           </div>
         </div>
@@ -1542,7 +1546,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                           : 'bg-blue-100 text-blue-700 border border-blue-200'
                       }`}
                     >
-                      {getTuitionMode(st) === 'ONLINE' ? '💻 Online' : '🏫 Physical'}
+                      {getTuitionMode(st) === 'ONLINE' ? 'Online' : 'Physical'}
                     </span>
                   </div>
                 </div>
@@ -2350,10 +2354,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         onChange={(e) => setEditSyllabus(e.target.value as SyllabusType)}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none"
                       >
-                        <option value="TADIKA">🧸 Tadika (幼教启蒙)</option>
-                        <option value="SJKC">🏫 SJKC (华小体系)</option>
-                        <option value="SK">🇲🇾 SK (国小体系)</option>
-                        <option value="SMK">🎓 SMK (国民中学)</option>
+                        <option value="TADIKA">Tadika</option>
+                        <option value="SJKC">SJKC</option>
+                        <option value="SK">SK</option>
+                        <option value="SMK">SMK</option>
                         <option value="IGCSE">Cambridge IGCSE</option>
                       </select>
                     </div>
@@ -2953,10 +2957,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         onChange={(e) => setRegSyllabus(e.target.value as SyllabusType)}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none"
                       >
-                        <option value="TADIKA">🧸 Tadika (幼教启蒙)</option>
-                        <option value="SJKC">🏫 SJKC (华小体系)</option>
-                        <option value="SK">🇲🇾 SK (国小体系)</option>
-                        <option value="SMK">🎓 SMK (国民中学)</option>
+                        <option value="TADIKA">Tadika</option>
+                        <option value="SJKC">SJKC</option>
+                        <option value="SK">SK</option>
+                        <option value="SMK">SMK</option>
                         <option value="IGCSE">Cambridge IGCSE</option>
                       </select>
                     </div>

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Plus,
   X,
+  GraduationCap,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type {
@@ -157,9 +158,9 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
             <button
               id="student-header-upload-doc-btn"
               onClick={() => setUploadingAssignment(assignments[0] || null)}
-              className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
-              <UploadCloud className="w-4 h-4 text-yellow-300" />
+              <UploadCloud className="w-4 h-4 text-amber-400" />
               <span>Upload Homework (Photos / PDF)</span>
             </button>
           )}
@@ -190,7 +191,8 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <span>👩‍🏫 {t.homework.tutorGradingQueue}</span>
+              <GraduationCap className="w-4 h-4 text-amber-400" />
+              <span>{t.homework.tutorGradingQueue}</span>
               {submissions.filter((s) => s.status === 'SUBMITTED').length > 0 && (
                 <span className="bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ml-1">
                   {submissions.filter((s) => s.status === 'SUBMITTED').length}

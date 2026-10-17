@@ -17,6 +17,10 @@ import {
   Download,
   GraduationCap,
   Award,
+  UserCheck,
+  FolderOpen,
+  School,
+  Building,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import type { ClassItem, HomeworkSubmissionItem, StudentProfile, UserRole, MaterialItem, User, InvoiceRecord } from '../../types';
@@ -64,20 +68,23 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
     return (
       <div className="space-y-6">
         {/* Tutor Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-700 via-purple-700 to-rose-600 p-8 text-white shadow-xl">
-          <div className="relative z-10 max-w-3xl space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-              <span>Tutor Workstation • Teacher Cindy Wong (黄老师)</span>
+        <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+                <Sparkles className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                Tutor Workstation • Teacher Chloe / Teacher Olivia
+              </span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
               Welcome to Your Teaching & Grading Desk
             </h1>
-            <p className="text-purple-100 text-sm">
+            <p className="text-slate-500 text-sm mt-1 max-w-2xl">
               Manage your courseware materials, take class roll call, and grade student submissions with the interactive red-pen canvas.
             </p>
           </div>
-          <div className="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
         </div>
 
         {/* Tutor KPI Cards */}
@@ -101,10 +108,10 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             </p>
             <button
               onClick={() => onNavigate('homework')}
-              className="mt-4 w-full py-2 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
+              className="mt-4 w-full py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <PenTool className="w-3.5 h-3.5" />
-              Open Red Pen Grading Canvas
+              <PenTool className="w-3.5 h-3.5 text-amber-400" />
+              <span>Open Red Pen Grading Canvas</span>
             </button>
           </div>
 
@@ -273,22 +280,23 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Welcome Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 p-8 text-white shadow-xl">
-        <div className="relative z-10 max-w-3xl space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-            <span>DLC Principal & Admin Control Suite 2026</span>
+      <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+              <Sparkles className="w-5 h-5" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              DLC Principal & Admin Control Suite
+            </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.dashboard.welcome}
           </h1>
-          <p className="text-blue-100 text-sm">
+          <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {t.dashboard.overview}
           </p>
         </div>
-
-        <div className="absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-white/10 blur-3xl pointer-events-none" />
-        <div className="absolute right-32 -top-10 w-48 h-48 rounded-full bg-sky-400/20 blur-2xl pointer-events-none" />
       </div>
 
       {/* KPI Stats Grid */}
@@ -310,17 +318,21 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             </span>
           </div>
           <div className="mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1 text-[10px] font-bold">
-            <span className="px-1.5 py-0.5 bg-pink-50 text-pink-700 rounded">
-              🧸 Tadika: {students.filter((s) => s.syllabus === 'TADIKA').length}
+            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded flex items-center gap-1">
+              <Sparkles className="w-3 h-3 text-pink-500" />
+              <span>Tadika: {students.filter((s) => s.syllabus === 'TADIKA').length}</span>
             </span>
-            <span className="px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded">
-              🏫 SJKC: {students.filter((s) => s.syllabus === 'SJKC').length}
+            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded flex items-center gap-1">
+              <Building className="w-3 h-3 text-amber-500" />
+              <span>SJKC: {students.filter((s) => s.syllabus === 'SJKC').length}</span>
             </span>
-            <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded">
-              🇲🇾 SK: {students.filter((s) => s.syllabus === 'SK').length}
+            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded flex items-center gap-1">
+              <School className="w-3 h-3 text-emerald-500" />
+              <span>SK: {students.filter((s) => s.syllabus === 'SK').length}</span>
             </span>
-            <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 rounded">
-              🎓 SMK: {students.filter((s) => s.syllabus === 'SMK').length}
+            <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 rounded flex items-center gap-1">
+              <GraduationCap className="w-3 h-3 text-indigo-500" />
+              <span>SMK: {students.filter((s) => s.syllabus === 'SMK').length}</span>
             </span>
           </div>
         </div>
@@ -450,30 +462,42 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
             <div className="space-y-2">
               <button
                 onClick={() => onNavigate('attendance')}
-                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between"
+                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between cursor-pointer"
               >
-                <span>📋 {t.dashboard.markAttendance}</span>
+                <span className="flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-blue-600" />
+                  <span>{t.dashboard.markAttendance}</span>
+                </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
               <button
                 onClick={() => onNavigate('homework')}
-                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-rose-50 hover:text-rose-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between"
+                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-rose-50 hover:text-rose-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between cursor-pointer"
               >
-                <span>✍️ {t.grading.title}</span>
+                <span className="flex items-center gap-2">
+                  <PenTool className="w-4 h-4 text-rose-600" />
+                  <span>{t.grading.title}</span>
+                </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
               <button
                 onClick={() => onNavigate('billing')}
-                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between"
+                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between cursor-pointer"
               >
-                <span>💳 {t.dashboard.createInvoice}</span>
+                <span className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  <span>{t.dashboard.createInvoice}</span>
+                </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
               <button
                 onClick={() => onNavigate('materials')}
-                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between"
+                className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 text-xs font-semibold text-slate-700 border border-slate-200/60 transition flex items-center justify-between cursor-pointer"
               >
-                <span>📁 {t.dashboard.uploadMaterial}</span>
+                <span className="flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-indigo-600" />
+                  <span>{t.dashboard.uploadMaterial}</span>
+                </span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
               </button>
             </div>

@@ -14,6 +14,7 @@ import {
   Lock,
   Sparkles,
   AlertCircle,
+  GraduationCap,
 } from 'lucide-react';
 import {
   getAdminTeacherCredentials,
@@ -285,7 +286,7 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center font-bold text-sm">
-                        👩‍🏫
+                        <GraduationCap className="w-5 h-5 text-blue-700" />
                       </div>
                       <div>
                         <div className="font-extrabold text-xs text-slate-900">

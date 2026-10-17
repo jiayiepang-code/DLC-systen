@@ -6,6 +6,7 @@ import {
   FileText,
   Save,
   Users,
+  UserCheck,
   Send,
   Sparkles,
   AlertTriangle,
@@ -28,7 +29,7 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
   const { t } = useI18n();
 
   const [selectedClassId, setSelectedClassId] = useState(classes[0]?.id || 'cls-1');
-  const [selectedDate, setSelectedDate] = useState('2026-10-08');
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [records, setRecords] = useState<AttendanceEntry[]>(initialAttendance);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState(false);
 
@@ -111,27 +112,36 @@ export const AttendanceModule: React.FC<AttendanceModuleProps> = ({
       {/* Header Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+              <UserCheck className="w-5 h-5" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              Student Attendance & Daily Roll Call
+            </span>
+          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.attendance.title}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {t.attendance.subtitle}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             onClick={markAllPresent}
-            className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl transition"
+            className="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
-            ✓ {t.attendance.markAllPresent}
+            <CheckCircle className="w-4 h-4 text-blue-600" />
+            <span>{t.attendance.markAllPresent}</span>
           </button>
           <button
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold rounded-xl shadow-md transition active:scale-95"
+            className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white text-xs font-bold rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
-            <Save className="w-4 h-4" />
-            {t.attendance.saveAttendance}
+            <Save className="w-4 h-4 text-amber-400" />
+            <span>{t.attendance.saveAttendance}</span>
           </button>
         </div>
       </div>

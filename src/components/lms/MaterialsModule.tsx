@@ -141,10 +141,10 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-indigo-100 text-indigo-700 rounded-lg">
+            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
               <FolderOpen className="w-5 h-5" />
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
               {currentRole === 'STUDENT'
                 ? 'Student Learning Repository (Read-Only)'
                 : currentRole === 'TUTOR'
@@ -155,7 +155,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
             {t.materials.title}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {currentRole === 'STUDENT'
               ? 'View and download lesson slides, worksheets, and video recordings. Courseware is view-only for students.'
               : t.materials.subtitle}
@@ -166,18 +166,18 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
         {currentRole === 'STUDENT' ? (
           <button
             onClick={() => onNavigateHomework && onNavigateHomework()}
-            className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95"
+            className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
-            <UploadCloud className="w-4 h-4 text-yellow-300" />
+            <UploadCloud className="w-4 h-4 text-amber-400" />
             <span>Upload Homework Doc (PDF Only)</span>
           </button>
         ) : (
           <button
             onClick={() => setShowUploadModal(true)}
-            className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95"
+            className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            {t.materials.uploadNew}
+            <Plus className="w-4 h-4 text-amber-400" />
+            <span>{t.materials.uploadNew}</span>
           </button>
         )}
       </div>
@@ -217,7 +217,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
             onClick={() => setSelectedSubject(subj)}
             className={`px-3 py-1.5 rounded-xl transition ${
               selectedSubject === subj
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
@@ -458,7 +458,7 @@ export const MaterialsModule: React.FC<MaterialsModuleProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition"
+                  className="px-5 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold rounded-xl shadow-sm transition cursor-pointer"
                 >
                   Publish Material
                 </button>
