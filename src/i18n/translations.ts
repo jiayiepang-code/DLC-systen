@@ -216,7 +216,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       dashboard: 'Dashboard',
       studentsCRM: 'Student Records',
-      timetable: 'Teacher Schedule & Calendar',
+      timetable: 'Teacher Schedule',
       attendance: 'Attendance',
       billing: 'Tuition & Invoicing',
       materials: 'Courseware & LMS',
@@ -410,7 +410,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       dashboard: '系统仪表盘',
       studentsCRM: '学员档案管理 (CRM)',
-      timetable: '教师课表与排课日历',
+      timetable: '教师课表',
       attendance: '考勤点名',
       billing: '学费账单与收据',
       materials: '教材库与课件 LMS',
@@ -604,7 +604,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     nav: {
       dashboard: 'Papan Pemuka',
       studentsCRM: 'Rekod & Profil Pelajar',
-      timetable: 'Jadual Guru & Kalendar',
+      timetable: 'Jadual Guru',
       attendance: 'Kehadiran Harian',
       billing: 'Yuran & Invois',
       materials: 'Bahan Kursus & LMS',

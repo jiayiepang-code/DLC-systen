@@ -25,8 +25,20 @@ import {
   DollarSign,
   ArrowRight,
   BookOpen,
+  Building,
+  Globe,
+  Monitor,
 } from 'lucide-react';
 import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
+
+export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
+  if (st.tuitionMode) return st.tuitionMode;
+  const str = `${st.packageId || ''} ${st.user.firstName || ''} ${st.preferredTimeSlot || ''}`.toLowerCase();
+  if (str.includes('online') || str.includes('网课') || str.includes('zoom')) {
+    return 'ONLINE';
+  }
+  return 'PHYSICAL';
+};
 
 interface StudentRecordsManagementViewProps {
   students: StudentProfile[];
@@ -59,7 +71,12 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
+  const [tuitionModeFilter, setTuitionModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
   const [detailTab, setDetailTab] = useState<'profile' | 'enrolment' | 'billing' | 'timetable'>('profile');
+
+  // Counts across all students
+  const totalPhysical = students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length;
+  const totalOnline = students.filter((s) => getTuitionMode(s) === 'ONLINE').length;
 
   // Filter students
   const filteredStudents = students.filter((st) => {
@@ -73,8 +90,14 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
       st.schoolName.toLowerCase().includes(q);
 
     const matchesSyllabus = syllabusFilter === 'ALL' || st.syllabus === syllabusFilter;
-    return matchesSearch && matchesSyllabus;
+    const mode = getTuitionMode(st);
+    const matchesMode = tuitionModeFilter === 'ALL' || mode === tuitionModeFilter;
+
+    return matchesSearch && matchesSyllabus && matchesMode;
   });
+
+  const physicalFiltered = filteredStudents.filter((s) => getTuitionMode(s) === 'PHYSICAL');
+  const onlineFiltered = filteredStudents.filter((s) => getTuitionMode(s) === 'ONLINE');
 
   // Selected student (fallback to first filtered student if activeStudent is null)
   const currentStudent = activeStudent || filteredStudents[0] || students[0];
@@ -143,120 +166,231 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
             </button>
           </div>
 
+          {/* 2-Part Tuition Mode Segmented Tabs */}
+          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold gap-1">
+            <button
+              type="button"
+              onClick={() => setTuitionModeFilter('PHYSICAL')}
+              className={`flex-1 py-1.5 px-2 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer ${
+                tuitionModeFilter === 'PHYSICAL'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5" />
+              <span>Physical ({totalPhysical})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTuitionModeFilter('ONLINE')}
+              className={`flex-1 py-1.5 px-2 rounded-lg transition text-center flex items-center justify-center gap-1 cursor-pointer ${
+                tuitionModeFilter === 'ONLINE'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Online ({totalOnline})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTuitionModeFilter('ALL')}
+              className={`py-1.5 px-2.5 rounded-lg transition text-center cursor-pointer ${
+                tuitionModeFilter === 'ALL'
+                  ? 'bg-slate-800 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All ({students.length})
+            </button>
+          </div>
+
           <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold px-1">
             <span>
-              Total: <strong className="text-slate-800">{filteredStudents.length}</strong> students
+              Showing: <strong className="text-slate-800">{filteredStudents.length}</strong> students
             </span>
-            <span className="text-slate-400">Select to inspect profile</span>
+            <span className="text-slate-400">Click to inspect</span>
           </div>
         </div>
 
-        {/* Students Scrollable List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1 max-h-[750px] scrollbar-thin">
-          {filteredStudents.map((st) => {
-            const isSelected = currentStudent?.id === st.id;
-            const studentDue =
-              st.unpaidTuition !== undefined
-                ? st.unpaidTuition
-                : invoices
-                    .filter((i) => i.studentId === st.id && i.status !== 'PAID')
-                    .reduce((sum, i) => sum + i.totalAmount, 0);
+        {/* Students Scrollable List (Organized into 2 Distinct Parts) */}
+        <div className="flex-1 overflow-y-auto p-2 space-y-3 max-h-[750px] scrollbar-thin">
+          {(() => {
+            const renderStudentItem = (st: StudentProfile) => {
+              const isSelected = currentStudent?.id === st.id;
+              const mode = getTuitionMode(st);
+              const studentDue =
+                st.unpaidTuition !== undefined
+                  ? st.unpaidTuition
+                  : invoices
+                      .filter((i) => i.studentId === st.id && i.status !== 'PAID')
+                      .reduce((sum, i) => sum + i.totalAmount, 0);
 
-            return (
-              <div
-                key={st.id}
-                onClick={() => onSelectStudent(st)}
-                className={`p-3 rounded-2xl transition cursor-pointer flex items-center justify-between gap-3 relative select-none ${
-                  isSelected
-                    ? 'bg-cyan-50/70 border-2 border-cyan-400/80 shadow-xs'
-                    : 'bg-white hover:bg-slate-100/80 border border-transparent'
-                }`}
-              >
-                {/* Active Indicator Bar on Left */}
-                {isSelected && (
-                  <div className="absolute left-0 top-3 bottom-3 w-1 bg-cyan-600 rounded-r-full" />
-                )}
+              return (
+                <div
+                  key={st.id}
+                  onClick={() => onSelectStudent(st)}
+                  className={`p-3 rounded-2xl transition cursor-pointer flex items-center justify-between gap-3 relative select-none ${
+                    isSelected
+                      ? 'bg-cyan-50/70 border-2 border-cyan-400/80 shadow-xs'
+                      : 'bg-white hover:bg-slate-100/80 border border-slate-200/60'
+                  }`}
+                >
+                  {/* Active Indicator Bar on Left */}
+                  {isSelected && (
+                    <div className="absolute left-0 top-3 bottom-3 w-1 bg-cyan-600 rounded-r-full" />
+                  )}
 
-                <div className="flex items-center gap-3 min-w-0">
-                  {/* Avatar / Photo Frame */}
-                  <div className="relative flex-shrink-0">
-                    <div
-                      className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-xs text-white shadow-xs ${
-                        st.gender === 'FEMALE'
-                          ? 'bg-gradient-to-br from-pink-500 to-rose-600'
-                          : 'bg-gradient-to-br from-[#0f2b5c] to-blue-600'
-                      }`}
-                    >
-                      {st.user.firstName.charAt(0)}
-                      {st.user.lastName ? st.user.lastName.charAt(0) : ''}
-                    </div>
-                    {/* Gender badge */}
-                    <span
-                      className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black border border-white text-white ${
-                        st.gender === 'FEMALE' ? 'bg-pink-500' : 'bg-blue-600'
-                      }`}
-                    >
-                      {st.gender === 'FEMALE' ? '♀' : '♂'}
-                    </span>
-                  </div>
-
-                  {/* Student Info */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h4
-                        className={`text-xs font-black truncate leading-tight ${
-                          isSelected ? 'text-slate-900' : 'text-slate-800'
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* Avatar / Photo Frame */}
+                    <div className="relative flex-shrink-0">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-xs text-white shadow-xs ${
+                          st.gender === 'FEMALE'
+                            ? 'bg-gradient-to-br from-pink-500 to-rose-600'
+                            : 'bg-gradient-to-br from-[#0f2b5c] to-blue-600'
                         }`}
                       >
-                        {st.user.firstName} {st.user.lastName}
-                      </h4>
-                      {st.alternateName && (
-                        <span className="text-[10px] text-slate-500 font-normal truncate">
-                          ({st.alternateName})
-                        </span>
-                      )}
+                        {st.user.firstName.charAt(0)}
+                        {st.user.lastName ? st.user.lastName.charAt(0) : ''}
+                      </div>
+                      {/* Gender badge */}
+                      <span
+                        className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black border border-white text-white ${
+                          st.gender === 'FEMALE' ? 'bg-pink-500' : 'bg-blue-600'
+                        }`}
+                      >
+                        {st.gender === 'FEMALE' ? '♀' : '♂'}
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-mono text-slate-400 font-semibold">
-                        {st.studentCode}
-                      </span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 uppercase">
-                        {st.level.startsWith('TADIKA_')
-                          ? 'K1'
-                          : st.level.replace('PRIMARY_', 'P').replace('FORM_', 'F')}
-                      </span>
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-700">
-                        Active
-                      </span>
+                    {/* Student Info */}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h4
+                          className={`text-xs font-black truncate leading-tight ${
+                            isSelected ? 'text-slate-900' : 'text-slate-800'
+                          }`}
+                        >
+                          {st.user.firstName} {st.user.lastName}
+                        </h4>
+                        {st.alternateName && (
+                          <span className="text-[10px] text-slate-500 font-normal truncate">
+                            ({st.alternateName})
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-[10px] font-mono text-slate-400 font-semibold">
+                          {st.studentCode}
+                        </span>
+                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 uppercase">
+                          {st.level.startsWith('TADIKA_')
+                            ? 'K1'
+                            : st.level.replace('PRIMARY_', 'P').replace('FORM_', 'F')}
+                        </span>
+                        {/* Tuition Mode Badge */}
+                        <span
+                          className={`text-[9px] font-extrabold px-1.5 py-0.2 rounded flex items-center gap-0.5 ${
+                            mode === 'ONLINE'
+                              ? 'bg-purple-100 text-purple-700'
+                              : 'bg-blue-100 text-blue-700'
+                          }`}
+                        >
+                          {mode === 'ONLINE' ? '💻 Online' : '🏫 Physical'}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Right Badges: Outstanding Tuition */}
-                <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  {studentDue > 0 ? (
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap shadow-2xs">
-                      MYR {studentDue.toFixed(2)}
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">
-                      Paid
-                    </span>
-                  )}
-                  <ChevronRight
-                    className={`w-3.5 h-3.5 transition ${
-                      isSelected ? 'text-cyan-600 translate-x-0.5' : 'text-slate-300'
-                    }`}
-                  />
+                  {/* Right Badges: Outstanding Tuition */}
+                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                    {studentDue > 0 ? (
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap shadow-2xs">
+                        MYR {studentDue.toFixed(2)}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">
+                        Paid
+                      </span>
+                    )}
+                    <ChevronRight
+                      className={`w-3.5 h-3.5 transition ${
+                        isSelected ? 'text-cyan-600 translate-x-0.5' : 'text-slate-300'
+                      }`}
+                    />
+                  </div>
                 </div>
+              );
+            };
+
+            if (tuitionModeFilter === 'ALL') {
+              return (
+                <div className="space-y-4">
+                  {/* PART 1: PHYSICAL TUITION */}
+                  {physicalFiltered.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="px-2 pt-1 pb-1 text-[11px] font-black text-blue-900 uppercase tracking-wider flex items-center justify-between bg-blue-50/70 p-2 rounded-xl border border-blue-200">
+                        <span className="flex items-center gap-1.5">
+                          <Building className="w-4 h-4 text-blue-600" />
+                          <span>Part 1: Physical Tuition (实体班)</span>
+                        </span>
+                        <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">
+                          {physicalFiltered.length}
+                        </span>
+                      </div>
+                      <div className="space-y-1">{physicalFiltered.map(renderStudentItem)}</div>
+                    </div>
+                  )}
+
+                  {/* PART 2: ONLINE TUITION */}
+                  {onlineFiltered.length > 0 && (
+                    <div className="space-y-1.5 pt-2">
+                      <div className="px-2 pt-1 pb-1 text-[11px] font-black text-purple-900 uppercase tracking-wider flex items-center justify-between bg-purple-50/70 p-2 rounded-xl border border-purple-200">
+                        <span className="flex items-center gap-1.5">
+                          <Globe className="w-4 h-4 text-purple-600" />
+                          <span>Part 2: Online Tuition (网课班)</span>
+                        </span>
+                        <span className="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">
+                          {onlineFiltered.length}
+                        </span>
+                      </div>
+                      <div className="space-y-1">{onlineFiltered.map(renderStudentItem)}</div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-1.5">
+                <div className="px-2 pt-1 pb-1 text-[11px] font-black uppercase tracking-wider flex items-center justify-between p-2 rounded-xl border bg-slate-50 border-slate-200 text-slate-800">
+                  <span className="flex items-center gap-1.5">
+                    {tuitionModeFilter === 'PHYSICAL' ? (
+                      <>
+                        <Building className="w-4 h-4 text-blue-600" />
+                        <span>Physical Tuition Students (实体线下班)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Globe className="w-4 h-4 text-purple-600" />
+                        <span>Online Tuition Students (网课线上班)</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="bg-slate-700 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">
+                    {filteredStudents.length}
+                  </span>
+                </div>
+                <div className="space-y-1">{filteredStudents.map(renderStudentItem)}</div>
               </div>
             );
-          })}
+          })()}
 
           {filteredStudents.length === 0 && (
             <div className="p-8 text-center text-slate-400 text-xs">
-              No students match "{searchQuery}"
+              No students found in this section.
             </div>
           )}
         </div>
@@ -329,6 +463,33 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
 
             {/* Quick Action Buttons on Right */}
             <div className="flex items-center gap-2 py-2">
+              {/* Quick Switch Physical vs Online */}
+              <button
+                onClick={() => {
+                  const currentMode = getTuitionMode(currentStudent);
+                  const newMode = currentMode === 'ONLINE' ? 'PHYSICAL' : 'ONLINE';
+                  onUpdateStudent({ ...currentStudent, tuitionMode: newMode });
+                }}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs ${
+                  getTuitionMode(currentStudent) === 'ONLINE'
+                    ? 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
+                    : 'bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200'
+                }`}
+                title="Click to toggle between Physical Tuition and Online Tuition"
+              >
+                {getTuitionMode(currentStudent) === 'ONLINE' ? (
+                  <>
+                    <Globe className="w-3.5 h-3.5 text-purple-600" />
+                    <span>Mode: Online (点击转为实体班)</span>
+                  </>
+                ) : (
+                  <>
+                    <Building className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Mode: Physical (点击转为网课班)</span>
+                  </>
+                )}
+              </button>
+
               <button
                 onClick={() => onEditStudentClick(currentStudent)}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
@@ -396,6 +557,15 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </span>
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Active
+                      </span>
+                      <span
+                        className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg border flex items-center gap-1 ${
+                          getTuitionMode(currentStudent) === 'ONLINE'
+                            ? 'bg-purple-100 text-purple-800 border-purple-200'
+                            : 'bg-blue-100 text-blue-800 border-blue-200'
+                        }`}
+                      >
+                        {getTuitionMode(currentStudent) === 'ONLINE' ? '💻 Online Tuition (网课班)' : '🏫 Physical Tuition (实体班)'}
                       </span>
                     </div>
 

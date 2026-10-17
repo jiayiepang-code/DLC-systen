@@ -141,55 +141,77 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
           </p>
         </div>
 
-        {/* Student View Action: Prominent Upload Doc Button */}
-        {activeTab === 'student_view' && (
-          <button
-            id="student-header-upload-doc-btn"
-            onClick={() => setUploadingAssignment(assignments[0] || null)}
-            className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95"
-          >
-            <UploadCloud className="w-4 h-4 text-yellow-300" />
-            <span>Upload Doc (PDF Only / 上传PDF文档)</span>
-          </button>
-        )}
-
-        {/* View Toggle only visible to Super Admin */}
-        {currentRole === 'SUPER_ADMIN' && (
-          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+        {/* Primary Action Buttons */}
+        <div className="flex items-center gap-2.5">
+          {currentRole !== 'STUDENT' && onAddAssignment && (
             <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+            >
+              <Plus className="w-4 h-4 text-amber-400" />
+              <span>Create Homework Assignment</span>
+            </button>
+          )}
+
+          {currentRole === 'STUDENT' && (
+            <button
+              id="student-header-upload-doc-btn"
+              onClick={() => setUploadingAssignment(assignments[0] || null)}
+              className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
+            >
+              <UploadCloud className="w-4 h-4 text-yellow-300" />
+              <span>Upload Doc (PDF Only / 上传PDF文档)</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Consistent View Mode Switcher for Super Admin (SimTrain Eco Style) */}
+      {currentRole === 'SUPER_ADMIN' && (
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex bg-slate-200/80 p-1 rounded-2xl">
+            <button
+              type="button"
               onClick={() => setActiveTab('student_view')}
-              className={`px-4 py-2 rounded-lg transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
                 activeTab === 'student_view'
-                  ? 'bg-white text-blue-600 shadow-sm'
+                  ? 'bg-[#0f2b5c] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              👨‍🎓 {t.homework.myAssignments}
+              <span>👨‍🎓 {t.homework.myAssignments}</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('tutor_view')}
-              className={`px-4 py-2 rounded-lg transition ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
                 activeTab === 'tutor_view'
-                  ? 'bg-white text-blue-600 shadow-sm'
+                  ? 'bg-[#0f2b5c] text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              👩‍🏫 {t.homework.tutorGradingQueue} ({submissions.filter((s) => s.status === 'SUBMITTED').length})
+              <span>👩‍🏫 {t.homework.tutorGradingQueue}</span>
+              {submissions.filter((s) => s.status === 'SUBMITTED').length > 0 && (
+                <span className="bg-amber-400 text-slate-950 text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ml-1">
+                  {submissions.filter((s) => s.status === 'SUBMITTED').length}
+                </span>
+              )}
             </button>
           </div>
-        )}
 
-        {/* Create Assignment Button for Teachers & Admins */}
-        {currentRole !== 'STUDENT' && onAddAssignment && (
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="px-4 py-2.5 bg-[#0D2D63] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer active:scale-95"
-          >
-            <Plus className="w-4 h-4 text-amber-400" />
-            <span>Create Homework Assignment</span>
-          </button>
-        )}
-      </div>
+          <div className="text-xs text-slate-500 font-semibold">
+            {activeTab === 'student_view' ? (
+              <span>
+                Showing <strong className="text-slate-800">{assignments.length}</strong> active assignments
+              </span>
+            ) : (
+              <span>
+                <strong className="text-rose-600">{submissions.filter((s) => s.status === 'SUBMITTED').length}</strong> submissions awaiting grading
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Modal / Overlay: Student Upload Flow */}
       {uploadingAssignment && (

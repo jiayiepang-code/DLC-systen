@@ -31,9 +31,11 @@ import {
   CalendarDays,
   GraduationCap,
   Award,
+  Building,
+  Globe,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
-import { StudentRecordsManagementView } from './StudentRecordsManagementView';
+import { StudentRecordsManagementView, getTuitionMode } from './StudentRecordsManagementView';
 import type {
   StudentProfile,
   ClassItem,
@@ -352,6 +354,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [crmViewMode, setCrmViewMode] = useState<'split' | 'grid'>('split');
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
+  const [gridTuitionModeFilter, setGridTuitionModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
 
   // Active student detail view modal
   const [activeStudent, setActiveStudent] = useState<StudentProfile | null>(() => students[0] || null);
@@ -416,6 +419,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [editParentName, setEditParentName] = useState('');
   const [editParentPhone, setEditParentPhone] = useState('');
   const [editMonthlyFee, setEditMonthlyFee] = useState<number>(160);
+  const [editTuitionMode, setEditTuitionMode] = useState<'PHYSICAL' | 'ONLINE'>('PHYSICAL');
 
   // Direct Registration Form State (with Google Sheet sync)
   const [regFirstName, setRegFirstName] = useState('');
@@ -424,6 +428,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [regSchool, setRegSchool] = useState('');
   const [regSyllabus, setRegSyllabus] = useState<SyllabusType>('SJKC');
   const [regLevel, setRegLevel] = useState<EducationLevel>('PRIMARY_6');
+  const [regTuitionMode, setRegTuitionMode] = useState<'PHYSICAL' | 'ONLINE'>('PHYSICAL');
   const [regParentName, setRegParentName] = useState('');
   const [regParentPhone, setRegParentPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -444,6 +449,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     setEditIc(st.icOrPassport);
     setEditSyllabus(st.syllabus);
     setEditLevel(st.level);
+    setEditTuitionMode(getTuitionMode(st));
     setEditParentName(st.parentName || '');
     setEditParentPhone(st.parentPhone || '');
     setEditMonthlyFee(st.monthlyFee);
@@ -682,6 +688,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       icOrPassport: editIc.trim(),
       syllabus: editSyllabus,
       level: editLevel,
+      tuitionMode: editTuitionMode,
       parentName: editParentName.trim(),
       parentPhone: editParentPhone.trim(),
       monthlyFee: Number(editMonthlyFee),
@@ -736,6 +743,8 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     // Auto-detect fee from package if specified (e.g., RM280 or RM80)
     const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
     const finalMonthlyFee = feeMatch ? parseInt(feeMatch[1], 10) : calculatedFee;
+    const isOnline = /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
+    const tuitionMode: 'PHYSICAL' | 'ONLINE' = isOnline ? 'ONLINE' : 'PHYSICAL';
 
     const newStudent: StudentProfile = {
       id: `std-${Date.now()}`,
@@ -755,6 +764,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       schoolName: row.schoolName,
       level: row.level,
       syllabus: row.syllabus,
+      tuitionMode,
       parentName: row.parentName,
       parentPhone: row.parentPhone,
       enrolledClasses: row.selectedClassIds.length > 0 ? row.selectedClassIds : ['cls-1'],
@@ -1052,6 +1062,15 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         const convertedStudents: StudentProfile[] = parsedRows.map((row, idx) => {
           const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
           const finalFee = feeMatch ? parseInt(feeMatch[1], 10) : 100;
+          const isOnline = /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
+          const existingStudent = students.find(
+            (s) =>
+              s.studentCode === `DLC-2026-${String(idx + 1).padStart(4, '0')}` ||
+              s.icOrPassport === row.icNumber ||
+              s.user.firstName.toLowerCase() === row.studentName.toLowerCase()
+          );
+          const tuitionMode: 'PHYSICAL' | 'ONLINE' = existingStudent?.tuitionMode || (isOnline ? 'ONLINE' : 'PHYSICAL');
+
           return {
             id: `std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
             userId: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
@@ -1070,6 +1089,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             schoolName: row.schoolName,
             level: row.level,
             syllabus: row.syllabus,
+            tuitionMode,
             parentName: row.parentName,
             parentPhone: row.parentPhone,
             packageId: row.tuitionPackage,
@@ -1162,6 +1182,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       schoolName: regSchool.trim(),
       level: regLevel,
       syllabus: regSyllabus,
+      tuitionMode: regTuitionMode,
       parentName: regParentName.trim(),
       parentPhone: regParentPhone.trim(),
       enrolledClasses: regSelectedClasses,
@@ -1231,7 +1252,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     const matchesSyllabus =
       syllabusFilter === 'ALL' || st.syllabus === syllabusFilter;
 
-    return matchesSearch && matchesSyllabus;
+    const matchesTuitionMode =
+      gridTuitionModeFilter === 'ALL' || getTuitionMode(st) === gridTuitionModeFilter;
+
+    return matchesSearch && matchesSyllabus && matchesTuitionMode;
   });
 
   return (
@@ -1364,7 +1388,46 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Tuition Mode 2-Part Switcher in Grid View */}
+          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold gap-1">
+            <button
+              type="button"
+              onClick={() => setGridTuitionModeFilter('PHYSICAL')}
+              className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
+                gridTuitionModeFilter === 'PHYSICAL'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5" />
+              <span>Physical ({students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridTuitionModeFilter('ONLINE')}
+              className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
+                gridTuitionModeFilter === 'ONLINE'
+                  ? 'bg-purple-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5" />
+              <span>Online ({students.filter((s) => getTuitionMode(s) === 'ONLINE').length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridTuitionModeFilter('ALL')}
+              className={`py-1.5 px-2.5 rounded-lg transition cursor-pointer ${
+                gridTuitionModeFilter === 'ALL'
+                  ? 'bg-slate-800 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              All ({students.length})
+            </button>
+          </div>
+
           <Filter className="w-4 h-4 text-slate-400" />
           <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold overflow-x-auto">
             <button
@@ -1438,19 +1501,30 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                     </div>
                   </div>
 
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                      st.syllabus === 'TADIKA'
-                        ? 'bg-pink-100 text-pink-700 border border-pink-200'
-                        : st.syllabus === 'SJKC'
-                        ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                        : st.syllabus === 'SK'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        : 'bg-purple-100 text-purple-800 border border-purple-200'
-                    }`}
-                  >
-                    {st.syllabus} • {st.level.startsWith('TADIKA_') ? st.level.replace('TADIKA_', '') : st.level.replace('_', ' ')}
-                  </span>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <span
+                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                        st.syllabus === 'TADIKA'
+                          ? 'bg-pink-100 text-pink-700 border border-pink-200'
+                          : st.syllabus === 'SJKC'
+                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                          : st.syllabus === 'SK'
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          : 'bg-purple-100 text-purple-800 border border-purple-200'
+                      }`}
+                    >
+                      {st.syllabus} • {st.level.startsWith('TADIKA_') ? st.level.replace('TADIKA_', '') : st.level.replace('_', ' ')}
+                    </span>
+                    <span
+                      className={`text-[9px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 ${
+                        getTuitionMode(st) === 'ONLINE'
+                          ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                          : 'bg-blue-100 text-blue-700 border border-blue-200'
+                      }`}
+                    >
+                      {getTuitionMode(st) === 'ONLINE' ? '💻 Online' : '🏫 Physical'}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Family & Contact Mapping */}
@@ -2185,6 +2259,56 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                     </div>
                   </div>
 
+                  {/* Tuition Mode Selection: Physical vs Online */}
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <label className="block font-black text-slate-800 text-xs uppercase tracking-wider mb-2">
+                      Tuition Cohort / Mode (补习模式)
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition ${
+                          editTuitionMode === 'PHYSICAL'
+                            ? 'bg-blue-50 border-blue-500 text-blue-900 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="editTuitionMode"
+                          value="PHYSICAL"
+                          checked={editTuitionMode === 'PHYSICAL'}
+                          onChange={() => setEditTuitionMode('PHYSICAL')}
+                          className="text-blue-600 focus:ring-blue-500"
+                        />
+                        <div className="flex items-center gap-1.5 font-bold text-xs">
+                          <Building className="w-4 h-4 text-blue-600" />
+                          <span>Part 1: Physical (实体班)</span>
+                        </div>
+                      </label>
+
+                      <label
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition ${
+                          editTuitionMode === 'ONLINE'
+                            ? 'bg-purple-50 border-purple-500 text-purple-900 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="editTuitionMode"
+                          value="ONLINE"
+                          checked={editTuitionMode === 'ONLINE'}
+                          onChange={() => setEditTuitionMode('ONLINE')}
+                          className="text-purple-600 focus:ring-purple-500"
+                        />
+                        <div className="flex items-center gap-1.5 font-bold text-xs">
+                          <Globe className="w-4 h-4 text-purple-600" />
+                          <span>Part 2: Online (网课班)</span>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block font-bold text-slate-700 mb-1">
@@ -2733,6 +2857,56 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         placeholder="e.g. 林家盛"
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
                       />
+                    </div>
+                  </div>
+
+                  {/* Tuition Mode Selection: Physical vs Online */}
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <label className="block font-black text-slate-800 text-xs uppercase tracking-wider mb-2">
+                      Tuition Cohort (补习班类型) *
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition ${
+                          regTuitionMode === 'PHYSICAL'
+                            ? 'bg-blue-50 border-blue-500 text-blue-900 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="regTuitionMode"
+                          value="PHYSICAL"
+                          checked={regTuitionMode === 'PHYSICAL'}
+                          onChange={() => setRegTuitionMode('PHYSICAL')}
+                          className="text-blue-600 focus:ring-blue-500"
+                        />
+                        <div className="flex items-center gap-1.5 font-bold text-xs">
+                          <Building className="w-4 h-4 text-blue-600" />
+                          <span>Physical Tuition (实体班)</span>
+                        </div>
+                      </label>
+
+                      <label
+                        className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition ${
+                          regTuitionMode === 'ONLINE'
+                            ? 'bg-purple-50 border-purple-500 text-purple-900 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="regTuitionMode"
+                          value="ONLINE"
+                          checked={regTuitionMode === 'ONLINE'}
+                          onChange={() => setRegTuitionMode('ONLINE')}
+                          className="text-purple-600 focus:ring-purple-500"
+                        />
+                        <div className="flex items-center gap-1.5 font-bold text-xs">
+                          <Globe className="w-4 h-4 text-purple-600" />
+                          <span>Online Tuition (网课班)</span>
+                        </div>
+                      </label>
                     </div>
                   </div>
 

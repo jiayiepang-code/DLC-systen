@@ -76,6 +76,7 @@ export interface StudentProfile {
   scheduledDateSessions?: ScheduledDateSession[];
   attendanceRate: number; // e.g. 96 (%)
   monthlyFee: number;
+  tuitionMode?: 'PHYSICAL' | 'ONLINE'; // Physical Tuition (实体班) vs Online Tuition (网课班)
   // SimTrain Student Record Fields
   alternateName?: string;
   dob?: string;
