@@ -77,7 +77,7 @@ export const StudentHomeworkView: React.FC<StudentHomeworkViewProps> = ({
       status,
       dueDate: `Due ${asg.dueDate}`,
       scoreText,
-      teacher: asg.tutorName || 'DLC Teacher',
+      teacher: asg.tutorName?.includes('Cindy') ? 'Teacher Olivia' : (asg.tutorName || 'Teacher Olivia'),
       schedule: 'Scheduled Session',
       centre: 'Dream Learning Centre HQ',
       description: asg.description || 'Complete exercises and export as PDF before uploading.',

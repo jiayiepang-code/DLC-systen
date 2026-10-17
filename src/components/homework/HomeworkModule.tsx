@@ -135,10 +135,10 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
           </h1>
           <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {currentRole === 'STUDENT'
-              ? 'Upload homework documents strictly as PDF (.pdf). Auto-extracted for tutor red-pen grading and score feedback.'
+              ? 'Homework upload is exclusively for Online Classes (网课班). Upload workbook photos or PDF for Teacher Olivia red-pen grading.'
               : currentRole === 'TUTOR'
-              ? 'Mark student homework submissions using the live red pen, checkmark/cross stamps, and diagnostic feedback.'
-              : t.homework.subtitle}
+              ? 'Mark student online homework submissions using the live red pen, checkmark/cross stamps, and diagnostic feedback.'
+              : 'Principal Academic Overview - Online Homework submission portal with Teacher Olivia.'}
           </p>
         </div>
 
@@ -327,16 +327,19 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                 <FileText className="w-5 h-5 text-amber-300" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-extrabold text-slate-900 text-sm">
-                    Homework Upload Station (作业提交中心)
+                    Online Homework Upload Station (网课作业提交中心)
+                  </span>
+                  <span className="px-2 py-0.5 bg-indigo-100 text-indigo-800 text-[10px] font-black rounded-md uppercase tracking-wider">
+                    Online Classes Only (网课专享)
                   </span>
                   <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-black rounded-md uppercase tracking-wider">
-                    Photos & PDF Supported
+                    Photos &amp; PDF Supported
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-0.5">
-                  Upload multiple photos from your camera/phone or a PDF document. Arrange and preview page sequence before sending to your teacher.
+                <p className="text-xs text-slate-600 mt-1">
+                  Upload workbook photos or PDF document for online classes. Tutor: <strong>Teacher Olivia</strong> will grade using digital red pen annotations. (Physical students submit hardcopy workbooks directly in center).
                 </p>
               </div>
             </div>
@@ -409,7 +412,7 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                       </div>
                       <div className="flex items-center gap-1.5">
                         <User className="w-4 h-4 text-slate-400" />
-                        <span>Tutor: {asg.tutorName}</span>
+                        <span>Tutor: {asg.tutorName?.includes('Cindy') ? 'Teacher Olivia' : (asg.tutorName || 'Teacher Olivia')}</span>
                       </div>
                     </div>
                   </div>
@@ -579,7 +582,7 @@ export const HomeworkModule: React.FC<HomeworkModuleProps> = ({
                     'Please solve all questions and submit PDF on or before the due date.',
                   dueDate: newDueDate,
                   maxScore: Number(newMaxScore) || 100,
-                  tutorName: selectedCls?.tutorName || 'DLC Teacher',
+                  tutorName: 'Teacher Olivia',
                   worksheetUrl: '#',
                   submissionsCount: 0,
                   totalStudents: selectedCls?.enrolledCount || 25,

@@ -330,7 +330,27 @@ export const loadStoredAssignments = (): AssignmentItem[] => {
       return INITIAL_ASSIGNMENTS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_ASSIGNMENTS;
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return INITIAL_ASSIGNMENTS;
+    }
+    // Normalize: Homework upload only for online classes, no Cindy Wong, only Teacher Olivia
+    let modified = false;
+    const normalized = parsed.map((a: AssignmentItem) => {
+      let item = { ...a };
+      if (!item.tutorName || item.tutorName.includes('Cindy') || item.tutorName.includes('黄老师') || item.tutorName.includes('DLC Teacher')) {
+        item.tutorName = 'Teacher Olivia';
+        modified = true;
+      }
+      if (!item.className.includes('Online')) {
+        item.className = `${item.className} (Online Class)`;
+        modified = true;
+      }
+      return item;
+    });
+    if (modified) {
+      localStorage.setItem(STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(normalized));
+    }
+    return normalized;
   } catch {
     return INITIAL_ASSIGNMENTS;
   }

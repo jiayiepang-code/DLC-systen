@@ -2583,21 +2583,21 @@ export const INITIAL_MATERIALS: MaterialItem[] = [
   },
 ];
 
-// Homework Assignments
+// Homework Assignments (Exclusively for Online Classes with Teacher Olivia)
 export const INITIAL_ASSIGNMENTS: AssignmentItem[] = [
   {
     id: 'asg-1',
-    classId: 'cls-1',
-    className: 'P6 SJKC Advanced Mathematics',
-    tutorName: 'Teacher Cindy Wong (黄老师)',
+    classId: 'cls-onl-fri-1pm-sci',
+    className: 'Online 1-to-1 / Group Class (VooV Meeting)',
+    tutorName: 'Teacher Olivia',
     title: 'Unit 4: Speed, Ratio & Applied Geometry Practice Paper',
     instructions:
-      'Please solve Questions 1 to 5 clearly with full working steps. Take clear top-down photos with your phone camera, reorder pages if needed, and submit via the portal before Saturday.',
-    dueDate: '2026-10-10 23:59',
+      'Online homework submission strictly for online classes: Please solve Questions 1 to 5 clearly with full working steps. Take photos of workbook pages or select PDF, arrange/rotate pages if needed, and submit for Teacher Olivia.',
+    dueDate: '2026-10-30 23:59',
     maxScore: 100,
     worksheetUrl: '#',
-    submissionsCount: 12,
-    totalStudents: 16,
+    submissionsCount: 3,
+    totalStudents: 3,
   },
 ];
 
@@ -2608,13 +2608,13 @@ export const INITIAL_SUBMISSIONS: HomeworkSubmissionItem[] = [
     assignmentId: 'asg-1',
     assignmentTitle: 'Unit 4: Speed, Ratio & Applied Geometry Practice Paper',
     studentId: 'std-1',
-    studentName: 'Tan Wei Lun (陈伟伦)',
+    studentName: 'ARA MARJORIE',
     studentCode: 'DLC-2026-0042',
     submittedAt: '2026-10-07 19:42',
     status: 'SUBMITTED',
     maxScore: 100,
     studentNotes:
-      'Teacher Cindy, for Question 3(a) I calculated the area, but I was not sure if I should have used 1/2 × base × height.',
+      'Teacher Olivia, for Question 3(a) I calculated the area, but I was not sure if I should have used 1/2 × base × height.',
     pages: [
       {
         id: 'p-1',

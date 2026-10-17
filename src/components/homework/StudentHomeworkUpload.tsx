@@ -76,7 +76,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
         <rect x="80" y="180" width="740" height="140" fill="#ffffff" stroke="#e2e8f0" rx="8"/>
         <text x="110" y="225" font-size="16" font-weight="bold" fill="#0f172a">Document: ${fileName}</text>
         <text x="110" y="260" font-size="14" fill="#64748b">Page: ${pageNum} of ${totalPages} • Student: Tan Wei Lun</text>
-        <text x="110" y="290" font-size="13" fill="#3b82f6">Class: ${assignment.className} • Tutor: ${assignment.tutorName}</text>
+        <text x="110" y="290" font-size="13" fill="#3b82f6">Class: ${assignment.className} • Tutor: Teacher Olivia</text>
         <rect x="80" y="360" width="740" height="700" fill="#ffffff" stroke="#e2e8f0" stroke-dasharray="6" rx="8"/>
         <text x="110" y="410" font-size="15" font-weight="bold" fill="#334155">[Student Answer Content - Page ${pageNum}]</text>
         <text x="110" y="460" font-size="16" font-family="'Comic Sans MS', cursive" fill="#1e3a8a">Detailed solution steps for Question ${pageNum} (a), (b), (c)</text>
@@ -327,7 +327,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="bg-white/20 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold backdrop-blur-sm">
-                {assignment.className}
+                {assignment.className.includes('Online') ? assignment.className : `${assignment.className} (Online Class)`}
               </span>
               <span className="bg-emerald-500/90 text-white text-[11px] px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
                 <Sparkles className="w-3 h-3" />
@@ -338,7 +338,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
               {t.homework.submitWork}: {assignment.title}
             </h2>
             <p className="text-blue-100 text-xs mt-0.5">
-              Due Date: <span className="font-bold text-amber-300">{assignment.dueDate}</span> • Tutor: {assignment.tutorName}
+              Due Date: <span className="font-bold text-amber-300">{assignment.dueDate}</span> • Tutor: {assignment.tutorName?.includes('Cindy') ? 'Teacher Olivia' : (assignment.tutorName || 'Teacher Olivia')}
             </p>
           </div>
 
@@ -481,7 +481,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
                   className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-lg transition flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Photos</span>
+                  <span>Add Photos</span>
                 </button>
                 <button
                   type="button"
@@ -489,7 +489,7 @@ export const StudentHomeworkUpload: React.FC<StudentHomeworkUploadProps> = ({
                   className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-lg transition flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add PDF</span>
+                  <span>Add PDF</span>
                 </button>
                 <button
                   type="button"
