@@ -210,7 +210,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const [formReferenceId, setFormReferenceId] = useState('');
   const [formBillingDate, setFormBillingDate] = useState(new Date().toISOString().split('T')[0]);
   const [formBillingMonth, setFormBillingMonth] = useState(`${currentYearNow}-${currentMonthNow}`);
-  const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod>('BANK_TRANSFER_MANUAL');
+  const [formPaymentMethod, setFormPaymentMethod] = useState<PaymentMethod>('FPX_ONLINE_BANKING');
   const [formRecipientBank, setFormRecipientBank] = useState('CIMB');
   const [formPaidAt, setFormPaidAt] = useState('');
   const [formNotes, setFormNotes] = useState('');
@@ -352,7 +352,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         taxAmount: 0,
         totalAmount: fee,
         status: 'PENDING', // Conducted as PENDING! NOT marked as paid.
-        paymentMethod: 'BANK_TRANSFER_MANUAL',
+        paymentMethod: 'FPX_ONLINE_BANKING',
         recipientBank: 'CIMB',
         notes: getDefaultTuitionNotes(targetMonth),
         items: [
@@ -645,7 +645,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     const bankName = (invoice.recipientBank || '').toUpperCase();
     const paymentMethodDisplay = invoice.paymentMethod === 'CASH'
       ? 'CASH PAYMENT'
-      : (bankName ? `ONLINE TRANSFER (${bankName})` : 'ONLINE TRANSFER');
+      : (bankName ? `FPX ONLINE BANKING (${bankName})` : 'FPX ONLINE BANKING');
     const cleanDateDisplay = (invoice.paidAt || '2026-08-05').split(' ')[0];
 
     pdf.setFontSize(8);
@@ -1386,12 +1386,12 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       Payment Method (支付方式)
                     </label>
                     <select
-                      value={formPaymentMethod}
+                      value={formPaymentMethod === 'CASH' ? 'CASH' : 'FPX_ONLINE_BANKING'}
                       onChange={(e) => setFormPaymentMethod(e.target.value as PaymentMethod)}
                       className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-medium bg-white cursor-pointer text-xs"
                     >
-                      <option value="BANK_TRANSFER_MANUAL">Online Transfer (在线转账)</option>
                       <option value="CASH">Cash Payment (现金付款)</option>
+                      <option value="FPX_ONLINE_BANKING">FPX Online Banking (网银支付)</option>
                     </select>
                   </div>
 
@@ -1681,8 +1681,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         {activeReceiptInvoice.paymentMethod === 'CASH'
                           ? 'CASH PAYMENT'
                           : (activeReceiptInvoice.recipientBank
-                              ? `ONLINE TRANSFER (${activeReceiptInvoice.recipientBank})`
-                              : 'ONLINE TRANSFER')}
+                              ? `FPX ONLINE BANKING (${activeReceiptInvoice.recipientBank})`
+                              : 'FPX ONLINE BANKING')}
                       </span>
                     </div>
                     <div>
@@ -1721,32 +1721,34 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 </table>
               </div>
 
-              {/* Editable Bank Details Section Under Table (Quick Live Edit) */}
-              <div className="no-print bg-emerald-50/70 border border-emerald-200/90 rounded-xl p-3 text-xs space-y-2">
-                <div className="flex items-center justify-between text-emerald-800">
-                  <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
-                    <Building className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Bank Details (收据银行 - 点击直接修改):</span>
-                  </span>
-                  <span className="text-[10px] text-emerald-600 font-semibold">Immediate live update on receipt & PDF</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Bank Name (银行名称)</label>
-                    <input
-                      type="text"
-                      value={activeReceiptInvoice.recipientBank || ''}
-                      onChange={(e) => {
-                        const updated = { ...activeReceiptInvoice, recipientBank: e.target.value.toUpperCase() };
-                        setActiveReceiptInvoice(updated);
-                        onUpdateInvoice?.(updated);
-                      }}
-                      placeholder="e.g. MAYBANK / PUBLIC BANK / CIMB"
-                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold uppercase text-xs outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
+              {/* Editable Bank Details Section Under Table (Only for non-cash payments) */}
+              {activeReceiptInvoice.paymentMethod !== 'CASH' && (
+                <div className="no-print bg-emerald-50/70 border border-emerald-200/90 rounded-xl p-3 text-xs space-y-2">
+                  <div className="flex items-center justify-between text-emerald-800">
+                    <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                      <Building className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Bank Details (收据银行 - 点击直接修改):</span>
+                    </span>
+                    <span className="text-[10px] text-emerald-600 font-semibold">Immediate live update on receipt & PDF</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="text-[10px] text-slate-500 font-bold block mb-1">Bank Name (银行名称)</label>
+                      <input
+                        type="text"
+                        value={activeReceiptInvoice.recipientBank || ''}
+                        onChange={(e) => {
+                          const updated = { ...activeReceiptInvoice, recipientBank: e.target.value.toUpperCase() };
+                          setActiveReceiptInvoice(updated);
+                          onUpdateInvoice?.(updated);
+                        }}
+                        placeholder="e.g. MAYBANK / PUBLIC BANK / CIMB"
+                        className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold uppercase text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Editable Notes Section Under Table */}
               <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
@@ -2337,28 +2339,36 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       Payment Method (支付方式)
                     </label>
                     <select
-                      value={editingInvoice.paymentMethod || 'BANK_TRANSFER_MANUAL'}
-                      onChange={(e) => setEditingInvoice({ ...editingInvoice, paymentMethod: e.target.value as any })}
+                      value={editingInvoice.paymentMethod === 'CASH' ? 'CASH' : 'FPX_ONLINE_BANKING'}
+                      onChange={(e) => {
+                        const newMethod = e.target.value as any;
+                        setEditingInvoice({
+                          ...editingInvoice,
+                          paymentMethod: newMethod,
+                          recipientBank: newMethod === 'CASH' ? '' : (editingInvoice.recipientBank || 'MAYBANK'),
+                        });
+                      }}
                       className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer text-xs"
                     >
-                      <option value="BANK_TRANSFER_MANUAL">Online Transfer</option>
                       <option value="CASH">Cash Payment</option>
                       <option value="FPX_ONLINE_BANKING">FPX Online Banking</option>
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
-                      Bank Name (银行名称)
-                    </label>
-                    <input
-                      type="text"
-                      value={editingInvoice.recipientBank || ''}
-                      onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value.toUpperCase() })}
-                      placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
-                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-xs"
-                    />
-                  </div>
+                  {editingInvoice.paymentMethod !== 'CASH' && (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                        Bank Name (银行名称)
+                      </label>
+                      <input
+                        type="text"
+                        value={editingInvoice.recipientBank || ''}
+                        onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value.toUpperCase() })}
+                        placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
+                        className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-xs"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
