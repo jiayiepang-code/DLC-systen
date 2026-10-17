@@ -36,6 +36,9 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { StudentRecordsManagementView, getTuitionMode } from './StudentRecordsManagementView';
+import { ParentContactsDirectoryView } from './ParentContactsDirectoryView';
+import { GoogleSheetsSyncView } from './GoogleSheetsSyncView';
+import { StudentRegistrationFormView } from './StudentRegistrationFormView';
 import type {
   StudentProfile,
   ClassItem,
@@ -350,6 +353,8 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 }) => {
   const { t } = useI18n();
 
+  // Secondary Menu Sub-Navigation: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'
+  const [secondaryView, setSecondaryView] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>('directory');
   // Mode: 'split' (SimTrain Master-Detail Student Records) or 'grid' (Classic Cards Grid)
   const [crmViewMode, setCrmViewMode] = useState<'split' | 'grid'>('split');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1303,9 +1308,9 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         {currentRole === 'SUPER_ADMIN' && (
           <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={() => {
-                setShowGoogleModal(true);
-                setGoogleActiveTab('sheet_inbox');
+                setSecondaryView('sheets_sync');
                 handleSyncGoogleSheet();
               }}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl transition shadow-xs active:scale-95 cursor-pointer"
@@ -1315,14 +1320,12 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             </button>
 
             <button
-              onClick={() => {
-                setShowGoogleModal(true);
-                setGoogleActiveTab('form');
-              }}
+              type="button"
+              onClick={() => setSecondaryView('registration')}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4 text-amber-400" />
-              <span>Register Student (Google Form)</span>
+              <span>Register Student</span>
             </button>
           </div>
         )}
@@ -1341,29 +1344,105 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         </div>
       )}
 
-      {/* View Mode Toggle Switcher */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-2 px-4 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-black shadow-xs">
-          <Users className="w-4 h-4 text-cyan-400" />
-          <span>Students Records</span>
+      {/* Secondary Menu Sub-Navigation Bar */}
+      <div className="bg-white rounded-2xl p-2.5 shadow-xs border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setSecondaryView('directory')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              secondaryView === 'directory'
+                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Users className={`w-4 h-4 ${secondaryView === 'directory' ? 'text-cyan-400' : 'text-slate-400'}`} />
+            <span>Students Directory</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                secondaryView === 'directory' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {students.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSecondaryView('sheets_sync')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              secondaryView === 'sheets_sync'
+                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <FileSpreadsheet className={`w-4 h-4 ${secondaryView === 'sheets_sync' ? 'text-emerald-400' : 'text-slate-400'}`} />
+            <span>Google Sheets Sync</span>
+            {googleResponses.filter((r) => !r.imported).length > 0 ? (
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950 animate-pulse">
+                {googleResponses.filter((r) => !r.imported).length} New
+              </span>
+            ) : (
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  secondaryView === 'sheets_sync' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                }`}
+              >
+                {googleResponses.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSecondaryView('parent_contacts')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              secondaryView === 'parent_contacts'
+                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Phone className={`w-4 h-4 ${secondaryView === 'parent_contacts' ? 'text-emerald-400' : 'text-slate-400'}`} />
+            <span>Parent Contacts (WhatsApp)</span>
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                secondaryView === 'parent_contacts' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              {students.filter((s) => s.parentPhone).length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSecondaryView('registration')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              secondaryView === 'registration'
+                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Plus className={`w-4 h-4 ${secondaryView === 'registration' ? 'text-amber-400' : 'text-slate-400'}`} />
+            <span>+ New Registration</span>
+          </button>
         </div>
 
-        <div className="text-xs text-slate-500 font-semibold">
-          Showing <strong className="text-slate-900">{students.length}</strong> students enrolled
+        <div className="text-xs text-slate-500 font-medium px-2 hidden sm:block">
+          {secondaryView === 'directory' && <span>SimTrain Master-Detail Profile View</span>}
+          {secondaryView === 'sheets_sync' && <span>Live Google Sheets Sync &amp; Intake</span>}
+          {secondaryView === 'parent_contacts' && <span>Instant Parent WhatsApp &amp; Call Hub</span>}
+          {secondaryView === 'registration' && <span>Student Enrollment &amp; Fee Setup</span>}
         </div>
       </div>
 
-      {crmViewMode === 'split' ? (
+      {secondaryView === 'directory' && (
         <StudentRecordsManagementView
           students={students}
           classes={classes}
           invoices={invoices}
           activeStudent={activeStudent || students[0]}
           onSelectStudent={(st) => setActiveStudent(st)}
-          onAddStudentClick={() => {
-            setShowGoogleModal(true);
-            setGoogleActiveTab('form');
-          }}
+          onAddStudentClick={() => setSecondaryView('registration')}
           onEditStudentClick={(st) => openStudentDetail(st, 'edit')}
           onDeleteStudentClick={(st) => setStudentToDelete(st)}
           onUpdateStudent={onUpdateStudent}
@@ -1371,245 +1450,50 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
           onOpenTimetable={(st) => openStudentDetail(st, 'timetable')}
           onEnrollClassesClick={(st) => openStudentDetail(st, 'enroll')}
         />
-      ) : (
-        <>
-          {/* Filter / Search Bar */}
-          <div className="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
-        <div className="relative flex-1 min-w-[260px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.crm.searchPlaceholder}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-800 bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+      )}
+      {secondaryView === 'sheets_sync' && (
+        <GoogleSheetsSyncView
+          responses={googleResponses}
+          sheetName={GOOGLE_SHEET_NAME}
+          sheetCsvUrl={sheetCsvUrl}
+          sheetInputUrl={sheetInputUrl}
+          setSheetInputUrl={setSheetInputUrl}
+          syncing={syncingSheet}
+          onRefresh={handleSyncGoogleSheet}
+          onImportSingle={handleImportGoogleResponse}
+          onImportAll={handleImportAllPending}
+          onSaveSheetUrl={handleSaveSheetUrl}
+          formUrl={GOOGLE_FORM_URL}
+          formEmbedUrl={GOOGLE_FORM_EMBED_URL}
+        />
+      )}
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Tuition Mode 2-Part Switcher in Grid View */}
-          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-bold gap-1">
-            <button
-              type="button"
-              onClick={() => setGridTuitionModeFilter('PHYSICAL')}
-              className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
-                gridTuitionModeFilter === 'PHYSICAL'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Building className="w-3.5 h-3.5" />
-              <span>Physical ({students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setGridTuitionModeFilter('ONLINE')}
-              className={`py-1.5 px-3 rounded-lg transition flex items-center gap-1 cursor-pointer ${
-                gridTuitionModeFilter === 'ONLINE'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Online ({students.filter((s) => getTuitionMode(s) === 'ONLINE').length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setGridTuitionModeFilter('ALL')}
-              className={`py-1.5 px-2.5 rounded-lg transition cursor-pointer ${
-                gridTuitionModeFilter === 'ALL'
-                  ? 'bg-[#0f2b5c] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All ({students.length})
-            </button>
-          </div>
+      {secondaryView === 'parent_contacts' && (
+        <ParentContactsDirectoryView
+          students={students}
+          invoices={invoices}
+          onSelectStudent={(st) => {
+            setActiveStudent(st);
+            setSecondaryView('directory');
+          }}
+        />
+      )}
 
-          <Filter className="w-4 h-4 text-slate-400" />
-          <div className="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold overflow-x-auto">
-            <button
-              onClick={() => setSyllabusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap ${
-                syllabusFilter === 'ALL' ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-600'
-              }`}
-            >
-              {t.crm.allSyllabus}
-            </button>
-            <button
-              onClick={() => setSyllabusFilter('TADIKA')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                syllabusFilter === 'TADIKA' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-              <span>Tadika</span>
-            </button>
-            <button
-              onClick={() => setSyllabusFilter('SJKC')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                syllabusFilter === 'SJKC' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Building className="w-3.5 h-3.5 text-amber-400" />
-              <span>SJKC</span>
-            </button>
-            <button
-              onClick={() => setSyllabusFilter('SK')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                syllabusFilter === 'SK' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <School className="w-3.5 h-3.5 text-emerald-400" />
-              <span>SK</span>
-            </button>
-            <button
-              onClick={() => setSyllabusFilter('SMK')}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
-                syllabusFilter === 'SMK' ? 'bg-[#0f2b5c] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
-              <span>SMK</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Student Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filtered.map((st) => {
-          const studentClasses = classes.filter((c) => st.enrolledClasses.includes(c.id));
-
-          return (
-            <div
-              key={st.id}
-              className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 hover:shadow-lg hover:border-blue-300 transition space-y-4 flex flex-col justify-between cursor-pointer group"
-              onClick={() => openStudentDetail(st, 'timetable')}
-            >
-              <div>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-blue-50 text-blue-700">
-                      {st.studentCode}
-                    </span>
-                    <h3 className="text-base font-extrabold text-slate-900 mt-1.5 group-hover:text-blue-600 transition flex items-center gap-1.5">
-                      <span>{st.user.lastName} {st.user.firstName}</span>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition" />
-                    </h3>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-                      <School className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                      <span className="truncate">{st.schoolName}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-end gap-1.5">
-                    <span
-                      className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                        st.syllabus === 'TADIKA'
-                          ? 'bg-pink-100 text-pink-700 border border-pink-200'
-                          : st.syllabus === 'SJKC'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                          : st.syllabus === 'SK'
-                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                          : 'bg-purple-100 text-purple-800 border border-purple-200'
-                      }`}
-                    >
-                      {st.syllabus} • {st.level.startsWith('TADIKA_') ? st.level.replace('TADIKA_', '') : st.level.replace('_', ' ')}
-                    </span>
-                    <span
-                      className={`text-[9px] font-extrabold px-2 py-0.5 rounded-md flex items-center gap-1 ${
-                        getTuitionMode(st) === 'ONLINE'
-                          ? 'bg-purple-100 text-purple-700 border border-purple-200'
-                          : 'bg-blue-100 text-blue-700 border border-blue-200'
-                      }`}
-                    >
-                      {getTuitionMode(st) === 'ONLINE' ? 'Online' : 'Physical'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Family & Contact Mapping */}
-                <div className="bg-slate-50 rounded-xl p-3 mt-4 space-y-1.5 text-xs text-slate-600">
-                  <div className="font-semibold text-slate-800 flex items-center justify-between">
-                    <span>Parent / Guardian:</span>
-                    <span className="text-slate-900 font-bold">{st.parentName}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-500">
-                    <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{st.parentPhone}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-slate-500">
-                    <Mail className="w-3.5 h-3.5 text-slate-400" />
-                    <span className="truncate">{st.user.email}</span>
-                  </div>
-                </div>
-
-                {/* Enrolled Classes Badges */}
-                <div className="mt-3">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                    Enrolled Classes ({studentClasses.length}):
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {studentClasses.map((c) => (
-                      <span
-                        key={c.id}
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-md text-white"
-                        style={{ backgroundColor: c.colorCode }}
-                      >
-                        {c.name.split(' ')[0]} ({c.dayName.slice(0, 3)} {c.startTime})
-                      </span>
-                    ))}
-                    {studentClasses.length === 0 && (
-                      <span className="text-[10px] text-slate-400 italic">No classes enrolled</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Quick Action Bar */}
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs" onClick={(e) => e.stopPropagation()}>
-                <div>
-                  <span className="text-slate-400">Monthly Tuition: </span>
-                  <strong className="text-slate-900 font-mono">RM {st.monthlyFee}</strong>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => openStudentDetail(st, 'timetable')}
-                    className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition"
-                    title="View Timetable"
-                  >
-                    <Calendar className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => openStudentDetail(st, 'enroll')}
-                    className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition"
-                    title="Set Class Enrollment"
-                  >
-                    <Layers className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => openStudentDetail(st, 'edit')}
-                    className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 transition"
-                    title="Edit Details"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setStudentToDelete(st)}
-                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 transition"
-                    title="Delete Student"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      </>
+      {secondaryView === 'registration' && (
+        <StudentRegistrationFormView
+          classes={classes}
+          existingStudentCount={students.length}
+          onRegisterStudent={(newSt) => {
+            onAddStudent(newSt);
+            setActiveStudent(newSt);
+            setSecondaryView('directory');
+            showNotice('Student ' + newSt.user.firstName + ' registered & enrolled successfully!');
+            try {
+              confetti({ particleCount: 70, spread: 80 });
+            } catch {}
+          }}
+          onCancel={() => setSecondaryView('directory')}
+        />
       )}
 
       {/* ========================================================================= */}
