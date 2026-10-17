@@ -20,10 +20,10 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v6',
-  CLASSES: 'dlc_classes_data_v6',
-  ATTENDANCE: 'dlc_attendance_data_v6',
-  INVOICES: 'dlc_invoices_data_v6',
+  STUDENTS: 'dlc_students_data_v8',
+  CLASSES: 'dlc_classes_data_v8',
+  ATTENDANCE: 'dlc_attendance_data_v8',
+  INVOICES: 'dlc_invoices_data_v8',
   MATERIALS: 'dlc_materials_data_v3',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -217,7 +217,13 @@ export const loadStoredClasses = (): ClassItem[] => {
     }
     const parsed = JSON.parse(raw);
     const hasLegacy = Array.isArray(parsed) && parsed.some(
-      (c) => c.id === 'cls-1' || c.id === 'cls-mon-bc-1' || c.id === 'cls-tue-bm-1'
+      (c) =>
+        c.id === 'cls-1' ||
+        c.id === 'cls-mon-bc-1' ||
+        c.tutorId === 't-cindy' ||
+        c.tutorId === 't-lily' ||
+        c.tutorId === 't-farah' ||
+        c.tutorId === 't-david'
     );
     if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
       localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));

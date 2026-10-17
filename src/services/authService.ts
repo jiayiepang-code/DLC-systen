@@ -10,8 +10,8 @@ export interface StoredAccount {
   createdAt?: string;
 }
 
-const STORAGE_KEY = 'dlc_system_accounts_v2';
-const RESET_TOKENS_KEY = 'dlc_reset_tokens_v2';
+const STORAGE_KEY = 'dlc_system_accounts_v4';
+const RESET_TOKENS_KEY = 'dlc_reset_tokens_v4';
 
 // Official pre-configured credentials
 const DEFAULT_ACCOUNTS: StoredAccount[] = [
@@ -30,95 +30,35 @@ const DEFAULT_ACCOUNTS: StoredAccount[] = [
     roleDescription: 'Super Admin • Full Financial & Operational Oversight',
     isPreSet: true,
   },
-  // Pre-set Teachers by Admin
+  // Only 2 Available Teachers: Chloe (Physical) and Olivia (Online)
   {
     user: {
-      id: 't-cindy',
-      email: 'cindy.wong@dlc.edu.my',
+      id: 't-chloe',
+      email: 'chloe@dlc.edu.my',
       role: 'TUTOR',
-      firstName: 'Cindy',
-      lastName: 'Teacher Wong (黄老师)',
-      phoneNumber: '+60 17-555 4321',
+      firstName: 'Chloe',
+      lastName: 'Teacher',
+      phoneNumber: '+60 12-888 3321',
       preferredLang: 'en',
     },
-    password: 'tutor123',
-    roleDescription: 'Tutor • BC & Primary Mathematics',
-    gradeOrSubject: 'BC / Primary',
+    password: 'chloe123',
+    roleDescription: 'Physical Class Teacher • 实体补习老师',
+    gradeOrSubject: 'Physical Tuition / SJKC & SK (Primary 1-6 & Form 3)',
     isPreSet: true,
   },
   {
     user: {
-      id: 't-farah',
-      email: 'farah.nadia@dlc.edu.my',
+      id: 't-olivia',
+      email: 'olivia@dlc.edu.my',
       role: 'TUTOR',
-      firstName: 'Farah Nadia',
-      lastName: 'Cikgu',
-      phoneNumber: '+60 18-444 1122',
-      preferredLang: 'ms',
-    },
-    password: 'tutor123',
-    roleDescription: 'Tutor • Bahasa Melayu SPM',
-    gradeOrSubject: 'BM / SPM',
-    isPreSet: true,
-  },
-  {
-    user: {
-      id: 't-lily',
-      email: 'lily.ong@dlc.edu.my',
-      role: 'TUTOR',
-      firstName: 'Lily',
-      lastName: 'Teacher Ong (王老师)',
-      phoneNumber: '+60 16-777 9876',
-      preferredLang: 'zh-CN',
-    },
-    password: 'tutor123',
-    roleDescription: 'Tutor • SJKC Mathematics Specialist',
-    gradeOrSubject: 'Maths / SJKC',
-    isPreSet: true,
-  },
-  {
-    user: {
-      id: 't-jennifer',
-      email: 'jennifer.smith@dlc.edu.my',
-      role: 'TUTOR',
-      firstName: 'Jennifer',
-      lastName: 'Teacher Smith',
-      phoneNumber: '+60 12-333 4455',
+      firstName: 'Olivia',
+      lastName: 'Teacher',
+      phoneNumber: '+60 16-999 5543',
       preferredLang: 'en',
     },
-    password: 'tutor123',
-    roleDescription: 'Tutor • Cambridge English (BI)',
-    gradeOrSubject: 'English (BI)',
-    isPreSet: true,
-  },
-  {
-    user: {
-      id: 't-david',
-      email: 'david.tan@dlc.edu.my',
-      role: 'TUTOR',
-      firstName: 'David',
-      lastName: 'Mr. Tan (陈老师)',
-      phoneNumber: '+60 11-222 3344',
-      preferredLang: 'en',
-    },
-    password: 'tutor123',
-    roleDescription: 'Tutor • Science & Experiments Lab',
-    gradeOrSubject: 'Science / Experiments',
-    isPreSet: true,
-  },
-  {
-    user: {
-      id: 't-syafiq',
-      email: 'sir.syafiq@dlc.edu.my',
-      role: 'TUTOR',
-      firstName: 'Syafiq',
-      lastName: 'Sir Syafiq',
-      phoneNumber: '+60 13-999 8877',
-      preferredLang: 'ms',
-    },
-    password: 'tutor123',
-    roleDescription: 'Tutor • SPM Chemistry & Add Maths',
-    gradeOrSubject: 'Chemistry / Add Maths',
+    password: 'olivia123',
+    roleDescription: 'Online Class Teacher • 网课补习老师',
+    gradeOrSubject: 'Online Tuition / Interactive Digital Classes',
     isPreSet: true,
   },
   // Default Student (Xiaobai)
