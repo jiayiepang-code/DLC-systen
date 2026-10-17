@@ -1235,19 +1235,16 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 </div>
               )}
 
-              {/* Part 1: Student & Parent Info (BILL) */}
+              {/* Part 1: Student & Parent Info */}
               <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2 pb-2 border-b border-slate-200">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-slate-200">
                   <div className="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">1</div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-800">Student & Parent Info (学员与家长信息 - BILL)</h4>
-                    <p className="text-[10px] text-slate-500">Appears under BILL on the official receipt</p>
-                  </div>
+                  <h4 className="text-xs font-bold text-slate-800">Student & Parent Info (学员与家长信息)</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Student Full Name (学员姓名) *
                     </label>
                     <input
@@ -1255,13 +1252,13 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       value={formStudentName}
                       onChange={(e) => setFormStudentName(e.target.value)}
                       placeholder="e.g. Tan Wei Lun (陈伟伦)"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Parent's Name: (家长姓名) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Parent's Name (家长姓名) *
                     </label>
                     <input
                       type="text"
@@ -1273,28 +1270,28 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         }
                       }}
                       placeholder="e.g. ADELIA GEORGE GELIM"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Parent's Contact Number: (联系电话) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Parent's Contact (联系电话) *
                     </label>
                     <input
                       type="text"
                       value={formParentPhone}
                       onChange={(e) => setFormParentPhone(e.target.value)}
                       placeholder="+60 19-860 8412"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-mono bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-mono bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Receipt Number (收据编号) *
                     </label>
-                    <div className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 font-mono font-bold text-xs flex items-center justify-between">
+                    <div className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-800 font-mono font-bold text-xs flex items-center justify-between">
                       <span>{formReceiptNumber}</span>
                       <span className="text-[10px] text-emerald-700 bg-emerald-100/90 px-1.5 py-0.5 rounded font-sans font-semibold">
                         Auto Generated
@@ -1303,7 +1300,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Billing Date (账单日期) *
                     </label>
                     <input
@@ -1317,43 +1314,50 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                           if (mMatch) setFormBillingMonth(`${mMatch[1]}-${mMatch[2]}`);
                         }
                       }}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-medium cursor-pointer bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-medium cursor-pointer bg-white text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Billing Month (账单月份) *
+                    </label>
+                    <input
+                      type="text"
+                      value={formBillingMonth}
+                      onChange={(e) => setFormBillingMonth(e.target.value)}
+                      placeholder="e.g. 2026-10"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Part 2: Payment Details (PAYMENT DETAILS) */}
+              {/* Part 2: Payment Details */}
               <div className="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2 pb-2 border-b border-emerald-200/60">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-emerald-200/60">
                   <div className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">2</div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-800">Payment Details (付款信息 - PAYMENT DETAILS)</h4>
-                    <p className="text-[10px] text-slate-500">Appears under PAYMENT DETAILS on the official receipt</p>
-                  </div>
+                  <h4 className="text-xs font-bold text-slate-800">Payment Details (付款信息)</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Reference ID (银行转账参考编号 / 交易单号) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Reference ID (转账参考编号) *
                     </label>
                     <input
                       type="text"
                       required
                       value={formReferenceId}
                       onChange={(e) => setFormReferenceId(e.target.value)}
-                      placeholder="e.g. 266651672 (Enter from bank receipt)"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      placeholder="e.g. REF-20260804-5854"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
                     />
-                    <span className="text-[10px] text-emerald-700 mt-0.5 block font-medium">
-                      According to receipt from bank (请按银行转账单直接输入)
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Payer Name / Paid By (付款人姓名 - 实际转账人) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Payer Name (付款人姓名) *
                     </label>
                     <input
                       type="text"
@@ -1361,37 +1365,31 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       value={formPayerName}
                       onChange={(e) => setFormPayerName(e.target.value)}
                       placeholder="e.g. ADELIA GEORGE GELIM"
-                      className="w-full p-2.5 rounded-xl border border-emerald-300 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none text-xs"
                     />
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      Shown under Payment Details Name on receipt
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Payment Date (付款日期 - 手动输入，无需时间) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Payment Date (付款日期) *
                     </label>
                     <input
                       type="date"
                       required
                       value={formPaidAt}
                       onChange={(e) => setFormPaidAt(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer font-medium"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer font-medium"
                     />
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      Manual date according to bank receipt (按银行收据手动输入日期，无须时间)
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Payment Method (支付方式)
                     </label>
                     <select
                       value={formPaymentMethod}
                       onChange={(e) => setFormPaymentMethod(e.target.value as PaymentMethod)}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-medium bg-white cursor-pointer"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none font-medium bg-white cursor-pointer text-xs"
                     >
                       <option value="BANK_TRANSFER_MANUAL">Online Transfer (在线转账)</option>
                       <option value="CASH">Cash Payment (现金付款)</option>
@@ -1400,15 +1398,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
 
                   {formPaymentMethod !== 'CASH' && (
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                        Bank Name (收款/转账银行)
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                        Bank Name (银行名称)
                       </label>
                       <input
                         type="text"
                         value={formRecipientBank}
                         onChange={(e) => setFormRecipientBank(e.target.value)}
-                        placeholder="e.g. CIMB, Maybank, Public Bank"
-                        className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-semibold bg-white"
+                        placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
+                        className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none text-xs font-semibold bg-white"
                       />
                     </div>
                   )}
@@ -1511,20 +1509,17 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 </div>
               </div>
 
-              {/* Part 3: Receipt Notes (under package) */}
+              {/* Part 3: Receipt Notes */}
               <div className="bg-amber-50/40 border border-amber-200/80 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center justify-between pb-1 border-b border-amber-200/60">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">3</div>
-                    <h4 className="text-xs font-bold text-slate-800">Notes (收据备注 / 附加说明)</h4>
-                  </div>
-                  <span className="text-[10px] text-amber-800 font-medium">Prints under package on receipt</span>
+                <div className="flex items-center gap-2 pb-1.5 border-b border-amber-200/60">
+                  <div className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">3</div>
+                  <h4 className="text-xs font-bold text-slate-800">Receipt Notes (收据备注)</h4>
                 </div>
                 <textarea
                   rows={2}
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
-                  placeholder="Enter remarks or notes e.g. Payment verified via bank statement / 2 months bundle / Cheque #..."
+                  placeholder="e.g. AUGUST TUITION FEE 2026"
                   className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-amber-500 outline-none bg-white resize-none"
                 />
               </div>
@@ -2143,21 +2138,17 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
           <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
             {/* Header */}
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
+            <div className="bg-[#0f2b5c] text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
+                <span className="p-2 bg-white/10 text-blue-300 rounded-lg">
                   <Edit3 className="w-4 h-4" />
                 </span>
-                <div>
-                  <h3 className="font-bold text-sm">Edit Invoice & Reference ID (编辑收据及参考编号)</h3>
-                  <p className="text-[11px] text-slate-400">
-                    Modify Reference ID, recipient details, payment status, or billing items.
-                  </p>
-                </div>
+                <h3 className="font-bold text-sm">Edit Invoice & Reference ID (编辑收据及参考编号)</h3>
               </div>
               <button
+                type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1.5 text-slate-300 hover:text-white rounded-lg hover:bg-white/10 transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2165,19 +2156,16 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
 
             {/* Form */}
             <form onSubmit={handleSaveEditInvoice} className="p-6 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
-              {/* Part 1: Student & Parent Info (BILL) */}
+              {/* Part 1: Student & Parent Info */}
               <div className="bg-slate-50/80 border border-slate-200 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2 pb-2 border-b border-slate-200">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-slate-200">
                   <div className="w-5 h-5 rounded-md bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">1</div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-800">Student & Parent Info (学员与家长信息 - BILL)</h4>
-                    <p className="text-[10px] text-slate-500">Appears under BILL on the official receipt</p>
-                  </div>
+                  <h4 className="text-xs font-bold text-slate-800">Student & Parent Info (学员与家长信息)</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Student Full Name (学员姓名) *
                     </label>
                     <input
@@ -2185,37 +2173,37 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       required
                       value={editingInvoice.studentName}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, studentName: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 outline-none bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Parent's Name: (家长姓名) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Parent's Name (家长姓名) *
                     </label>
                     <input
                       type="text"
                       required
                       value={editingInvoice.parentName}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, parentName: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Parent's Contact Number: (联系电话) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Parent's Contact (联系电话) *
                     </label>
                     <input
                       type="text"
                       value={editingInvoice.parentPhone}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, parentPhone: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Receipt Number (收据编号) *
                     </label>
                     <input
@@ -2224,12 +2212,12 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       value={editingInvoice.receiptNumber || editingInvoice.invoiceNumber}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, receiptNumber: e.target.value })}
                       placeholder="DLC-2026-01"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Billing Date (账单日期) *
                     </label>
                     <input
@@ -2251,81 +2239,81 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                           billingMonth: newMonth,
                         });
                       }}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Due Date (截止日期) *
+                    </label>
+                    <input
+                      type="date"
+                      value={editingInvoice.dueDate || ''}
+                      onChange={(e) => setEditingInvoice({ ...editingInvoice, dueDate: e.target.value })}
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer text-xs"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Part 2: Payment Details (PAYMENT DETAILS) */}
+              {/* Part 2: Payment Details */}
               <div className="bg-emerald-50/50 border border-emerald-200/80 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center gap-2 pb-2 border-b border-emerald-200/60">
+                <div className="flex items-center gap-2 pb-2.5 border-b border-emerald-200/60">
                   <div className="w-5 h-5 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">2</div>
-                  <div>
-                    <h4 className="text-xs font-bold text-slate-800">Payment Details (付款信息 - PAYMENT DETAILS)</h4>
-                    <p className="text-[10px] text-slate-500">Appears under PAYMENT DETAILS on the official receipt</p>
-                  </div>
+                  <h4 className="text-xs font-bold text-slate-800">Payment Details (付款信息)</h4>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Reference ID (银行转账参考编号 / 交易单号) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Reference ID (转账参考编号) *
                     </label>
                     <input
                       type="text"
                       required
                       value={editingInvoice.referenceId || ''}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, referenceId: e.target.value })}
-                      placeholder="e.g. 266651672 (from bank receipt)"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      placeholder="e.g. REF-20260804-5854"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
                     />
-                    <span className="text-[10px] text-emerald-700 mt-0.5 block font-medium">
-                      According to the bank receipt (按银行转账单直接输入)
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Payer Name / Paid By (付款人姓名 - 实际转账人) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Payer Name (付款人姓名) *
                     </label>
                     <input
                       type="text"
                       required
                       value={editingInvoice.payerName || editingInvoice.parentName || editingInvoice.studentName}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, payerName: e.target.value })}
-                      placeholder="e.g. ADELIA GEORGE GELIM"
-                      className="w-full p-2.5 rounded-xl border border-emerald-300 bg-white text-slate-900 font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
+                      placeholder="e.g. SURI"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none text-xs"
                     />
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      Shown under Payment Details Name on receipt
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Payment Date (付款日期 - 手动输入，无需时间) *
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Payment Date (付款日期) *
                     </label>
                     <input
                       type="date"
                       required
                       value={(editingInvoice.paidAt || '2026-10-04').split(' ')[0]}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, paidAt: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer font-medium"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer font-medium"
                     />
-                    <span className="text-[10px] text-slate-500 mt-0.5 block">
-                      Manual date according to bank receipt (按银行收据手动输入日期，无须时间)
-                    </span>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Payment Status (付款状态)
                     </label>
                     <select
                       value={editingInvoice.status}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, status: e.target.value as any })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer text-xs"
                     >
                       <option value="PAID">PAID (已结清)</option>
                       <option value="ISSUED">ISSUED / PENDING (待付款)</option>
@@ -2334,13 +2322,13 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Payment Method (支付方式)
                     </label>
                     <select
                       value={editingInvoice.paymentMethod || 'BANK_TRANSFER_MANUAL'}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, paymentMethod: e.target.value as any })}
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer text-xs"
                     >
                       <option value="BANK_TRANSFER_MANUAL">Online Transfer</option>
                       <option value="CASH">Cash Payment</option>
@@ -2349,7 +2337,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
                       Bank Name (银行名称)
                     </label>
                     <input
@@ -2357,26 +2345,23 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       value={editingInvoice.recipientBank || ''}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, recipientBank: e.target.value.toUpperCase() })}
                       placeholder="e.g. MAYBANK / CIMB / PUBLIC BANK"
-                      className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-bold uppercase focus:ring-2 focus:ring-emerald-500 outline-none bg-white text-xs"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Part 3: Receipt Notes (收据备注) */}
+              {/* Part 3: Receipt Notes */}
               <div className="bg-amber-50/40 border border-amber-200/80 rounded-2xl p-4 space-y-2">
-                <div className="flex items-center justify-between pb-1 border-b border-amber-200/60">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">3</div>
-                    <h4 className="text-xs font-bold text-slate-800">Notes (收据备注 / 附加说明)</h4>
-                  </div>
-                  <span className="text-[10px] text-amber-800 font-medium">Prints under package on receipt</span>
+                <div className="flex items-center gap-2 pb-1.5 border-b border-amber-200/60">
+                  <div className="w-5 h-5 rounded-md bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">3</div>
+                  <h4 className="text-xs font-bold text-slate-800">Receipt Notes (收据备注)</h4>
                 </div>
                 <textarea
                   rows={2}
                   value={editingInvoice.notes || ''}
                   onChange={(e) => setEditingInvoice({ ...editingInvoice, notes: e.target.value })}
-                  placeholder="Enter any notes e.g. Payment verified via bank statement / 2 months bundle / Cheque #..."
+                  placeholder="e.g. AUGUST TUITION FEE 2026"
                   className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-amber-500 outline-none bg-white resize-none"
                 />
               </div>
@@ -2385,13 +2370,13 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition cursor-pointer text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition cursor-pointer"
+                  className="px-5 py-2 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold rounded-xl shadow-md transition cursor-pointer text-xs"
                 >
                   Save Changes (保存修改)
                 </button>
