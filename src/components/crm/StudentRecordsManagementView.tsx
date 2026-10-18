@@ -171,7 +171,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
     const matchesSearch =
       st.user.firstName.toLowerCase().includes(q) ||
       st.user.lastName.toLowerCase().includes(q) ||
-      st.studentCode.toLowerCase().includes(q) ||
+      (st.studentCode && st.studentCode !== '-' && st.studentCode.toLowerCase().includes(q)) ||
       (st.alternateName && st.alternateName.toLowerCase().includes(q)) ||
       (st.parentPhone && st.parentPhone.includes(q)) ||
       st.schoolName.toLowerCase().includes(q);
@@ -834,6 +834,15 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                         <span className="text-[11px] text-slate-400 block font-medium">IC / Passport No (身份证号)</span>
                         <span className="font-bold text-slate-900 font-mono block">
                           {currentStudent.icOrPassport || '-'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">Student Code (学号)</span>
+                        <span className="font-bold text-slate-900 font-mono block">
+                          {currentStudent.studentCode && currentStudent.studentCode !== '-'
+                            ? currentStudent.studentCode
+                            : '- (No Code / Online)'}
                         </span>
                       </div>
 

@@ -266,11 +266,44 @@ const MainApplication: React.FC = () => {
 
   const handleSyncGoogleSheetStudents = (syncedStudents: StudentProfile[]) => {
     setStudents((prev) => {
+      // 1. Preserve Mr. Hao / Xiaobai
       const xiaobai = prev.filter(
         (s) =>
           s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
           s.user.firstName.toLowerCase() === 'xiaobai'
       );
+
+      // 2. Preserve ALL Online Students (Ara Marjorie, Maryam Medina, Logan David Utz, etc.)
+      const onlineFromPrev = prev.filter((s) => {
+        const mode = s.tuitionMode;
+        const name = `${s.user.firstName} ${s.user.lastName}`.toLowerCase();
+        return (
+          mode === 'ONLINE' ||
+          name.includes('ara marjorie') ||
+          name.includes('maryam medina') ||
+          name.includes('logan david') ||
+          ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(s.id)
+        );
+      });
+
+      // 3. Fallback online from INITIAL_STUDENTS to guarantee they are never lost
+      const initialOnline = INITIAL_STUDENTS.filter((s) =>
+        ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(s.id)
+      );
+
+      const mergedOnline = [...onlineFromPrev];
+      for (const onl of initialOnline) {
+        if (
+          !mergedOnline.some(
+            (s) =>
+              s.id === onl.id ||
+              s.user.firstName.trim().toLowerCase() === onl.user.firstName.trim().toLowerCase()
+          )
+        ) {
+          mergedOnline.push({ ...onl, studentCode: '-', idCardNo: '-', tuitionMode: 'ONLINE' });
+        }
+      }
+
       const uniqueSheetStudents: StudentProfile[] = [];
       const seenNames = new Set<string>();
       syncedStudents.forEach((st) => {
@@ -280,7 +313,8 @@ const MainApplication: React.FC = () => {
           uniqueSheetStudents.push(st);
         }
       });
-      return [...xiaobai, ...uniqueSheetStudents];
+
+      return [...xiaobai, ...mergedOnline, ...uniqueSheetStudents];
     });
   };
 

@@ -1280,7 +1280,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     const matchesSearch =
       st.user.firstName.toLowerCase().includes(query) ||
       st.user.lastName.toLowerCase().includes(query) ||
-      st.studentCode.toLowerCase().includes(query) ||
+      (st.studentCode && st.studentCode !== '-' && st.studentCode.toLowerCase().includes(query)) ||
       (st.parentPhone && st.parentPhone.includes(query)) ||
       st.schoolName.toLowerCase().includes(query);
 
@@ -1523,9 +1523,15 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 text-white p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2.5 py-0.5 bg-white/20 text-white text-[10px] font-bold rounded-full">
-                    {activeStudent.studentCode}
-                  </span>
+                  {activeStudent.studentCode && activeStudent.studentCode !== '-' ? (
+                    <span className="px-2.5 py-0.5 bg-white/20 text-white text-[10px] font-bold rounded-full">
+                      {activeStudent.studentCode}
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 bg-purple-500/80 text-white text-[10px] font-bold rounded-full">
+                      Online (No Student Code)
+                    </span>
+                  )}
                   <span className="px-2 py-0.5 bg-white/10 text-white text-[10px] font-medium rounded-md">
                     IC: {activeStudent.icOrPassport}
                   </span>
@@ -2349,7 +2355,8 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
               <p className="text-xs text-slate-500 mt-1">
                 Are you sure you want to permanently delete student{' '}
                 <strong className="text-slate-900">
-                  {studentToDelete.user.lastName} {studentToDelete.user.firstName} ({studentToDelete.studentCode})
+                  {studentToDelete.user.lastName} {studentToDelete.user.firstName}
+                  {studentToDelete.studentCode && studentToDelete.studentCode !== '-' ? ` (${studentToDelete.studentCode})` : ' (Online)'}
                 </strong>
                 ? This will remove all their enrollments and attendance records.
               </p>

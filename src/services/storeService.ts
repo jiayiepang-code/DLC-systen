@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v9',
+  STUDENTS: 'dlc_students_data_v10',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -127,23 +127,33 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
     return s;
   });
 
-  // Ensure Ara Marjorie, Maryam Medina, and Logan David Utz are always present and set to ONLINE
+  // Ensure Ara Marjorie, Maryam Medina, and Logan David Utz are always present, set to ONLINE, and have no student code ('-')
   const onlineIds = ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'];
   const onlineStudentsFromMock = INITIAL_STUDENTS.filter((s) => onlineIds.includes(s.id));
   for (const onl of onlineStudentsFromMock) {
     const existingIndex = currentList.findIndex(
-      (s) => s.id === onl.id || s.user.email.toLowerCase() === onl.user.email.toLowerCase()
+      (s) =>
+        s.id === onl.id ||
+        s.user.email.toLowerCase() === onl.user.email.toLowerCase() ||
+        `${s.user.firstName || ''} ${s.user.lastName || ''}`.toLowerCase().includes(onl.user.firstName.toLowerCase())
     );
     if (existingIndex >= 0) {
       currentList[existingIndex] = {
-        ...onl,
         ...currentList[existingIndex],
+        ...onl,
+        studentCode: '-',
+        idCardNo: '-',
         enrolledClasses: onl.enrolledClasses,
         monthlyFee: onl.monthlyFee,
         tuitionMode: 'ONLINE',
       };
     } else {
-      currentList.push({ ...onl, tuitionMode: 'ONLINE' });
+      currentList.push({
+        ...onl,
+        studentCode: '-',
+        idCardNo: '-',
+        tuitionMode: 'ONLINE',
+      });
     }
   }
 
@@ -156,6 +166,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
 export const loadStoredStudents = (): StudentProfile[] => {
   try {
     localStorage.removeItem('dlc_students_data_v8');
+    localStorage.removeItem('dlc_students_data_v9');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);

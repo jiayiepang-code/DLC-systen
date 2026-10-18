@@ -138,7 +138,7 @@ export const MaterialPreviewModal: React.FC<MaterialPreviewModalProps> = ({
     const matchesSearch =
       st.user.firstName.toLowerCase().includes(q) ||
       st.user.lastName.toLowerCase().includes(q) ||
-      st.studentCode.toLowerCase().includes(q) ||
+      (st.studentCode && st.studentCode !== '-' && st.studentCode.toLowerCase().includes(q)) ||
       (st.schoolName && st.schoolName.toLowerCase().includes(q));
 
     const mode = getTuitionMode(st);
@@ -874,7 +874,11 @@ export const MaterialPreviewModal: React.FC<MaterialPreviewModalProps> = ({
                                 {st.user.firstName} {st.user.lastName}
                               </td>
                               <td className="px-4 py-3 font-mono text-slate-500">
-                                {st.studentCode}
+                                {st.studentCode && st.studentCode !== '-' ? (
+                                  st.studentCode
+                                ) : (
+                                  <span className="text-slate-400 font-sans text-xs">-</span>
+                                )}
                               </td>
                               <td className="px-4 py-3 font-semibold text-slate-700">
                                 {st.level.replace('_', ' ')}
