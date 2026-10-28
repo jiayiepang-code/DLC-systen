@@ -33,8 +33,8 @@ interface SidebarProps {
   currentRole: UserRole;
   currentUser?: User | null;
   pendingGradingCount: number;
-  crmSubView?: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration';
-  onSelectCrmSubView?: (subView: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => void;
+  crmSubView?: 'directory' | 'sheets_sync' | 'registration';
+  onSelectCrmSubView?: (subView: 'directory' | 'sheets_sync' | 'registration') => void;
   pendingGoogleCount?: number;
 }
 
@@ -490,30 +490,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     ) : null}
                   </button>
 
-                  {/* 3. Parent Contacts (WhatsApp) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectModule('crm');
-                      onSelectCrmSubView?.('parent_contacts');
-                    }}
-                    className={`w-full flex items-start justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-left ${
-                      currentModule === 'crm' && crmSubView === 'parent_contacts'
-                        ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-start gap-2 text-left min-w-0">
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${
-                          currentModule === 'crm' && crmSubView === 'parent_contacts'
-                            ? 'bg-emerald-600'
-                            : 'bg-slate-300'
-                        }`}
-                      />
-                      <span className="text-left leading-snug">Parent Contacts (WhatsApp)</span>
-                    </div>
-                  </button>
 
                   {/* 4. Register Students */}
                   <button

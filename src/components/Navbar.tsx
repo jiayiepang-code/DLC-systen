@@ -23,7 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogout,
   onSwitchUser,
 }) => {
-  const { lang, setLanguage, t } = useI18n();
+  const { lang, setLanguage, t, lText } = useI18n();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLangOpen, setIsLangOpen] = useState(false);
 
@@ -140,7 +140,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
               <div className="text-left hidden md:block">
                 <div className="text-xs font-bold text-slate-900 leading-none">
-                  {currentUser ? `${currentUser.lastName} ${currentUser.firstName}` : 'User'}
+                  {currentUser ? lText(`${currentUser.lastName} ${currentUser.firstName}`) : 'User'}
                 </div>
                 <div className="text-[10px] text-slate-500 font-medium mt-0.5">
                   {currentUser ? currentUser.email : 'portal@dlc.edu.my'}
@@ -154,7 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95">
                 <div className="p-2.5 border-b border-slate-100 mb-1 bg-slate-50/70 rounded-xl">
                   <div className="font-extrabold text-xs text-slate-900">
-                    {currentUser ? `${currentUser.lastName} ${currentUser.firstName}` : 'Account'}
+                    {currentUser ? lText(`${currentUser.lastName} ${currentUser.firstName}`) : 'Account'}
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
                     {currentUser?.email}

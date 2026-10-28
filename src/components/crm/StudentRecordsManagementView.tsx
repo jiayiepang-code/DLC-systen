@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
 import { deduplicateStudents } from '../../services/storeService';
+import { useI18n } from '../../i18n/I18nContext';
 
 export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
   if (st.tuitionMode) return st.tuitionMode;
@@ -123,6 +124,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   onOpenTimetable,
   onEnrollClassesClick,
 }) => {
+  const { lText } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
   const [tuitionModeFilter, setTuitionModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
@@ -558,7 +560,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       <div className="px-2 pt-1 pb-1 text-[11px] font-black text-blue-900 uppercase tracking-wider flex items-center justify-between bg-blue-50/70 p-2 rounded-xl border border-blue-200">
                         <span className="flex items-center gap-1.5">
                           <Building className="w-4 h-4 text-blue-600" />
-                          <span>Part 1: Physical Tuition (实体班)</span>
+                          <span>{lText('Part 1: Physical Tuition', '第一部分：实体班')}</span>
                         </span>
                         <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">
                           {physicalFiltered.length}
@@ -574,7 +576,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       <div className="px-2 pt-1 pb-1 text-[11px] font-black text-purple-900 uppercase tracking-wider flex items-center justify-between bg-purple-50/70 p-2 rounded-xl border border-purple-200">
                         <span className="flex items-center gap-1.5">
                           <Globe className="w-4 h-4 text-purple-600" />
-                          <span>Part 2: Online Tuition (网课班)</span>
+                          <span>{lText('Part 2: Online Tuition', '第二部分：网课班')}</span>
                         </span>
                         <span className="bg-purple-600 text-white px-2 py-0.5 rounded-full text-[10px] font-extrabold">
                           {onlineFiltered.length}
@@ -594,12 +596,12 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                     {tuitionModeFilter === 'PHYSICAL' ? (
                       <>
                         <Building className="w-4 h-4 text-blue-600" />
-                        <span>Physical Tuition Students (实体线下班)</span>
+                        <span>{lText('Physical Tuition Students', '实体班学员')}</span>
                       </>
                     ) : (
                       <>
                         <Globe className="w-4 h-4 text-purple-600" />
-                        <span>Online Tuition Students (网课线上班)</span>
+                        <span>{lText('Online Tuition Students', '网课班学员')}</span>
                       </>
                     )}
                   </span>
@@ -771,7 +773,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             : 'bg-blue-100 text-blue-800 border-blue-200'
                         }`}
                       >
-                        {getTuitionMode(currentStudent) === 'ONLINE' ? 'Online Tuition (网课班)' : 'Physical Tuition (实体班)'}
+                        {getTuitionMode(currentStudent) === 'ONLINE' ? lText('Online Tuition', '网课班') : lText('Physical Tuition', '实体班')}
                       </span>
                     </div>
 
@@ -814,55 +816,55 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                         <User className="w-4 h-4" />
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-sm text-slate-900">Student Information (学生资料)</h3>
+                        <h3 className="font-extrabold text-sm text-slate-900">{lText('Student Information', '学生资料')}</h3>
                         <p className="text-[11px] text-slate-400">Verified from Google Form Registration</p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3.5 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Student Name (学生姓名)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Student Name', '学生姓名')}</span>
                         <span className="font-bold text-slate-900 block text-sm">
                           {currentStudent.user.firstName}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Chinese Name (中文名)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Chinese Name', '中文名')}</span>
                         <span className="font-bold text-slate-900 block text-sm">
                           {currentStudent.user.lastName || currentStudent.alternateName || '-'}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Gender (性别)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Gender', '性别')}</span>
                         <span className="font-bold text-slate-900 block">
-                          {currentStudent.gender === 'FEMALE' ? 'Female (女 ♀)' : 'Male (男 ♂)'}
+                          {currentStudent.gender === 'FEMALE' ? lText('Female ♀', '女 ♀') : lText('Male ♂', '男 ♂')}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Grade / Standard (年级)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Grade / Standard', '年级')}</span>
                         <span className="font-bold text-slate-900 block">
                           {currentStudent.level.replace('PRIMARY_', 'Primary ').replace('FORM_', 'Form ').replace('TADIKA_', 'Tadika ')}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Syllabus (体系)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Syllabus', '课程体系')}</span>
                         <span className="font-bold text-slate-900 block">
                           {currentStudent.syllabus === 'SJKC'
-                            ? 'SJKC (华小体系)'
+                            ? lText('SJKC', '华小体系')
                             : currentStudent.syllabus === 'SK'
-                            ? 'SK (国小体系)'
+                            ? lText('SK', '国小体系')
                             : currentStudent.syllabus === 'SMK'
-                            ? 'SMK (国中体系)'
-                            : 'Tadika (幼教启蒙)'}
+                            ? lText('SMK', '国中体系')
+                            : lText('Tadika', '幼教启蒙')}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">School Name (就读学校)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('School Name', '就读学校')}</span>
                         <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5 truncate" title={currentStudent.schoolName}>
                           <School className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
                           <span className="truncate">{currentStudent.schoolName}</span>
@@ -878,14 +880,14 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                         <GraduationCap className="w-4 h-4" />
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-sm text-slate-900">Tuition Package & Schedule (补习课程)</h3>
+                        <h3 className="font-extrabold text-sm text-slate-900">{lText('Tuition Package & Schedule', '补习课程与时间')}</h3>
                         <p className="text-[11px] text-slate-400">Class Enrolment & Schedule Details</p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3.5 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Tuition Mode (补习模式)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Tuition Mode', '补习模式')}</span>
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold mt-0.5 ${
                             getTuitionMode(currentStudent) === 'ONLINE'
@@ -896,33 +898,33 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                           {getTuitionMode(currentStudent) === 'ONLINE' ? (
                             <>
                               <Globe className="w-3 h-3 text-purple-600" />
-                              <span>Online (网课班)</span>
+                              <span>{lText('Online', '网课班')}</span>
                             </>
                           ) : (
                             <>
                               <Building className="w-3 h-3 text-blue-600" />
-                              <span>Physical (实体班)</span>
+                              <span>{lText('Physical', '实体班')}</span>
                             </>
                           )}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Monthly Tuition (每月学费)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Monthly Tuition', '每月学费')}</span>
                         <span className="font-black text-emerald-700 text-sm block">
                           RM {currentStudent.monthlyFee}.00 / month
                         </span>
                       </div>
 
                       <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Enrolled Package (所选配套)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Enrolled Package', '所选配套')}</span>
                         <span className="font-bold text-slate-900 block mt-0.5">
                           {currentStudent.packageId || 'Single / Full Subject Package'}
                         </span>
                       </div>
 
                       <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Tuition Schedule (上课时间)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Tuition Schedule', '上课时间')}</span>
                         <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
                           <Calendar className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
                           <span>{currentStudent.preferredTimeSlot || 'Standard Class Hours (1PM-3PM / 3PM-5PM)'}</span>
@@ -930,7 +932,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </div>
 
                       <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">Enrolled Classes ({enrolledClassesList.length})</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Enrolled Classes', '已选班级')} ({enrolledClassesList.length})</span>
                         <div className="flex flex-wrap gap-1.5 mt-1">
                           {enrolledClassesList.length > 0 ? (
                             enrolledClassesList.map((cls) => (
@@ -944,8 +946,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                           ) : (
                             <span className="text-slate-600 font-semibold text-[11px]">
                               {currentStudent.packageId?.includes('Full')
-                                ? 'BC, BM, BI, MATHS, SC (全科辅导)'
-                                : 'Active Enrolled Subject'}
+                                ? lText('BC, BM, BI, MATHS, SC (Full Package)', '华语、国语、英语、数学、科学（全科辅导）')
+                                : lText('Active Enrolled Subject', '在读科目')}
                             </span>
                           )}
                         </div>
@@ -960,21 +962,21 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                         <Phone className="w-4 h-4" />
                       </div>
                       <div>
-                        <h3 className="font-extrabold text-sm text-slate-900">Parent & Contact Information (家长与联络)</h3>
+                        <h3 className="font-extrabold text-sm text-slate-900">{lText('Parent & Contact Information', '家长与联络信息')}</h3>
                         <p className="text-[11px] text-slate-400">Emergency Contact & Automated Billing WhatsApp Alerts</p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Parent / Guardian Name (家长姓名)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Parent / Guardian Name', '家长姓名')}</span>
                         <span className="font-bold text-slate-900 text-sm block mt-0.5">
                           {currentStudent.parentName || '-'}
                         </span>
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Parent Phone / WhatsApp (联络电话)</span>
+                        <span className="text-[11px] text-slate-400 block font-medium">{lText('Parent Phone / WhatsApp', '联络电话 / WhatsApp')}</span>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span className="font-bold text-slate-900 font-mono text-sm">
                             {currentStudent.parentPhone || currentStudent.user.phoneNumber || '-'}

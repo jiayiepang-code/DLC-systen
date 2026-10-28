@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { ClassItem, EducationLevel, SyllabusType, StudentProfile } from '../../types';
 import { OFFICIAL_COURSE_PACKAGES } from '../../data/mockData';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface StudentRegistrationFormViewProps {
   classes: ClassItem[];
@@ -29,6 +30,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
   onRegisterStudent,
   onCancel,
 }) => {
+  const { lText } = useI18n();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [ic, setIc] = useState('');
@@ -115,10 +117,10 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
           </button>
           <div>
             <h2 className="text-lg font-black text-slate-900">
-              New Student Registration Form (新生快速报名)
+              {lText('New Student Registration Form', '新生快速报名')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Fill in student details, assign tuition package & classes, and instantly enroll into DLC directory.
+              {lText('Fill in student details, assign tuition package & classes, and instantly enroll into DLC directory.', '填写学生信息、分配补习配套与班级，一键录入 DLC 系统。')}
             </p>
           </div>
         </div>
@@ -128,7 +130,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
           onClick={onCancel}
           className="px-3.5 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
         >
-          Cancel
+          {lText('Cancel', '取消')}
         </button>
       </div>
 
@@ -140,15 +142,15 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
               <User className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">1. Student Information (学员基本资料)</h3>
-              <p className="text-[11px] text-slate-400">Official student name, IC, and gender</p>
+              <h3 className="font-extrabold text-sm text-slate-900">{lText('1. Student Information', '1. 学员基本资料')}</h3>
+              <p className="text-[11px] text-slate-400">{lText('Official student name, IC, and gender', '学员姓名、身份证号与性别')}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Student Full Name (English / In Capital Letters) *
+                {lText('Student Full Name (English / In Capital Letters) *', '学生英文全名（大写字母）*')}
               </label>
               <input
                 type="text"
@@ -162,20 +164,20 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Chinese Name / Suffix (Optional)
+                {lText('Chinese Name / Suffix (Optional)', '中文姓名 / 备注（选填）')}
               </label>
               <input
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                placeholder="e.g. (林美玲)"
+                placeholder={lText('e.g. Lin Mei Ling', '例如：林美玲')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-[#0f2b5c] bg-slate-50"
               />
             </div>
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                IC / Passport / Birth Cert No.
+                {lText('IC / Passport / Birth Cert No.', '身份证 / 护照 / 出生证号码')}
               </label>
               <input
                 type="text"
@@ -187,7 +189,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Gender *</label>
+              <label className="block font-bold text-slate-700 mb-1">{lText('Gender *', '性别 *')}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -198,7 +200,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <span>♀ Female (女)</span>
+                  <span>{lText('♀ Female', '♀ 女')}</span>
                 </button>
                 <button
                   type="button"
@@ -209,7 +211,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
                       : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
-                  <span>♂ Male (男)</span>
+                  <span>{lText('♂ Male', '♂ 男')}</span>
                 </button>
               </div>
             </div>
@@ -223,56 +225,56 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
               <School className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">2. School, Level & Tuition Mode (就读学校与班别)</h3>
-              <p className="text-[11px] text-slate-400">School, grade level, and physical vs online tuition</p>
+              <h3 className="font-extrabold text-sm text-slate-900">{lText('2. School, Level & Tuition Mode', '2. 就读学校与班别')}</h3>
+              <p className="text-[11px] text-slate-400">{lText('School, grade level, and physical vs online tuition', '就读学校、年级、实体与网课补习模式')}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Education Level *</label>
+              <label className="block font-bold text-slate-700 mb-1">{lText('Education Level *', '年级 *')}</label>
               <select
                 value={level}
                 onChange={(e) => setLevel(e.target.value as EducationLevel)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 outline-none font-bold"
               >
-                <optgroup label="Tadika (幼儿园)">
-                  <option value="TADIKA_4YO">Tadika 4yo (幼中班)</option>
-                  <option value="TADIKA_5YO">Tadika 5yo (幼高班)</option>
-                  <option value="TADIKA_6YO">Tadika 6yo / K2 (学前启蒙班)</option>
+                <optgroup label={lText('Tadika', '幼儿园')}>
+                  <option value="TADIKA_4YO">{lText('Tadika 4yo', '幼中班')}</option>
+                  <option value="TADIKA_5YO">{lText('Tadika 5yo', '幼高班')}</option>
+                  <option value="TADIKA_6YO">{lText('Tadika 6yo / K2', '学前启蒙班')}</option>
                 </optgroup>
-                <optgroup label="Primary (小学)">
-                  <option value="PRIMARY_1">Primary 1 (一年级)</option>
-                  <option value="PRIMARY_2">Primary 2 (二年级)</option>
-                  <option value="PRIMARY_3">Primary 3 (三年级)</option>
-                  <option value="PRIMARY_4">Primary 4 (四年级)</option>
-                  <option value="PRIMARY_5">Primary 5 (五年级)</option>
-                  <option value="PRIMARY_6">Primary 6 (六年级)</option>
+                <optgroup label={lText('Primary', '小学')}>
+                  <option value="PRIMARY_1">{lText('Primary 1', '一年级')}</option>
+                  <option value="PRIMARY_2">{lText('Primary 2', '二年级')}</option>
+                  <option value="PRIMARY_3">{lText('Primary 3', '三年级')}</option>
+                  <option value="PRIMARY_4">{lText('Primary 4', '四年级')}</option>
+                  <option value="PRIMARY_5">{lText('Primary 5', '五年级')}</option>
+                  <option value="PRIMARY_6">{lText('Primary 6', '六年级')}</option>
                 </optgroup>
-                <optgroup label="Secondary (中学)">
-                  <option value="FORM_1">Form 1 (初一)</option>
-                  <option value="FORM_2">Form 2 (初二)</option>
-                  <option value="FORM_3">Form 3 (初三)</option>
+                <optgroup label={lText('Secondary', '中学')}>
+                  <option value="FORM_1">{lText('Form 1', '初一')}</option>
+                  <option value="FORM_2">{lText('Form 2', '初二')}</option>
+                  <option value="FORM_3">{lText('Form 3', '初三')}</option>
                 </optgroup>
               </select>
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Syllabus Type *</label>
+              <label className="block font-bold text-slate-700 mb-1">{lText('Syllabus Type *', '课程体系 *')}</label>
               <select
                 value={syllabus}
                 onChange={(e) => setSyllabus(e.target.value as SyllabusType)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-slate-50 outline-none font-bold"
               >
-                <option value="SJKC">SJKC (华小课程)</option>
-                <option value="SK">SK (国小课程)</option>
-                <option value="TADIKA">TADIKA (幼教)</option>
-                <option value="SMK">SMK (中学)</option>
+                <option value="SJKC">{lText('SJKC', '华小课程')}</option>
+                <option value="SK">{lText('SK', '国小课程')}</option>
+                <option value="TADIKA">{lText('TADIKA', '幼教')}</option>
+                <option value="SMK">{lText('SMK', '中学')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Tuition Mode (上课模式) *</label>
+              <label className="block font-bold text-slate-700 mb-1">{lText('Tuition Mode *', '上课模式 *')}</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -284,7 +286,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
                   }`}
                 >
                   <Building className="w-3.5 h-3.5" />
-                  <span>Physical (实体)</span>
+                  <span>{lText('Physical', '实体')}</span>
                 </button>
                 <button
                   type="button"
@@ -296,14 +298,14 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5" />
-                  <span>Online (网课)</span>
+                  <span>{lText('Online', '网课')}</span>
                 </button>
               </div>
             </div>
 
             <div className="sm:col-span-3">
               <label className="block font-bold text-slate-700 mb-1">
-                Current School Name (就读学校) *
+                {lText('Current School Name *', '就读学校 *')}
               </label>
               <input
                 type="text"
@@ -324,15 +326,15 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
               <Phone className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">3. Parent / Guardian Contact (家长联络资料)</h3>
-              <p className="text-[11px] text-slate-400">Emergency phone & WhatsApp for tuition notifications</p>
+              <h3 className="font-extrabold text-sm text-slate-900">{lText('3. Parent / Guardian Contact', '3. 家长联络资料')}</h3>
+              <p className="text-[11px] text-slate-400">{lText('Emergency phone & WhatsApp for tuition notifications', '紧急联络电话与 WhatsApp 缴费通知')}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Parent / Guardian Name *
+                {lText('Parent / Guardian Name *', '家长姓名 *')}
               </label>
               <input
                 type="text"
@@ -346,7 +348,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Parent WhatsApp Contact Number *
+                {lText('Parent WhatsApp Contact Number *', '家长 WhatsApp 联络号码 *')}
               </label>
               <input
                 type="text"
@@ -368,13 +370,13 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
                 <CreditCard className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-extrabold text-sm text-slate-900">4. Tuition Package & Classes (学费配套与班别)</h3>
-                <p className="text-[11px] text-slate-400">Select course package and initial class schedule</p>
+                <h3 className="font-extrabold text-sm text-slate-900">{lText('4. Tuition Package & Classes', '4. 学费配套与班别')}</h3>
+                <p className="text-[11px] text-slate-400">{lText('Select course package and initial class schedule', '选择配套与班级时间')}</p>
               </div>
             </div>
 
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 font-bold block uppercase">Monthly Tuition</span>
+              <span className="text-[10px] text-slate-400 font-bold block uppercase">{lText('Monthly Tuition', '每月学费')}</span>
               <span className="text-lg font-black text-blue-900 font-mono">
                 RM {calculatedFee}
               </span>
@@ -383,7 +385,7 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Select Tuition Package *</label>
+              <label className="block font-bold text-slate-700 mb-1">{lText('Select Tuition Package *', '选择补习配套 *')}</label>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {OFFICIAL_COURSE_PACKAGES.map((pkg) => (
                   <label
@@ -415,7 +417,9 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
 
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Assign Class Schedule ({tuitionMode === 'ONLINE' ? 'Online VooV Meeting' : 'DLC HQ Classroom'})
+                {tuitionMode === 'ONLINE'
+                  ? lText('Assign Class Schedule (Online VooV Meeting)', '分配班级时间（线上腾讯会议）')
+                  : lText('Assign Class Schedule (DLC HQ Classroom)', '分配班级时间（实体校区课室）')}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
                 {relevantClasses.map((cls) => (
@@ -459,14 +463,14 @@ export const StudentRegistrationFormView: React.FC<StudentRegistrationFormViewPr
             onClick={onCancel}
             className="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
           >
-            Cancel
+            {lText('Cancel', '取消')}
           </button>
           <button
             type="submit"
             className="px-6 py-2.5 bg-[#0f2b5c] hover:bg-blue-900 text-white rounded-xl text-xs font-black shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95"
           >
             <UserPlus className="w-4 h-4 text-amber-400" />
-            <span>Complete Registration &amp; Enroll</span>
+            <span>{lText('Complete Registration & Enroll', '完成报名并入册')}</span>
           </button>
         </div>
       </form>

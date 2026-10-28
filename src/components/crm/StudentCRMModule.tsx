@@ -36,7 +36,6 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nContext';
 import { StudentRecordsManagementView, getTuitionMode } from './StudentRecordsManagementView';
-import { ParentContactsDirectoryView } from './ParentContactsDirectoryView';
 import { GoogleSheetsSyncView } from './GoogleSheetsSyncView';
 import { StudentRegistrationFormView } from './StudentRegistrationFormView';
 import type {
@@ -68,8 +67,8 @@ interface StudentCRMModuleProps {
   onAddClass?: (newClass: ClassItem) => void;
   onUpdateClass?: (updatedClass: ClassItem) => void;
   onNavigateToBilling?: (studentId: string) => void;
-  activeSubView?: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration';
-  onSubViewChange?: (view: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => void;
+  activeSubView?: 'directory' | 'sheets_sync' | 'registration';
+  onSubViewChange?: (view: 'directory' | 'sheets_sync' | 'registration') => void;
 }
 
 // Simulated Google Form responses stored in Google Sheet
@@ -357,18 +356,20 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   activeSubView,
   onSubViewChange,
 }) => {
-  const { t } = useI18n();
+  const { t, lText } = useI18n();
 
-  // Secondary Menu Sub-Navigation: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'
-  const [secondaryView, setSecondaryViewState] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>(activeSubView || 'directory');
+  // Secondary Menu Sub-Navigation: 'directory' | 'sheets_sync' | 'registration'
+  const [secondaryView, setSecondaryViewState] = useState<'directory' | 'sheets_sync' | 'registration'>(
+    (activeSubView as any) === 'parent_contacts' ? 'directory' : (activeSubView || 'directory')
+  );
 
   useEffect(() => {
     if (activeSubView && activeSubView !== secondaryView) {
-      setSecondaryViewState(activeSubView);
+      setSecondaryViewState((activeSubView as any) === 'parent_contacts' ? 'directory' : activeSubView);
     }
   }, [activeSubView]);
 
-  const setSecondaryView = (view: 'directory' | 'sheets_sync' | 'parent_contacts' | 'registration') => {
+  const setSecondaryView = (view: 'directory' | 'sheets_sync' | 'registration') => {
     setSecondaryViewState(view);
     if (onSubViewChange) {
       onSubViewChange(view);
@@ -1432,25 +1433,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setSecondaryView('parent_contacts')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-              secondaryView === 'parent_contacts'
-                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Phone className={`w-4 h-4 ${secondaryView === 'parent_contacts' ? 'text-emerald-400' : 'text-slate-400'}`} />
-            <span>Parent Contacts (WhatsApp)</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                secondaryView === 'parent_contacts' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
-              {students.filter((s) => s.parentPhone).length}
-            </span>
-          </button>
+
 
           <button
             type="button"
@@ -1469,7 +1452,6 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         <div className="text-xs text-slate-500 font-medium px-2 hidden sm:block">
           {secondaryView === 'directory' && <span>SimTrain Master-Detail Profile View</span>}
           {secondaryView === 'sheets_sync' && <span>Live Google Sheets Sync &amp; Intake</span>}
-          {secondaryView === 'parent_contacts' && <span>Instant Parent WhatsApp &amp; Call Hub</span>}
           {secondaryView === 'registration' && <span>Student Enrollment &amp; Fee Setup</span>}
         </div>
       </div>
@@ -1506,17 +1488,6 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
           onSaveSheetUrls={handleSaveSheetUrls}
           formUrl={GOOGLE_FORM_URL}
           formEmbedUrl={GOOGLE_FORM_EMBED_URL}
-        />
-      )}
-
-      {secondaryView === 'parent_contacts' && (
-        <ParentContactsDirectoryView
-          students={students}
-          invoices={invoices}
-          onSelectStudent={(st) => {
-            setActiveStudent(st);
-            setSecondaryView('directory');
-          }}
         />
       )}
 
@@ -2215,7 +2186,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         />
                         <div className="flex items-center gap-1.5 font-bold text-xs">
                           <Building className="w-4 h-4 text-blue-600" />
-                          <span>Part 1: Physical (实体班)</span>
+                          <span>{lText('Part 1: Physical', '第一部分：实体班')}</span>
                         </div>
                       </label>
 
@@ -2236,7 +2207,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         />
                         <div className="flex items-center gap-1.5 font-bold text-xs">
                           <Globe className="w-4 h-4 text-purple-600" />
-                          <span>Part 2: Online (网课班)</span>
+                          <span>{lText('Part 2: Online', '第二部分：网课班')}</span>
                         </div>
                       </label>
                     </div>
@@ -2550,7 +2521,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         <div className="space-y-2">
                           <div>
                             <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                              🏫 Physical Classes Sheet Link (实体班表格链接):
+                              {lText('🏫 Physical Classes Sheet Link:', '🏫 实体班表格链接:')}
                             </label>
                             <input
                               type="url"
@@ -2563,7 +2534,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 
                           <div>
                             <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                              💻 Online Classes Sheet Link (网课班表格链接):
+                              {lText('💻 Online Classes Sheet Link:', '💻 网课班表格链接:')}
                             </label>
                             <input
                               type="url"
@@ -2833,7 +2804,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         />
                         <div className="flex items-center gap-1.5 font-bold text-xs">
                           <Building className="w-4 h-4 text-blue-600" />
-                          <span>Physical Tuition (实体班)</span>
+                          <span>{lText('Physical Tuition', '实体班')}</span>
                         </div>
                       </label>
 
@@ -2854,7 +2825,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         />
                         <div className="flex items-center gap-1.5 font-bold text-xs">
                           <Globe className="w-4 h-4 text-purple-600" />
-                          <span>Online Tuition (网课班)</span>
+                          <span>{lText('Online Tuition', '网课班')}</span>
                         </div>
                       </label>
                     </div>

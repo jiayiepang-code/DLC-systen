@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { StudentProfile, InvoiceRecord } from '../../types';
 import { getTuitionMode } from './StudentRecordsManagementView';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ParentContactsDirectoryViewProps {
   students: StudentProfile[];
@@ -28,6 +29,7 @@ export const ParentContactsDirectoryView: React.FC<ParentContactsDirectoryViewPr
   invoices = [],
   onSelectStudent,
 }) => {
+  const { lText } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [modeFilter, setModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
@@ -230,7 +232,7 @@ export const ParentContactsDirectoryView: React.FC<ParentContactsDirectoryViewPr
                 <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Parent / Guardian (家长姓名)
+                      {lText('Parent / Guardian', '家长姓名')}
                     </span>
                     <h3 className="font-black text-sm text-slate-900 mt-0.5">
                       {parentFullName}
@@ -277,7 +279,7 @@ export const ParentContactsDirectoryView: React.FC<ParentContactsDirectoryViewPr
                 {/* Student Info */}
                 <div className="text-xs space-y-1">
                   <div className="text-[10px] font-bold uppercase text-slate-400">
-                    Enrolled Student (在读学员)
+                    {lText('Enrolled Student', '在读学员')}
                   </div>
                   <div className="font-extrabold text-slate-800 text-xs">
                     {studentFullName}

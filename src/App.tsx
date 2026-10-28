@@ -104,7 +104,7 @@ const MainApplication: React.FC = () => {
 
   // Active Navigation Module
   const [currentModule, setCurrentModule] = useState<string>('dashboard');
-  const [crmSubView, setCrmSubView] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>('directory');
+  const [crmSubView, setCrmSubView] = useState<'directory' | 'sheets_sync' | 'registration'>('directory');
 
   // Core Reactive Data Store with LocalStorage Persistence
   const [students, setStudents] = useState<StudentProfile[]>(() => deduplicateStudents(loadStoredStudents()));
