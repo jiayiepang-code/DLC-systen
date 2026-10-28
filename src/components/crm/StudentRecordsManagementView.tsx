@@ -38,16 +38,13 @@ import { deduplicateStudents } from '../../services/storeService';
 import { useI18n } from '../../i18n/I18nContext';
 
 export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
-  if (st.tuitionMode) return st.tuitionMode;
-  const str = `${st.packageId || ''} ${st.user.firstName || ''} ${st.user.lastName || ''} ${st.preferredTimeSlot || ''}`.toLowerCase();
-  if (str.includes('online') || str.includes('网课') || str.includes('zoom') || str.includes('voov')) {
-    return 'ONLINE';
-  }
-  if (['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(st.id)) {
-    return 'ONLINE';
-  }
-  const fullName = `${st.user.firstName || ''} ${st.user.lastName || ''}`.toLowerCase();
-  if (fullName.includes('ara marjorie') || fullName.includes('maryam medina') || fullName.includes('logan david')) {
+  const normName = `${st.user?.firstName || ''} ${st.user?.lastName || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (
+    st.id?.startsWith('std-onl-') ||
+    normName.includes('aramarjorie') ||
+    normName.includes('maryammedina') ||
+    normName.includes('logandavid')
+  ) {
     return 'ONLINE';
   }
   return 'PHYSICAL';

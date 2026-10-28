@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v15',
+  STUDENTS: 'dlc_students_data_v16',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -56,6 +56,19 @@ export const mapSyllabus = (rawGrade: string): SyllabusType => {
   if (g.includes('tadika')) return 'TADIKA';
   if (g.includes('uec')) return 'UEC';
   return 'SJKC';
+};
+
+/**
+ * Checks whether a student belongs strictly to the Online Tuition group based on the official Online Google Sheet:
+ * Ara Marjorie, Maryam medina bt mohd shariffuddin, and Logan David Utz.
+ * All other students belong strictly to Physical Tuition.
+ */
+export const isOnlineStudentName = (firstName?: string, lastName?: string, id?: string): boolean => {
+  if (id && (id.startsWith('std-onl-') || id === 'std-onl-ara' || id === 'std-onl-maryam' || id === 'std-onl-logan')) {
+    return true;
+  }
+  const combined = `${firstName || ''} ${lastName || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return combined.includes('aramarjorie') || combined.includes('maryammedina') || combined.includes('logandavid');
 };
 
 /**
@@ -109,12 +122,15 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
 
       if (existingIdx >= 0) {
         const existing = result[existingIdx];
+        const isOnline = isOnlineStudentName(existing.user?.firstName || st.user.firstName, existing.user?.lastName || st.user.lastName, existing.id || st.id);
         result[existingIdx] = {
           ...existing,
           enrolledClasses: Array.from(new Set([...(existing.enrolledClasses || []), ...(st.enrolledClasses || [])])),
           enrolledSubjects: Array.from(new Set([...(existing.enrolledSubjects || []), ...(st.enrolledSubjects || [])])),
           monthlyFee: Math.max(existing.monthlyFee || 0, st.monthlyFee || 0),
-          tuitionMode: existing.tuitionMode === 'ONLINE' || st.tuitionMode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL',
+          tuitionMode: isOnline ? 'ONLINE' : 'PHYSICAL',
+          studentCode: isOnline ? '-' : existing.studentCode,
+          idCardNo: isOnline ? '-' : (existing.idCardNo || '-'),
           parentPhone: existing.parentPhone || st.parentPhone,
           parentName: existing.parentName || st.parentName,
         };
@@ -125,7 +141,13 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
     if (normName) seenNames.add(normName);
     if (normIc) seenIcs.add(normIc);
     if (normEmail) seenEmails.add(normEmail);
-    result.push(st);
+    const isOnline = isOnlineStudentName(st.user?.firstName, st.user?.lastName, st.id);
+    result.push({
+      ...st,
+      tuitionMode: isOnline ? 'ONLINE' : 'PHYSICAL',
+      studentCode: isOnline ? '-' : st.studentCode,
+      idCardNo: isOnline ? '-' : (st.idCardNo || '-'),
+    });
   }
 
   return result;
@@ -242,6 +264,10 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v9');
     localStorage.removeItem('dlc_students_data_v10');
     localStorage.removeItem('dlc_students_data_v11');
+    localStorage.removeItem('dlc_students_data_v12');
+    localStorage.removeItem('dlc_students_data_v13');
+    localStorage.removeItem('dlc_students_data_v14');
+    localStorage.removeItem('dlc_students_data_v15');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
