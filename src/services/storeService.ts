@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v11',
+  STUDENTS: 'dlc_students_data_v15',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -66,6 +66,7 @@ export const normalizeStudentName = (firstName?: string, lastName?: string): str
   const combined = `${firstName || ''} ${lastName || ''}`
     .toLowerCase()
     .replace(/\([^)]*\)/g, '') // remove Chinese parenthetical names
+    .replace(/\b(bin|binti|bt|anak|a\/l|a\/p)\b/gi, '') // remove Malay patronymics for matching
     .replace(/[^a-z0-9]/g, '') // remove spaces, dashes, dots, punctuation
     .trim();
   return combined;
@@ -78,7 +79,9 @@ export const normalizeStudentName = (firstName?: string, lastName?: string): str
 export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfile[] => {
   if (!Array.isArray(studentList)) return [];
 
-  const seenKeys = new Set<string>();
+  const seenNames = new Set<string>();
+  const seenIcs = new Set<string>();
+  const seenEmails = new Set<string>();
   const result: StudentProfile[] = [];
 
   for (const st of studentList) {
@@ -89,10 +92,12 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
       st.icOrPassport && st.icOrPassport !== '-' && st.icOrPassport.length >= 6
         ? st.icOrPassport.replace(/[^0-9]/g, '')
         : '';
+    const normEmail = st.user.email?.toLowerCase().trim();
 
     const isDuplicate =
-      (normName && seenKeys.has(`name:${normName}`)) ||
-      (normIc && seenKeys.has(`ic:${normIc}`));
+      (normName && seenNames.has(normName)) ||
+      (normIc && seenIcs.has(normIc)) ||
+      (normEmail && !normEmail.includes('gmail.com') && !normEmail.includes('dlc.edu.my') && seenEmails.has(normEmail));
 
     if (isDuplicate) {
       // Find the existing kept record and merge missing classes/fees into it
@@ -117,8 +122,9 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
       continue;
     }
 
-    if (normName) seenKeys.add(`name:${normName}`);
-    if (normIc) seenKeys.add(`ic:${normIc}`);
+    if (normName) seenNames.add(normName);
+    if (normIc) seenIcs.add(normIc);
+    if (normEmail) seenEmails.add(normEmail);
     result.push(st);
   }
 
@@ -235,6 +241,7 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v8');
     localStorage.removeItem('dlc_students_data_v9');
     localStorage.removeItem('dlc_students_data_v10');
+    localStorage.removeItem('dlc_students_data_v11');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));

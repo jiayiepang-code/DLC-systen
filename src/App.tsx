@@ -274,8 +274,8 @@ const MainApplication: React.FC = () => {
           s.user.firstName.toLowerCase() === 'xiaobai'
       );
 
-      // 2. Combine all students
-      const combined = [...xiaobai, ...syncedStudents, ...prev];
+      // 2. Combine all students directly according to Google Sheet + Xiaobai
+      const combined = [...syncedStudents, ...xiaobai];
 
       // 3. Strictly deduplicate every student so each student appears exactly ONCE
       return deduplicateStudents(combined);

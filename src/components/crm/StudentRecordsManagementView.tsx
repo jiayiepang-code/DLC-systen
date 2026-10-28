@@ -842,15 +842,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">Student Code (学号)</span>
-                        <span className="font-bold text-slate-900 font-mono block">
-                          {currentStudent.studentCode && currentStudent.studentCode !== '-'
-                            ? currentStudent.studentCode
-                            : '- (No Code / Online)'}
-                        </span>
-                      </div>
-
-                      <div>
                         <span className="text-[11px] text-slate-400 block font-medium">Gender (性别)</span>
                         <span className="font-bold text-slate-900 block">
                           {currentStudent.gender === 'FEMALE' ? 'Female (女 ♀)' : 'Male (男 ♂)'}
