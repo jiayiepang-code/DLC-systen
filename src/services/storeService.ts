@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v16',
+  STUDENTS: 'dlc_students_data_v18',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -87,42 +87,46 @@ export const normalizeStudentName = (firstName?: string, lastName?: string): str
 
 /**
  * Universal Deduplicator: Guarantees every student only appears ONCE in the system.
- * Removes duplicate records, merges any missing enrolled classes / fees, and keeps the cleanest profile.
+ * Keeps Physical Tuition and Online Tuition in isolated namespaces so online students
+ * are NEVER absorbed or overwritten by physical student records.
  */
 export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfile[] => {
   if (!Array.isArray(studentList)) return [];
 
-  const seenNames = new Set<string>();
-  const seenIcs = new Set<string>();
+  const seenPhysicalNames = new Set<string>();
+  const seenOnlineNames = new Set<string>();
+  const seenPhysicalIcs = new Set<string>();
   const seenEmails = new Set<string>();
   const result: StudentProfile[] = [];
 
   for (const st of studentList) {
     if (!st || !st.user) continue;
 
+    const isOnline = isOnlineStudentName(st.user.firstName, st.user.lastName, st.id);
     const normName = normalizeStudentName(st.user.firstName, st.user.lastName);
     const normIc =
-      st.icOrPassport && st.icOrPassport !== '-' && st.icOrPassport.length >= 6
+      !isOnline && st.icOrPassport && st.icOrPassport !== '-' && st.icOrPassport.length >= 8
         ? st.icOrPassport.replace(/[^0-9]/g, '')
         : '';
     const normEmail = st.user.email?.toLowerCase().trim();
 
-    const isDuplicate =
-      (normName && seenNames.has(normName)) ||
-      (normIc && seenIcs.has(normIc)) ||
-      (normEmail && !normEmail.includes('gmail.com') && !normEmail.includes('dlc.edu.my') && seenEmails.has(normEmail));
+    // Online students only match other online students; Physical students only match physical students
+    const isDuplicate = isOnline
+      ? Boolean(normName && seenOnlineNames.has(normName))
+      : Boolean((normName && seenPhysicalNames.has(normName)) || (normIc && seenPhysicalIcs.has(normIc)));
 
     if (isDuplicate) {
       // Find the existing kept record and merge missing classes/fees into it
       const existingIdx = result.findIndex((r) => {
+        const rIsOnline = isOnlineStudentName(r.user.firstName, r.user.lastName, r.id);
+        if (isOnline !== rIsOnline) return false;
         const rName = normalizeStudentName(r.user.firstName, r.user.lastName);
-        const rIc = r.icOrPassport && r.icOrPassport !== '-' ? r.icOrPassport.replace(/[^0-9]/g, '') : '';
+        const rIc = !rIsOnline && r.icOrPassport && r.icOrPassport !== '-' ? r.icOrPassport.replace(/[^0-9]/g, '') : '';
         return (normName && rName === normName) || (normIc && rIc === normIc);
       });
 
       if (existingIdx >= 0) {
         const existing = result[existingIdx];
-        const isOnline = isOnlineStudentName(existing.user?.firstName || st.user.firstName, existing.user?.lastName || st.user.lastName, existing.id || st.id);
         result[existingIdx] = {
           ...existing,
           enrolledClasses: Array.from(new Set([...(existing.enrolledClasses || []), ...(st.enrolledClasses || [])])),
@@ -138,10 +142,14 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
       continue;
     }
 
-    if (normName) seenNames.add(normName);
-    if (normIc) seenIcs.add(normIc);
-    if (normEmail) seenEmails.add(normEmail);
-    const isOnline = isOnlineStudentName(st.user?.firstName, st.user?.lastName, st.id);
+    if (isOnline) {
+      if (normName) seenOnlineNames.add(normName);
+    } else {
+      if (normName) seenPhysicalNames.add(normName);
+      if (normIc) seenPhysicalIcs.add(normIc);
+    }
+    if (normEmail && !normEmail.includes('gmail.com') && !normEmail.includes('dlc.edu.my')) seenEmails.add(normEmail);
+
     result.push({
       ...st,
       tuitionMode: isOnline ? 'ONLINE' : 'PHYSICAL',
@@ -156,7 +164,7 @@ export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfi
 /**
  * Ensures Xiaobai (haowhao0725@gmail.com) exists as a student in the directory
  */
-const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
+export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
   const hasXiaobai = list.some(
     (s) =>
       s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
@@ -268,6 +276,8 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v13');
     localStorage.removeItem('dlc_students_data_v14');
     localStorage.removeItem('dlc_students_data_v15');
+    localStorage.removeItem('dlc_students_data_v16');
+    localStorage.removeItem('dlc_students_data_v17');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
@@ -283,7 +293,13 @@ export const loadStoredStudents = (): StudentProfile[] => {
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
       return seeded;
     }
-    const verified = deduplicateStudents(ensureXiaobaiStudent(parsed));
+    let verified = deduplicateStudents(ensureXiaobaiStudent(parsed));
+    // Safe guard: guarantee the 3 online students from the online Google Sheet are never lost
+    const hasOnline = verified.some((s) => isOnlineStudentName(s.user?.firstName, s.user?.lastName, s.id));
+    if (!hasOnline) {
+      const onlineFromMock = INITIAL_STUDENTS.filter((s) => isOnlineStudentName(s.user?.firstName, s.user?.lastName, s.id));
+      verified = deduplicateStudents([...verified, ...onlineFromMock]);
+    }
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(verified));
     return verified;
   } catch {

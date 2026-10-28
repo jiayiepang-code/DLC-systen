@@ -24,6 +24,8 @@ import {
   loadStoredStudents,
   saveStoredStudents,
   deduplicateStudents,
+  ensureXiaobaiStudent,
+  isOnlineStudentName,
   loadStoredClasses,
   saveStoredClasses,
   loadStoredAttendance,
@@ -267,18 +269,24 @@ const MainApplication: React.FC = () => {
 
   const handleSyncGoogleSheetStudents = (syncedStudents: StudentProfile[]) => {
     setStudents((prev) => {
-      // 1. Preserve Mr. Hao / Xiaobai
-      const xiaobai = prev.filter(
-        (s) =>
-          s.user.email.toLowerCase() === 'haowhao0725@gmail.com' ||
-          s.user.firstName.toLowerCase() === 'xiaobai'
-      );
+      // 1. Preserve online students if syncedStudents only contains physical, and vice-versa
+      const hasOnlineInSynced = syncedStudents.some((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
+      const onlineToKeep = hasOnlineInSynced
+        ? []
+        : prev.filter((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
+      const finalOnline = onlineToKeep.length > 0
+        ? onlineToKeep
+        : INITIAL_STUDENTS.filter((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
 
-      // 2. Combine all students directly according to Google Sheet + Xiaobai
-      const combined = [...syncedStudents, ...xiaobai];
+      // 2. Combine all students directly according to Google Sheet + preserved online + Xiaobai
+      const combined = [
+        ...syncedStudents,
+        ...finalOnline,
+        ...prev.filter((s) => s.user.email.toLowerCase() === 'haowhao0725@gmail.com' || s.user.firstName.toLowerCase() === 'xiaobai'),
+      ];
 
       // 3. Strictly deduplicate every student so each student appears exactly ONCE
-      return deduplicateStudents(combined);
+      return deduplicateStudents(ensureXiaobaiStudent(combined));
     });
   };
 
