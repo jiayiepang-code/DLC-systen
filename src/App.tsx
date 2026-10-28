@@ -23,6 +23,7 @@ import {
 import {
   loadStoredStudents,
   saveStoredStudents,
+  deduplicateStudents,
   loadStoredClasses,
   saveStoredClasses,
   loadStoredAttendance,
@@ -106,7 +107,7 @@ const MainApplication: React.FC = () => {
   const [crmSubView, setCrmSubView] = useState<'directory' | 'sheets_sync' | 'parent_contacts' | 'registration'>('directory');
 
   // Core Reactive Data Store with LocalStorage Persistence
-  const [students, setStudents] = useState<StudentProfile[]>(() => loadStoredStudents());
+  const [students, setStudents] = useState<StudentProfile[]>(() => deduplicateStudents(loadStoredStudents()));
   const [classes, setClasses] = useState<ClassItem[]>(() => loadStoredClasses());
   const [attendance, setAttendance] = useState<AttendanceEntry[]>(() => loadStoredAttendance());
   const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => loadStoredInvoices());
@@ -121,9 +122,9 @@ const MainApplication: React.FC = () => {
       try {
         const cloudStudents = await dbSync.fetchStudents();
         if (isMounted && cloudStudents && cloudStudents.length > 0) {
-          setStudents(cloudStudents);
+          setStudents(deduplicateStudents(cloudStudents));
         } else if (students.length > 0) {
-          dbSync.saveStudents(students);
+          dbSync.saveStudents(deduplicateStudents(students));
         }
 
         const cloudClasses = await dbSync.fetchClasses();
@@ -273,69 +274,11 @@ const MainApplication: React.FC = () => {
           s.user.firstName.toLowerCase() === 'xiaobai'
       );
 
-      // 2. Preserve ALL Online Students (Ara Marjorie, Maryam Medina, Logan David Utz, etc.)
-      const onlineFromPrev = prev.filter((s) => {
-        const mode = s.tuitionMode;
-        const name = `${s.user.firstName} ${s.user.lastName}`.toLowerCase();
-        return (
-          mode === 'ONLINE' ||
-          name.includes('ara marjorie') ||
-          name.includes('maryam medina') ||
-          name.includes('logan david') ||
-          ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(s.id)
-        );
-      });
+      // 2. Combine all students
+      const combined = [...xiaobai, ...syncedStudents, ...prev];
 
-      // 3. Fallback online from INITIAL_STUDENTS to guarantee they are never lost
-      const initialOnline = INITIAL_STUDENTS.filter((s) =>
-        ['std-onl-ara', 'std-onl-maryam', 'std-onl-logan'].includes(s.id)
-      );
-
-      const mergedOnline = [...onlineFromPrev];
-      for (const onl of initialOnline) {
-        if (
-          !mergedOnline.some(
-            (s) =>
-              s.id === onl.id ||
-              s.user.firstName.trim().toLowerCase() === onl.user.firstName.trim().toLowerCase()
-          )
-        ) {
-          mergedOnline.push({ ...onl, studentCode: '-', idCardNo: '-', tuitionMode: 'ONLINE' });
-        }
-      }
-
-      // 4. Merge any newly synced online students from the Online Google Sheet
-      const onlineFromSync = syncedStudents.filter((s) => s.tuitionMode === 'ONLINE');
-      for (const onlSync of onlineFromSync) {
-        const key = onlSync.user.firstName.trim().toLowerCase();
-        const existingIdx = mergedOnline.findIndex(
-          (m) => m.user.firstName.trim().toLowerCase() === key
-        );
-        if (existingIdx >= 0) {
-          mergedOnline[existingIdx] = {
-            ...mergedOnline[existingIdx],
-            ...onlSync,
-            studentCode: '-',
-            tuitionMode: 'ONLINE',
-          };
-        } else {
-          mergedOnline.push({ ...onlSync, studentCode: '-', tuitionMode: 'ONLINE' });
-        }
-      }
-
-      // 5. Merge synced physical students from the Physical Google Sheet
-      const physicalSynced = syncedStudents.filter((s) => s.tuitionMode !== 'ONLINE');
-      const uniquePhysicalStudents: StudentProfile[] = [];
-      const seenNames = new Set<string>();
-      physicalSynced.forEach((st) => {
-        const key = st.user.firstName.trim().toLowerCase();
-        if (!seenNames.has(key)) {
-          seenNames.add(key);
-          uniquePhysicalStudents.push(st);
-        }
-      });
-
-      return [...xiaobai, ...mergedOnline, ...uniquePhysicalStudents];
+      // 3. Strictly deduplicate every student so each student appears exactly ONCE
+      return deduplicateStudents(combined);
     });
   };
 

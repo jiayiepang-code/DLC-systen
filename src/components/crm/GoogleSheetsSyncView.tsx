@@ -373,7 +373,7 @@ export const GoogleSheetsSyncView: React.FC<GoogleSheetsSyncViewProps> = ({
               <button
                 type="button"
                 onClick={() => setModeFilter('ALL')}
-                className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg font-bold text-xs transition cursor-pointer ${
                   modeFilter === 'ALL'
                     ? 'bg-white text-slate-900 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -384,38 +384,40 @@ export const GoogleSheetsSyncView: React.FC<GoogleSheetsSyncViewProps> = ({
               <button
                 type="button"
                 onClick={() => setModeFilter('PHYSICAL')}
-                className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1 ${
+                className={`px-3 py-1.5 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
                   modeFilter === 'PHYSICAL'
                     ? 'bg-blue-600 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-blue-800'
                 }`}
               >
-                <span>🏫 Physical ({physicalCount})</span>
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Physical ({physicalCount})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setModeFilter('ONLINE')}
-                className={`px-3 py-1 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1 ${
+                className={`px-3 py-1.5 rounded-lg font-bold text-xs transition cursor-pointer flex items-center gap-1.5 ${
                   modeFilter === 'ONLINE'
                     ? 'bg-emerald-600 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-emerald-800'
                 }`}
               >
-                <span>💻 Online ({onlineCount})</span>
+                <Monitor className="w-3.5 h-3.5" />
+                <span>Online ({onlineCount})</span>
               </button>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[750px]">
-              <thead className="bg-slate-50/70 text-slate-600 font-bold border-b border-slate-200">
+            <table className="w-full text-left text-xs min-w-[960px] table-fixed">
+              <thead className="bg-slate-50/80 text-slate-600 font-bold border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-4">Mode &amp; Student</th>
-                  <th className="py-3 px-4">Level &amp; School</th>
-                  <th className="py-3 px-4">Package &amp; Subjects</th>
-                  <th className="py-3 px-4">Schedule / Time</th>
-                  <th className="py-3 px-4">Parent WhatsApp</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="w-[28%] py-3.5 px-4">Mode &amp; Student</th>
+                  <th className="w-[15%] py-3.5 px-4">Level &amp; School</th>
+                  <th className="w-[20%] py-3.5 px-4">Package &amp; Subjects</th>
+                  <th className="w-[15%] py-3.5 px-4">Schedule / Time</th>
+                  <th className="w-[12%] py-3.5 px-4">Parent WhatsApp</th>
+                  <th className="w-[10%] py-3.5 px-4 text-right pr-6">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -428,77 +430,87 @@ export const GoogleSheetsSyncView: React.FC<GoogleSheetsSyncViewProps> = ({
                 ) : (
                   filteredResponses.map((row) => (
                     <tr key={row.id} className="hover:bg-slate-50/70 transition">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider ${
-                              row.tuitionMode === 'ONLINE'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                : 'bg-blue-100 text-blue-800 border border-blue-200'
-                            }`}
-                          >
-                            {row.tuitionMode === 'ONLINE' ? 'Online 💻' : 'Physical 🏫'}
-                          </span>
-                          <span
-                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                              row.gender === 'FEMALE'
-                                ? 'bg-pink-100 text-pink-700'
-                                : 'bg-blue-100 text-blue-700'
-                            }`}
-                          >
-                            {row.gender === 'FEMALE' ? 'F' : 'M'}
-                          </span>
-                          <span className="font-bold text-slate-900 uppercase">
-                            {row.studentName}
-                          </span>
+                      <td className="py-3.5 px-4 align-top">
+                        <div className="flex items-start gap-2">
+                          <div className="flex items-center gap-1 shrink-0 mt-0.5">
+                            <span
+                              className={`text-[9px] font-black px-2 py-0.5 rounded tracking-wide uppercase whitespace-nowrap ${
+                                row.tuitionMode === 'ONLINE'
+                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : 'bg-blue-100 text-blue-800 border border-blue-200'
+                              }`}
+                            >
+                              {row.tuitionMode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL'}
+                            </span>
+                            <span
+                              className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-black ${
+                                row.gender === 'FEMALE'
+                                  ? 'bg-pink-100 text-pink-700'
+                                  : 'bg-blue-100 text-blue-700'
+                              }`}
+                            >
+                              {row.gender === 'FEMALE' ? 'F' : 'M'}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-extrabold text-slate-900 uppercase text-xs leading-snug break-words">
+                              {row.studentName}
+                            </div>
+                            {row.chineseName && (
+                              <div className="text-[11px] font-medium text-slate-500 mt-0.5">{row.chineseName}</div>
+                            )}
+                          </div>
                         </div>
-                        {row.chineseName && (
-                          <div className="text-[11px] text-slate-500 pl-6">{row.chineseName}</div>
-                        )}
                       </td>
 
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800">
+                      <td className="py-3.5 px-4 align-top">
+                        <div className="font-bold text-slate-800 text-xs">
                           {row.syllabus} • {row.level.replace('PRIMARY_', 'P').replace('FORM_', 'F')}
                         </div>
-                        <div className="text-[11px] text-slate-400 truncate max-w-[180px]">
-                          {row.schoolName}
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5" title={row.schoolName}>
+                          {row.schoolName || '-'}
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 max-w-[220px]">
+                      <td className="py-3.5 px-4 align-top">
                         {row.tuitionPackage && (
-                          <div className="text-[11px] font-bold text-blue-900 truncate">
+                          <div className="text-xs font-bold text-blue-900 line-clamp-1" title={row.tuitionPackage}>
                             {row.tuitionPackage}
                           </div>
                         )}
                         {row.subject && (
-                          <div className="text-[10px] text-slate-600 bg-slate-100 inline-block px-1.5 py-0.2 rounded mt-0.5">
+                          <div className="text-[10px] text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded mt-1 line-clamp-2 leading-relaxed" title={row.subject}>
                             {row.subject}
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-[11px] text-slate-600">
-                        {row.schedule || 'Standard Hours'}
+                      <td className="py-3.5 px-4 align-top">
+                        <div className="text-xs text-slate-700 line-clamp-2 leading-relaxed" title={row.schedule}>
+                          {row.schedule || 'Standard Hours'}
+                        </div>
                       </td>
 
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-800 text-[11px]">{row.parentName}</div>
-                        <div className="text-[11px] text-slate-500 font-mono">{row.parentPhone}</div>
+                      <td className="py-3.5 px-4 align-top">
+                        <div className="font-bold text-slate-800 text-xs truncate" title={row.parentName}>
+                          {row.parentName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                          {row.parentPhone}
+                        </div>
                       </td>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <td className="py-3.5 px-4 align-top text-right pr-6 whitespace-nowrap">
                         {row.imported ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                            <CheckCircle className="w-3.5 h-3.5" />
+                          <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-700 font-bold bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl shadow-2xs">
+                            <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             <span>Enrolled</span>
                           </span>
                         ) : (
                           <button
                             type="button"
                             onClick={() => onImportSingle(row)}
-                            className="px-3 py-1.5 bg-[#0f2b5c] hover:bg-blue-900 text-white font-bold text-xs rounded-lg transition shadow-2xs active:scale-95 cursor-pointer"
+                            className="px-3.5 py-1.5 bg-[#0f2b5c] hover:bg-blue-900 text-white font-bold text-xs rounded-xl transition shadow-2xs active:scale-95 cursor-pointer"
                           >
                             Enroll to CRM
                           </button>

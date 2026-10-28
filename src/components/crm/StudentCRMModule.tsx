@@ -53,6 +53,7 @@ import {
   OFFICIAL_SUBJECTS,
   OFFICIAL_TIME_SLOTS,
 } from '../../data/mockData';
+import { deduplicateStudents } from '../../services/storeService';
 import confetti from 'canvas-confetti';
 
 interface StudentCRMModuleProps {
@@ -1184,7 +1185,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       });
 
       if (onSyncStudents) {
-        onSyncStudents(convertedStudents);
+        onSyncStudents(deduplicateStudents(convertedStudents));
       }
 
       setGoogleResponses(allParsedRows.map((r) => ({ ...r, imported: true })));
@@ -1350,7 +1351,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
@@ -1367,32 +1368,6 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             Click any student to view their individual weekly timetable, set class enrollments, edit information, or delete records.
           </p>
         </div>
-
-        {/* Action Buttons: Google Form & Sheets Enrollment Integration */}
-        {currentRole === 'SUPER_ADMIN' && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                setSecondaryView('sheets_sync');
-                handleSyncGoogleSheet();
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 font-bold text-xs rounded-xl transition shadow-xs active:scale-95 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-              <span>Google Sheets Sync ({googleResponses.filter((r) => !r.imported).length} New)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSecondaryView('registration')}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-bold text-xs rounded-xl shadow-md transition active:scale-95 cursor-pointer"
-            >
-              <Plus className="w-4 h-4 text-amber-400" />
-              <span>Register Student</span>
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Toast Notification */}

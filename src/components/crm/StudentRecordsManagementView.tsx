@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Search,
   Filter,
@@ -34,6 +34,7 @@ import {
   Copy,
 } from 'lucide-react';
 import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
+import { deduplicateStudents } from '../../services/storeService';
 
 export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
   if (st.tuitionMode) return st.tuitionMode;
@@ -128,15 +129,18 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const [detailTab, setDetailTab] = useState<'profile' | 'enrolment' | 'billing' | 'timetable'>('profile');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  // Guarantee every student only appears ONCE in directory
+  const uniqueStudents = useMemo(() => deduplicateStudents(students), [students]);
+
   // Counts across all students
-  const totalPhysical = students.filter((s) => getTuitionMode(s) === 'PHYSICAL').length;
-  const totalOnline = students.filter((s) => getTuitionMode(s) === 'ONLINE').length;
+  const totalPhysical = uniqueStudents.filter((s) => getTuitionMode(s) === 'PHYSICAL').length;
+  const totalOnline = uniqueStudents.filter((s) => getTuitionMode(s) === 'ONLINE').length;
 
   // Grade / Syllabus counts
-  const totalTadika = students.filter((s) => s.syllabus === 'TADIKA').length;
-  const totalSjkc = students.filter((s) => s.syllabus === 'SJKC').length;
-  const totalSk = students.filter((s) => s.syllabus === 'SK').length;
-  const totalSmk = students.filter((s) => s.syllabus === 'SMK').length;
+  const totalTadika = uniqueStudents.filter((s) => s.syllabus === 'TADIKA').length;
+  const totalSjkc = uniqueStudents.filter((s) => s.syllabus === 'SJKC').length;
+  const totalSk = uniqueStudents.filter((s) => s.syllabus === 'SK').length;
+  const totalSmk = uniqueStudents.filter((s) => s.syllabus === 'SMK').length;
 
   // Scroll state & arrow navigation for syllabus tabs (e.g. to reveal SMK)
   const syllabusScrollRef = useRef<HTMLDivElement>(null);
@@ -155,7 +159,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
     checkSyllabusScroll();
     window.addEventListener('resize', checkSyllabusScroll);
     return () => window.removeEventListener('resize', checkSyllabusScroll);
-  }, [students]);
+  }, [uniqueStudents]);
 
   const handleScrollSyllabus = (direction: 'left' | 'right') => {
     if (syllabusScrollRef.current) {
@@ -166,7 +170,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   };
 
   // Filter students
-  const filteredStudents = students.filter((st) => {
+  const filteredStudents = uniqueStudents.filter((st) => {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       st.user.firstName.toLowerCase().includes(q) ||
@@ -194,7 +198,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const onlineFiltered = filteredStudents.filter((s) => getTuitionMode(s) === 'ONLINE');
 
   // Selected student (fallback to first filtered student if activeStudent is null)
-  const currentStudent = activeStudent || filteredStudents[0] || students[0];
+  const currentStudent = activeStudent || filteredStudents[0] || uniqueStudents[0];
 
   // Invoices for current student (synced with Billing Receipts)
   const studentInvoices = invoices.filter((inv) => isInvoiceForStudent(inv, currentStudent));
@@ -240,7 +244,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
           {/* Student count indicator */}
           <div className="flex flex-col items-center gap-1">
             <span className="text-[10px] font-extrabold text-[#0f2b5c] bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
-              {students.length}
+              {uniqueStudents.length}
             </span>
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">
               Students
@@ -423,7 +427,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              All ({students.length})
+              All ({uniqueStudents.length})
             </button>
           </div>
 

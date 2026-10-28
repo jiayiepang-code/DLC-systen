@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v10',
+  STUDENTS: 'dlc_students_data_v11',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -56,6 +56,73 @@ export const mapSyllabus = (rawGrade: string): SyllabusType => {
   if (g.includes('tadika')) return 'TADIKA';
   if (g.includes('uec')) return 'UEC';
   return 'SJKC';
+};
+
+/**
+ * Normalizes a student's full name to an alphanumeric lowercase string
+ * e.g. "ARA MARJORIE", "ARA" + "MARJORIE", "Ara Marjorie (中文)" all map to "aramarjorie"
+ */
+export const normalizeStudentName = (firstName?: string, lastName?: string): string => {
+  const combined = `${firstName || ''} ${lastName || ''}`
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '') // remove Chinese parenthetical names
+    .replace(/[^a-z0-9]/g, '') // remove spaces, dashes, dots, punctuation
+    .trim();
+  return combined;
+};
+
+/**
+ * Universal Deduplicator: Guarantees every student only appears ONCE in the system.
+ * Removes duplicate records, merges any missing enrolled classes / fees, and keeps the cleanest profile.
+ */
+export const deduplicateStudents = (studentList: StudentProfile[]): StudentProfile[] => {
+  if (!Array.isArray(studentList)) return [];
+
+  const seenKeys = new Set<string>();
+  const result: StudentProfile[] = [];
+
+  for (const st of studentList) {
+    if (!st || !st.user) continue;
+
+    const normName = normalizeStudentName(st.user.firstName, st.user.lastName);
+    const normIc =
+      st.icOrPassport && st.icOrPassport !== '-' && st.icOrPassport.length >= 6
+        ? st.icOrPassport.replace(/[^0-9]/g, '')
+        : '';
+
+    const isDuplicate =
+      (normName && seenKeys.has(`name:${normName}`)) ||
+      (normIc && seenKeys.has(`ic:${normIc}`));
+
+    if (isDuplicate) {
+      // Find the existing kept record and merge missing classes/fees into it
+      const existingIdx = result.findIndex((r) => {
+        const rName = normalizeStudentName(r.user.firstName, r.user.lastName);
+        const rIc = r.icOrPassport && r.icOrPassport !== '-' ? r.icOrPassport.replace(/[^0-9]/g, '') : '';
+        return (normName && rName === normName) || (normIc && rIc === normIc);
+      });
+
+      if (existingIdx >= 0) {
+        const existing = result[existingIdx];
+        result[existingIdx] = {
+          ...existing,
+          enrolledClasses: Array.from(new Set([...(existing.enrolledClasses || []), ...(st.enrolledClasses || [])])),
+          enrolledSubjects: Array.from(new Set([...(existing.enrolledSubjects || []), ...(st.enrolledSubjects || [])])),
+          monthlyFee: Math.max(existing.monthlyFee || 0, st.monthlyFee || 0),
+          tuitionMode: existing.tuitionMode === 'ONLINE' || st.tuitionMode === 'ONLINE' ? 'ONLINE' : 'PHYSICAL',
+          parentPhone: existing.parentPhone || st.parentPhone,
+          parentName: existing.parentName || st.parentName,
+        };
+      }
+      continue;
+    }
+
+    if (normName) seenKeys.add(`name:${normName}`);
+    if (normIc) seenKeys.add(`ic:${normIc}`);
+    result.push(st);
+  }
+
+  return result;
 };
 
 /**
@@ -135,7 +202,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
       (s) =>
         s.id === onl.id ||
         s.user.email.toLowerCase() === onl.user.email.toLowerCase() ||
-        `${s.user.firstName || ''} ${s.user.lastName || ''}`.toLowerCase().includes(onl.user.firstName.toLowerCase())
+        normalizeStudentName(s.user.firstName, s.user.lastName) === normalizeStudentName(onl.user.firstName, onl.user.lastName)
     );
     if (existingIndex >= 0) {
       currentList[existingIndex] = {
@@ -157,7 +224,7 @@ const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] => {
     }
   }
 
-  return currentList;
+  return deduplicateStudents(currentList);
 };
 
 // -----------------------------------------------------------------------------
@@ -167,9 +234,10 @@ export const loadStoredStudents = (): StudentProfile[] => {
   try {
     localStorage.removeItem('dlc_students_data_v8');
     localStorage.removeItem('dlc_students_data_v9');
+    localStorage.removeItem('dlc_students_data_v10');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
-      const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
+      const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
       return seeded;
     }
@@ -178,21 +246,22 @@ export const loadStoredStudents = (): StudentProfile[] => {
       (s) => s.enrolledClasses?.includes('cls-6') || s.enrolledClasses?.includes('cls-1') || s.enrolledClasses?.includes('cls-5')
     );
     if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
-      const seeded = ensureXiaobaiStudent(INITIAL_STUDENTS);
+      const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
       localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
       return seeded;
     }
-    const verified = ensureXiaobaiStudent(parsed);
+    const verified = deduplicateStudents(ensureXiaobaiStudent(parsed));
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(verified));
     return verified;
   } catch {
-    return ensureXiaobaiStudent(INITIAL_STUDENTS);
+    return deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
   }
 };
 
 export const saveStoredStudents = (students: StudentProfile[]) => {
   try {
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(students));
+    const cleaned = deduplicateStudents(students);
+    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(cleaned));
   } catch (e) {
     console.error('Failed to save students to localStorage:', e);
   }
