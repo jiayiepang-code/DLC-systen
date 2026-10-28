@@ -835,24 +835,9 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </div>
 
                       <div>
-                        <span className="text-[11px] text-slate-400 block font-medium">IC / Passport No (身份证号)</span>
-                        <span className="font-bold text-slate-900 font-mono block">
-                          {currentStudent.icOrPassport || '-'}
-                        </span>
-                      </div>
-
-                      <div>
                         <span className="text-[11px] text-slate-400 block font-medium">Gender (性别)</span>
                         <span className="font-bold text-slate-900 block">
                           {currentStudent.gender === 'FEMALE' ? 'Female (女 ♀)' : 'Male (男 ♂)'}
-                        </span>
-                      </div>
-
-                      <div className="col-span-2">
-                        <span className="text-[11px] text-slate-400 block font-medium">School Name (就读学校)</span>
-                        <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5">
-                          <School className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                          <span>{currentStudent.schoolName}</span>
                         </span>
                       </div>
 
@@ -873,6 +858,14 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             : currentStudent.syllabus === 'SMK'
                             ? 'SMK (国中体系)'
                             : 'Tadika (幼教启蒙)'}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-[11px] text-slate-400 block font-medium">School Name (就读学校)</span>
+                        <span className="font-bold text-slate-900 flex items-center gap-1.5 mt-0.5 truncate" title={currentStudent.schoolName}>
+                          <School className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                          <span className="truncate">{currentStudent.schoolName}</span>
                         </span>
                       </div>
                     </div>
