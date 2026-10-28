@@ -1352,24 +1352,26 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
-              <Users className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-              Student Records & Enrollment Engine
-            </span>
+      {secondaryView === 'directory' && (
+        <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
+                <Users className="w-5 h-5" />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                Student Records & Enrollment Engine
+              </span>
+            </div>
+            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
+              {t.crm.title}
+            </h1>
+            <p className="text-slate-500 text-sm mt-1">
+              Click any student to view their individual weekly timetable, set class enrollments, edit information, or delete records.
+            </p>
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-            {t.crm.title}
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Click any student to view their individual weekly timetable, set class enrollments, edit information, or delete records.
-          </p>
         </div>
-      </div>
+      )}
 
       {/* Toast Notification */}
       {notificationMsg && (
@@ -1383,78 +1385,6 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
           </button>
         </div>
       )}
-
-      {/* Secondary Menu Sub-Navigation Bar */}
-      <div className="bg-white rounded-2xl p-2.5 shadow-xs border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setSecondaryView('directory')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-              secondaryView === 'directory'
-                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Users className={`w-4 h-4 ${secondaryView === 'directory' ? 'text-cyan-400' : 'text-slate-400'}`} />
-            <span>Students Directory</span>
-            <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                secondaryView === 'directory' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-              }`}
-            >
-              {students.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSecondaryView('sheets_sync')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-              secondaryView === 'sheets_sync'
-                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <FileSpreadsheet className={`w-4 h-4 ${secondaryView === 'sheets_sync' ? 'text-emerald-400' : 'text-slate-400'}`} />
-            <span>Google Sheets Sync</span>
-            {googleResponses.filter((r) => !r.imported).length > 0 ? (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-amber-950 animate-pulse">
-                {googleResponses.filter((r) => !r.imported).length} New
-              </span>
-            ) : (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  secondaryView === 'sheets_sync' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-                }`}
-              >
-                {googleResponses.length}
-              </span>
-            )}
-          </button>
-
-
-
-          <button
-            type="button"
-            onClick={() => setSecondaryView('registration')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
-              secondaryView === 'registration'
-                ? 'bg-[#0f2b5c] text-white shadow-sm ring-2 ring-blue-500/20'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Plus className={`w-4 h-4 ${secondaryView === 'registration' ? 'text-amber-400' : 'text-slate-400'}`} />
-            <span>Register Students</span>
-          </button>
-        </div>
-
-        <div className="text-xs text-slate-500 font-medium px-2 hidden sm:block">
-          {secondaryView === 'directory' && <span>SimTrain Master-Detail Profile View</span>}
-          {secondaryView === 'sheets_sync' && <span>Live Google Sheets Sync &amp; Intake</span>}
-          {secondaryView === 'registration' && <span>Student Enrollment &amp; Fee Setup</span>}
-        </div>
-      </div>
 
       {secondaryView === 'directory' && (
         <StudentRecordsManagementView
