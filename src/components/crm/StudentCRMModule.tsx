@@ -90,6 +90,7 @@ interface GoogleFormResponseRow {
   tuitionPackage?: string;
   subject?: string;
   schedule?: string;
+  tuitionMode?: 'PHYSICAL' | 'ONLINE';
 }
 
 const INITIAL_GOOGLE_SHEET_RESPONSES: GoogleFormResponseRow[] = [
@@ -421,14 +422,21 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [syncingSheet, setSyncingSheet] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState<string | null>(null);
 
-  // Live Google Sheet Connection URL State
-  const DEFAULT_USER_SHEET_URL =
-    'https://docs.google.com/spreadsheets/d/e/2PACX-1vTx3Npn3aZfoR1qNLNAb6Rxf6GygWWoBWkIpjVcGo_kcLsNKmHEQnrJxRuT4vgvPn_gu5nDPKYT2tGa/pub?gid=1605866642&single=true&output=csv';
+  // Live Google Sheet Connection URL State (Physical & Online)
+  const DEFAULT_PHYSICAL_SHEET_URL =
+    'https://docs.google.com/spreadsheets/d/1Tvnt9Nw1W6y7_Bd3Ho4QUtE42U9j3VFtSObb2z7GaAc/edit?resourcekey=&gid=1249559511#gid=1249559511';
+  const DEFAULT_ONLINE_SHEET_URL =
+    'https://docs.google.com/spreadsheets/d/1zj4-jal1LBthelMrvQEZHZvLM98PwXGueIviJOj0te8/edit?resourcekey=&gid=1742600006#gid=1742600006';
 
-  const [sheetCsvUrl, setSheetCsvUrl] = useState<string>(() => {
-    return localStorage.getItem('dlc_google_sheet_csv_url') || DEFAULT_USER_SHEET_URL;
+  const [physicalSheetUrl, setPhysicalSheetUrl] = useState<string>(() => {
+    return localStorage.getItem('dlc_google_sheet_physical_url') || DEFAULT_PHYSICAL_SHEET_URL;
   });
-  const [sheetInputUrl, setSheetInputUrl] = useState<string>(sheetCsvUrl);
+  const [onlineSheetUrl, setOnlineSheetUrl] = useState<string>(() => {
+    return localStorage.getItem('dlc_google_sheet_online_url') || DEFAULT_ONLINE_SHEET_URL;
+  });
+
+  const [physicalInputUrl, setPhysicalInputUrl] = useState<string>(physicalSheetUrl);
+  const [onlineInputUrl, setOnlineInputUrl] = useState<string>(onlineSheetUrl);
   const [showSheetSettings, setShowSheetSettings] = useState<boolean>(false);
 
   // Edit Student Form State
@@ -758,15 +766,15 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 
   // Google Sheet Row Import
   const handleImportGoogleResponse = (row: GoogleFormResponseRow) => {
-    const studentCode = `DLC-2026-${String(students.length + 45).padStart(4, '0')}`;
+    const isOnline = row.tuitionMode === 'ONLINE' || /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
+    const tuitionMode: 'PHYSICAL' | 'ONLINE' = isOnline ? 'ONLINE' : 'PHYSICAL';
+    const studentCode = tuitionMode === 'ONLINE' ? '-' : `DLC-2026-${String(students.length + 45).padStart(4, '0')}`;
     const targetClasses = classes.filter((c) => row.selectedClassIds.includes(c.id));
     const calculatedFee = targetClasses.reduce((sum, c) => sum + c.monthlyFeeMYR, 0) || 160;
 
     // Auto-detect fee from package if specified (e.g., RM280 or RM80)
     const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
     const finalMonthlyFee = feeMatch ? parseInt(feeMatch[1], 10) : calculatedFee;
-    const isOnline = /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
-    const tuitionMode: 'PHYSICAL' | 'ONLINE' = isOnline ? 'ONLINE' : 'PHYSICAL';
 
     const newStudent: StudentProfile = {
       id: `std-${Date.now()}`,
@@ -881,7 +889,10 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
     return rows;
   };
 
-  const parseGoogleSheetCsv = (csvText: string): GoogleFormResponseRow[] => {
+  const parseGoogleSheetCsv = (
+    csvText: string,
+    defaultMode: 'PHYSICAL' | 'ONLINE' = 'PHYSICAL'
+  ): GoogleFormResponseRow[] => {
     const matrix = parseCsvToRows(csvText);
     if (matrix.length <= 1) return [];
 
@@ -1007,8 +1018,17 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         return subLower.includes(c.subject.toLowerCase()) || c.level === level;
       });
 
+      const modeString = `${rawGrade} ${rawSchool} ${rawPackage} ${rawSubject} ${rawSchedule}`.toLowerCase();
+      const isExplicitOnline = /online|网课|线上|zoom|google\s*meet/i.test(modeString);
+      const isExplicitPhysical = /physical|实体|面授|线下/i.test(modeString);
+      const rowTuitionMode: 'PHYSICAL' | 'ONLINE' = isExplicitOnline
+        ? 'ONLINE'
+        : isExplicitPhysical
+        ? 'PHYSICAL'
+        : defaultMode;
+
       results.push({
-        id: `gform-live-${r}-${rawName.replace(/\s+/g, '-').toLowerCase()}`,
+        id: `gform-live-${defaultMode.toLowerCase()}-${r}-${rawName.replace(/\s+/g, '-').toLowerCase()}`,
         timestamp:
           idxTimestamp >= 0 && row[idxTimestamp]
             ? row[idxTimestamp]
@@ -1028,150 +1048,177 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         tuitionPackage: rawPackage,
         subject: rawSubject,
         schedule: `${rawSchedule} ${rawTime}`.trim(),
+        tuitionMode: rowTuitionMode,
       });
     }
 
     return results;
   };
 
-  const handleSyncGoogleSheet = async () => {
-    setSyncingSheet(true);
-    const targetUrl = normalizeGoogleSheetCsvUrl(sheetCsvUrl);
+  const fetchSheetCsv = async (sheetUrl: string): Promise<string> => {
+    const targetUrl = normalizeGoogleSheetCsvUrl(sheetUrl);
+    if (!targetUrl) return '';
 
-    if (!targetUrl) {
-      setShowSheetSettings(true);
-      setSyncingSheet(false);
-      showNotice('Please connect your live Google Sheet link to pull your real Google Form responses!');
-      return;
-    }
-
+    // 1. Direct fetch
     try {
-      let csvText = '';
-      let fetchSuccess = false;
-
-      // 1. Direct fetch
-      try {
-        const response = await fetch(targetUrl);
-        if (response.ok) {
-          csvText = await response.text();
-          if (csvText && csvText.length > 20) {
-            fetchSuccess = true;
-          }
+      const response = await fetch(targetUrl);
+      if (response.ok) {
+        const text = await response.text();
+        if (text.includes('<!doctype html') || text.includes('Sign in - Google Accounts') || text.includes('accounts.google.com')) {
+          throw new Error('GOOGLE_AUTH_REQUIRED');
         }
-      } catch (directErr) {
-        console.warn('Direct Google Sheet fetch blocked by CORS/network, attempting proxy...', directErr);
-      }
-
-      // 2. CORS fallback proxies
-      if (!fetchSuccess) {
-        const proxies = [
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
-          `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
-        ];
-        for (const pUrl of proxies) {
-          try {
-            const pResp = await fetch(pUrl);
-            if (pResp.ok) {
-              const text = await pResp.text();
-              if (text && text.length > 20) {
-                csvText = text;
-                fetchSuccess = true;
-                break;
-              }
-            }
-          } catch (pErr) {
-            console.warn('Proxy fetch attempt failed:', pErr);
-          }
+        if (text && text.length > 20) {
+          return text;
         }
       }
-
-      if (!fetchSuccess || !csvText) {
-        throw new Error('Google Sheet returned empty data or was unreachable. Please verify Publish to web is active.');
+    } catch (directErr: any) {
+      if (directErr?.message === 'GOOGLE_AUTH_REQUIRED') {
+        throw directErr;
       }
-
-      const parsedRows = parseGoogleSheetCsv(csvText);
-
-      if (parsedRows.length === 0) {
-        showNotice('Connected to Google Sheet, but no student submission rows were detected yet.');
-      } else {
-        const convertedStudents: StudentProfile[] = parsedRows.map((row, idx) => {
-          const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
-          const finalFee = feeMatch ? parseInt(feeMatch[1], 10) : 100;
-          const isOnline = /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
-          const existingStudent = students.find(
-            (s) =>
-              s.studentCode === `DLC-2026-${String(idx + 1).padStart(4, '0')}` ||
-              s.icOrPassport === row.icNumber ||
-              s.user.firstName.toLowerCase() === row.studentName.toLowerCase()
-          );
-          const tuitionMode: 'PHYSICAL' | 'ONLINE' = existingStudent?.tuitionMode || (isOnline ? 'ONLINE' : 'PHYSICAL');
-
-          return {
-            id: `std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
-            userId: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
-            user: {
-              id: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
-              email: row.email || `${row.studentName.toLowerCase().replace(/[^a-z0-9]/g, '')}@dlc.edu.my`,
-              role: 'STUDENT',
-              firstName: row.studentName,
-              lastName: row.chineseName ? `(${row.chineseName})` : '',
-              phoneNumber: row.parentPhone,
-              preferredLang: 'zh-CN',
-            },
-            studentCode: `DLC-2026-${String(idx + 1).padStart(4, '0')}`,
-            icOrPassport: row.icNumber,
-            gender: row.gender,
-            schoolName: row.schoolName,
-            level: row.level,
-            syllabus: row.syllabus,
-            tuitionMode,
-            parentName: row.parentName,
-            parentPhone: row.parentPhone,
-            packageId: row.tuitionPackage,
-            enrolledClasses: row.selectedClassIds && row.selectedClassIds.length > 0 ? row.selectedClassIds : ['cls-1'],
-            attendanceRate: 100,
-            monthlyFee: finalFee,
-            preferredTimeSlot: row.schedule || undefined,
-            status: 'Active',
-          };
-        });
-
-        if (onSyncStudents) {
-          onSyncStudents(convertedStudents);
-        }
-
-        setGoogleResponses(parsedRows.map((r) => ({ ...r, imported: true })));
-        showNotice(`🎉 Successfully synced ${parsedRows.length} real students directly from your Google Sheet into CRM!`);
-      }
-    } catch (err: any) {
-      console.error('Fetch Google Sheet failed:', err);
-      showNotice(
-        `Could not auto-fetch Google Sheet (${err.message}). Make sure the sheet is shared or "Published to web" as CSV.`
-      );
-      setShowSheetSettings(true);
-    } finally {
-      setSyncingSheet(false);
+      console.warn('Direct Google Sheet fetch blocked by CORS/network, attempting proxy...', directErr);
     }
+
+    // 2. CORS fallback proxies
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}`,
+    ];
+    for (const pUrl of proxies) {
+      try {
+        const pResp = await fetch(pUrl);
+        if (pResp.ok) {
+          const text = await pResp.text();
+          if (text.includes('<!doctype html') || text.includes('Sign in - Google Accounts') || text.includes('accounts.google.com')) {
+            throw new Error('GOOGLE_AUTH_REQUIRED');
+          }
+          if (text && text.length > 20) {
+            return text;
+          }
+        }
+      } catch (pErr: any) {
+        if (pErr?.message === 'GOOGLE_AUTH_REQUIRED') {
+          throw pErr;
+        }
+        console.warn('Proxy fetch attempt failed:', pErr);
+      }
+    }
+
+    throw new Error('EMPTY_OR_UNREACHABLE');
   };
 
-  const handleSaveSheetUrl = () => {
-    const cleaned = sheetInputUrl.trim();
-    setSheetCsvUrl(cleaned);
+  const handleSyncGoogleSheet = async () => {
+    setSyncingSheet(true);
+    const allParsedRows: GoogleFormResponseRow[] = [];
+    const reportParts: string[] = [];
+    let hadAuthError = false;
+
+    // 1. Sync Physical Sheet
+    if (physicalSheetUrl) {
+      try {
+        const csv = await fetchSheetCsv(physicalSheetUrl);
+        const rows = parseGoogleSheetCsv(csv, 'PHYSICAL');
+        allParsedRows.push(...rows);
+        reportParts.push(`🏫 Physical: ${rows.length} rows`);
+      } catch (err: any) {
+        if (err?.message === 'GOOGLE_AUTH_REQUIRED') {
+          hadAuthError = true;
+          reportParts.push('🏫 Physical: Needs "Anyone with link" permission');
+        } else {
+          console.warn('Physical sheet fetch error:', err);
+        }
+      }
+    }
+
+    // 2. Sync Online Sheet
+    if (onlineSheetUrl) {
+      try {
+        const csv = await fetchSheetCsv(onlineSheetUrl);
+        const rows = parseGoogleSheetCsv(csv, 'ONLINE');
+        allParsedRows.push(...rows);
+        reportParts.push(`💻 Online: ${rows.length} rows`);
+      } catch (err: any) {
+        if (err?.message === 'GOOGLE_AUTH_REQUIRED') {
+          hadAuthError = true;
+          reportParts.push('💻 Online: Needs "Anyone with link" permission');
+        } else {
+          console.warn('Online sheet fetch error:', err);
+        }
+      }
+    }
+
+    if (allParsedRows.length > 0) {
+      const convertedStudents: StudentProfile[] = allParsedRows.map((row, idx) => {
+        const feeMatch = row.tuitionPackage?.match(/RM\s*(\d+)/i);
+        const finalFee = feeMatch ? parseInt(feeMatch[1], 10) : 100;
+        const isOnline = row.tuitionMode === 'ONLINE' || /online|网课|线上|zoom|google\s*meet/i.test(`${row.tuitionPackage || ''} ${row.schedule || ''}`);
+        const tuitionMode: 'PHYSICAL' | 'ONLINE' = isOnline ? 'ONLINE' : 'PHYSICAL';
+
+        return {
+          id: `std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+          userId: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+          user: {
+            id: `u-std-sheet-${row.studentName.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase()}`,
+            email: row.email || `${row.studentName.toLowerCase().replace(/[^a-z0-9]/g, '')}@dlc.edu.my`,
+            role: 'STUDENT',
+            firstName: row.studentName,
+            lastName: row.chineseName ? `(${row.chineseName})` : '',
+            phoneNumber: row.parentPhone,
+            preferredLang: 'zh-CN',
+          },
+          studentCode: tuitionMode === 'ONLINE' ? '-' : `DLC-2026-${String(idx + 1).padStart(4, '0')}`,
+          icOrPassport: row.icNumber,
+          gender: row.gender,
+          schoolName: row.schoolName,
+          level: row.level,
+          syllabus: row.syllabus,
+          tuitionMode,
+          parentName: row.parentName,
+          parentPhone: row.parentPhone,
+          packageId: row.tuitionPackage,
+          enrolledClasses: row.selectedClassIds && row.selectedClassIds.length > 0 ? row.selectedClassIds : ['cls-1'],
+          attendanceRate: 100,
+          monthlyFee: finalFee,
+          preferredTimeSlot: row.schedule || undefined,
+          status: 'Active',
+        };
+      });
+
+      if (onSyncStudents) {
+        onSyncStudents(convertedStudents);
+      }
+
+      setGoogleResponses(allParsedRows.map((r) => ({ ...r, imported: true })));
+      showNotice(`🎉 Google Sheets Synced: ${reportParts.join(' • ')}`);
+    } else if (hadAuthError) {
+      showNotice(
+        '⚠️ Notice: Google requires public permission. In your Google Sheets, click "Share" (右上角共享) > set General Access to "Anyone with the link can view" (任何知道链接的用户都可以查看 - 查看者) so responses can sync without login.'
+      );
+    } else {
+      showNotice('Sync checked: Ready to pull responses when shared publicly.');
+    }
+
+    setSyncingSheet(false);
+  };
+
+  const handleSaveSheetUrls = () => {
+    const cleanPhysical = physicalInputUrl.trim();
+    const cleanOnline = onlineInputUrl.trim();
+    setPhysicalSheetUrl(cleanPhysical);
+    setOnlineSheetUrl(cleanOnline);
     try {
-      localStorage.setItem('dlc_google_sheet_csv_url', cleaned);
+      localStorage.setItem('dlc_google_sheet_physical_url', cleanPhysical);
+      localStorage.setItem('dlc_google_sheet_online_url', cleanOnline);
     } catch (e) {}
     setShowSheetSettings(false);
-    showNotice(cleaned ? 'Google Sheet connection link saved!' : 'Google Sheet link cleared.');
-    if (cleaned) {
-      setTimeout(() => {
-        handleSyncGoogleSheet();
-      }, 200);
-    }
+    showNotice('Saved Google Sheet links for Physical & Online classes! Syncing now...');
+    setTimeout(() => {
+      handleSyncGoogleSheet();
+    }, 200);
   };
 
   // Auto-sync Google Sheet responses on initial component mount
   useEffect(() => {
-    if (sheetCsvUrl) {
+    if (physicalSheetUrl || onlineSheetUrl) {
       handleSyncGoogleSheet();
     }
   }, []);
@@ -1471,15 +1518,17 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
       {secondaryView === 'sheets_sync' && (
         <GoogleSheetsSyncView
           responses={googleResponses}
-          sheetName={GOOGLE_SHEET_NAME}
-          sheetCsvUrl={sheetCsvUrl}
-          sheetInputUrl={sheetInputUrl}
-          setSheetInputUrl={setSheetInputUrl}
+          physicalSheetUrl={physicalSheetUrl}
+          onlineSheetUrl={onlineSheetUrl}
+          physicalInputUrl={physicalInputUrl}
+          onlineInputUrl={onlineInputUrl}
+          setPhysicalInputUrl={setPhysicalInputUrl}
+          setOnlineInputUrl={setOnlineInputUrl}
           syncing={syncingSheet}
           onRefresh={handleSyncGoogleSheet}
           onImportSingle={handleImportGoogleResponse}
           onImportAll={handleImportAllPending}
-          onSaveSheetUrl={handleSaveSheetUrl}
+          onSaveSheetUrls={handleSaveSheetUrls}
           formUrl={GOOGLE_FORM_URL}
           formEmbedUrl={GOOGLE_FORM_EMBED_URL}
         />
@@ -2463,15 +2512,13 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-emerald-950 text-sm">Connected Spreadsheet:</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            sheetCsvUrl ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            {sheetCsvUrl ? '● Live Google Sheet Linked' : '○ Standby Mode (Connect Live Sheet)'}
+                          <span className="font-bold text-emerald-950 text-sm">Connected Spreadsheets:</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-200 text-emerald-900">
+                            ● 2 Sheets Active (Physical + Online)
                           </span>
                         </div>
                         <span className="text-emerald-800 font-mono text-[11px] block mt-0.5">
-                          {GOOGLE_SHEET_NAME}
+                          🏫 Physical: gid=1249559511 • 💻 Online: gid=1742600006
                         </span>
                       </div>
 
@@ -2481,7 +2528,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                           className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
                         >
                           <Settings className="w-3.5 h-3.5 text-slate-600" />
-                          <span>{showSheetSettings ? 'Hide Link Settings' : 'Connect Live Sheet'}</span>
+                          <span>{showSheetSettings ? 'Hide Link Settings' : 'Configure Sheet Links'}</span>
                         </button>
 
                         {googleResponses.filter((r) => !r.imported).length > 0 && (
@@ -2500,7 +2547,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                           className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
                         >
                           <RefreshCw className={`w-3.5 h-3.5 ${syncingSheet ? 'animate-spin' : ''}`} />
-                          <span>{syncingSheet ? 'Syncing...' : 'Refresh Sheet Data'}</span>
+                          <span>{syncingSheet ? 'Syncing...' : 'Sync Both Sheets'}</span>
                         </button>
                       </div>
                     </div>
@@ -2511,14 +2558,11 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <span className="font-extrabold text-slate-900 block text-xs">
-                              How to Connect Your Real Google Sheet (2-Minute Setup):
+                              Google Sheets Live Sync Links:
                             </span>
-                            <ol className="list-decimal list-inside text-[11px] text-slate-600 space-y-1 mt-1">
-                              <li>Open your Google Sheet containing the Form responses.</li>
-                              <li>Click <strong className="text-slate-800">File &gt; Share &gt; Publish to web (发布到网络)</strong>.</li>
-                              <li>Select <strong className="text-slate-800">Comma-separated values (.csv)</strong> and click <strong className="text-emerald-700">Publish</strong>.</li>
-                              <li>Copy the link and paste it into the box below (or paste your standard Google Sheet link if public).</li>
-                            </ol>
+                            <p className="text-[11px] text-slate-600 mt-0.5">
+                              Please ensure both Google Sheets have General Access set to "Anyone with the link can view" (查看者).
+                            </p>
                           </div>
                           <button
                             onClick={() => setShowSheetSettings(false)}
@@ -2528,19 +2572,40 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                           </button>
                         </div>
 
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                          <input
-                            type="url"
-                            value={sheetInputUrl}
-                            onChange={(e) => setSheetInputUrl(e.target.value)}
-                            placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"
-                            className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
-                          />
+                        <div className="space-y-2">
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                              🏫 Physical Classes Sheet Link (实体班表格链接):
+                            </label>
+                            <input
+                              type="url"
+                              value={physicalInputUrl}
+                              onChange={(e) => setPhysicalInputUrl(e.target.value)}
+                              placeholder="https://docs.google.com/spreadsheets/d/1Tvnt9Nw1W6y7_Bd3Ho4QUtE42U9j3VFtSObb2z7GaAc/edit?gid=1249559511"
+                              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                              💻 Online Classes Sheet Link (网课班表格链接):
+                            </label>
+                            <input
+                              type="url"
+                              value={onlineInputUrl}
+                              onChange={(e) => setOnlineInputUrl(e.target.value)}
+                              placeholder="https://docs.google.com/spreadsheets/d/1zj4-jal1LBthelMrvQEZHZvLM98PwXGueIviJOj0te8/edit?gid=1742600006"
+                              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end pt-1">
                           <button
-                            onClick={handleSaveSheetUrl}
+                            onClick={handleSaveSheetUrls}
                             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg transition"
                           >
-                            Save &amp; Sync Now
+                            Save &amp; Sync Both Sheets Now
                           </button>
                         </div>
                       </div>

@@ -304,17 +304,38 @@ const MainApplication: React.FC = () => {
         }
       }
 
-      const uniqueSheetStudents: StudentProfile[] = [];
+      // 4. Merge any newly synced online students from the Online Google Sheet
+      const onlineFromSync = syncedStudents.filter((s) => s.tuitionMode === 'ONLINE');
+      for (const onlSync of onlineFromSync) {
+        const key = onlSync.user.firstName.trim().toLowerCase();
+        const existingIdx = mergedOnline.findIndex(
+          (m) => m.user.firstName.trim().toLowerCase() === key
+        );
+        if (existingIdx >= 0) {
+          mergedOnline[existingIdx] = {
+            ...mergedOnline[existingIdx],
+            ...onlSync,
+            studentCode: '-',
+            tuitionMode: 'ONLINE',
+          };
+        } else {
+          mergedOnline.push({ ...onlSync, studentCode: '-', tuitionMode: 'ONLINE' });
+        }
+      }
+
+      // 5. Merge synced physical students from the Physical Google Sheet
+      const physicalSynced = syncedStudents.filter((s) => s.tuitionMode !== 'ONLINE');
+      const uniquePhysicalStudents: StudentProfile[] = [];
       const seenNames = new Set<string>();
-      syncedStudents.forEach((st) => {
+      physicalSynced.forEach((st) => {
         const key = st.user.firstName.trim().toLowerCase();
         if (!seenNames.has(key)) {
           seenNames.add(key);
-          uniqueSheetStudents.push(st);
+          uniquePhysicalStudents.push(st);
         }
       });
 
-      return [...xiaobai, ...mergedOnline, ...uniqueSheetStudents];
+      return [...xiaobai, ...mergedOnline, ...uniquePhysicalStudents];
     });
   };
 
