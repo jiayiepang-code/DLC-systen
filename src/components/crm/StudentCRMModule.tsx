@@ -1462,7 +1462,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             }`}
           >
             <Plus className={`w-4 h-4 ${secondaryView === 'registration' ? 'text-amber-400' : 'text-slate-400'}`} />
-            <span>+ New Registration</span>
+            <span>Register Students</span>
           </button>
         </div>
 

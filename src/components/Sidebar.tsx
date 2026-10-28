@@ -397,20 +397,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelectModule(item.id);
                   }
                 }}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
                   isActive
                     ? 'bg-[#0f2b5c] text-white shadow-sm shadow-[#0f2b5c]/20'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 text-left">
                   <span className={isActive ? 'text-white' : 'text-slate-500'}>
                     {item.icon}
                   </span>
-                  <span>{item.label}</span>
+                  <span className="text-left">{item.label}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {item.badge && (
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -442,21 +442,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelectModule('crm');
                       onSelectCrmSubView?.('directory');
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-left ${
                       currentModule === 'crm' && (crmSubView === 'directory' || !crmSubView)
                         ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
                         : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-left min-w-0">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           currentModule === 'crm' && (crmSubView === 'directory' || !crmSubView)
                             ? 'bg-blue-600'
                             : 'bg-slate-300'
                         }`}
                       />
-                      <span>Students Directory</span>
+                      <span className="text-left truncate">Students Directory</span>
                     </div>
                   </button>
 
@@ -467,24 +467,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelectModule('crm');
                       onSelectCrmSubView?.('sheets_sync');
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-left ${
                       currentModule === 'crm' && crmSubView === 'sheets_sync'
                         ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
                         : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-left min-w-0">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           currentModule === 'crm' && crmSubView === 'sheets_sync'
                             ? 'bg-emerald-600'
                             : 'bg-slate-300'
                         }`}
                       />
-                      <span>Google Sheet Sync</span>
+                      <span className="text-left truncate">Google Sheet Sync</span>
                     </div>
                     {pendingGoogleCount && pendingGoogleCount > 0 ? (
-                      <span className="px-1.5 py-0.2 bg-amber-400 text-amber-950 font-black text-[9px] rounded-full">
+                      <span className="px-1.5 py-0.2 bg-amber-400 text-amber-950 font-black text-[9px] rounded-full shrink-0">
                         {pendingGoogleCount}
                       </span>
                     ) : null}
@@ -497,46 +497,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onSelectModule('crm');
                       onSelectCrmSubView?.('parent_contacts');
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                    className={`w-full flex items-start justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-left ${
                       currentModule === 'crm' && crmSubView === 'parent_contacts'
                         ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
                         : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-start gap-2 text-left min-w-0">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 mt-1.5 ${
                           currentModule === 'crm' && crmSubView === 'parent_contacts'
                             ? 'bg-emerald-600'
                             : 'bg-slate-300'
                         }`}
                       />
-                      <span>Parent Contacts (WhatsApp)</span>
+                      <span className="text-left leading-snug">Parent Contacts (WhatsApp)</span>
                     </div>
                   </button>
 
-                  {/* 4. Register Student */}
+                  {/* 4. Register Students */}
                   <button
                     type="button"
                     onClick={() => {
                       onSelectModule('crm');
                       onSelectCrmSubView?.('registration');
                     }}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer text-left ${
                       currentModule === 'crm' && crmSubView === 'registration'
                         ? 'bg-blue-50 text-blue-900 font-bold shadow-2xs'
                         : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70 font-medium'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-left min-w-0">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                           currentModule === 'crm' && crmSubView === 'registration'
                             ? 'bg-amber-500'
                             : 'bg-slate-300'
                         }`}
                       />
-                      <span>+ Register Student</span>
+                      <span className="text-left truncate">Register Students</span>
                     </div>
                   </button>
                 </div>
