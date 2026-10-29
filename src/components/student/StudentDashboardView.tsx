@@ -286,7 +286,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                       <div className="text-xs text-slate-600 flex items-center gap-2">
                         <Clock className="w-3.5 h-3.5 text-blue-600" />
                         <span>{nextClass.startTime} - {nextClass.endTime}</span>
-                        <span>• {nextClass.classroom}</span>
+                        <span>• {nextClass.tutorName}</span>
                       </div>
                     </div>
 
@@ -317,7 +317,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                             {cls.name}
                           </div>
                           <div className="text-[11px] text-slate-500">
-                            {cls.classroom} • {cls.startTime} - {cls.endTime}
+                            {cls.startTime} - {cls.endTime}
                           </div>
                         </div>
                       </div>
@@ -469,7 +469,7 @@ export const StudentDashboardView: React.FC<StudentDashboardViewProps> = ({
                       {cls.name}
                     </h5>
                     <div className="text-[10px] text-slate-500">
-                      {cls.classroom} • {cls.tutorName}
+                      {cls.tutorName}
                     </div>
                   </div>
                 </div>

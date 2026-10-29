@@ -321,11 +321,11 @@ export const StudentClassesView: React.FC<StudentClassesViewProps> = ({
 
               <div className="flex items-center gap-3">
                 <div className="p-2.5 bg-emerald-100/80 text-emerald-700 rounded-xl">
-                  <MapPin className="w-4 h-4" />
+                  <UserIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Class Location</span>
-                  <span className="font-extrabold text-slate-900">{activeClass.classroom}</span>
+                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Teacher</span>
+                  <span className="font-extrabold text-slate-900">{activeClass.tutorName}</span>
                 </div>
               </div>
             </div>

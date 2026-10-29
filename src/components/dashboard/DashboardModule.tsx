@@ -241,7 +241,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
                     <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
                       <Clock className="w-3 h-3" />
                       <span>{cls.startTime} - {cls.endTime}</span>
-                      <span>• {cls.classroom}</span>
+                      <span>• {cls.tutorName}</span>
                     </div>
                   </div>
                   <button
@@ -431,7 +431,6 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
                         {cls.startTime} - {cls.endTime}
                       </span>
-                      <span>• {cls.classroom}</span>
                       <span>• Tutor: {cls.tutorName}</span>
                     </div>
                   </div>

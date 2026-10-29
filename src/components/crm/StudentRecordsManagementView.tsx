@@ -880,8 +880,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <Layers className="w-4 h-4 text-emerald-600" />
-                <span>Enrolment</span>
+                <Calendar className="w-4 h-4 text-emerald-600" />
+                <span>Schedule</span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#0f2b5c]">
                   {enrolledClassesList.length}
                 </span>
@@ -1099,7 +1099,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                       </div>
                       <div>
                         <h3 className="font-extrabold text-sm text-slate-900">{lText('Tuition Package & Schedule', '补习课程与时间')}</h3>
-                        <p className="text-[11px] text-slate-400">Class Enrolment & Schedule Details</p>
+                        <p className="text-[11px] text-slate-400">Class Schedule Details</p>
                       </div>
                     </div>
 
@@ -1226,7 +1226,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                 <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      Enrolled Classes ({enrolledClassesList.length})
+                      Scheduled Classes ({enrolledClassesList.length})
                     </h3>
                     <p className="text-xs text-slate-500">
                       Total Monthly Tuition: <strong className="text-blue-700 font-mono">RM {currentStudent.monthlyFee}</strong>
@@ -1275,10 +1275,8 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <School className="w-3.5 h-3.5 text-slate-400" />
-                            <span>
-                              {cls.classroom} • {cls.tutorName}
-                            </span>
+                            <User className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{cls.tutorName}</span>
                           </div>
 
                           {cls.meetingUrl && (
@@ -1479,7 +1477,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                             <div className="text-[10px] font-normal opacity-90">
                               {c.startTime} - {c.endTime}
                             </div>
-                            <div className="text-[9px] opacity-75 truncate">{c.classroom}</div>
+                            <div className="text-[9px] opacity-75 truncate">{c.tutorName}</div>
                             {c.meetingUrl && (
                               <a
                                 href={c.meetingUrl}

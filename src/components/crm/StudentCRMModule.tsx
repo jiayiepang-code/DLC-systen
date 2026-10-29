@@ -2047,8 +2047,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                                 <td className="p-2.5 font-bold text-slate-800">{session.subjectName}</td>
                                 <td className="p-2.5 font-mono text-slate-600">{session.timeSlot}</td>
                                 <td className="p-2.5 text-slate-600">
-                                  <div>{session.classroom}</div>
-                                  <div className="text-[10px] text-slate-400">{session.tutorName}</div>
+                                  <div className="font-semibold text-slate-800">{session.tutorName}</div>
                                 </td>
                                 <td className="p-2.5">
                                   <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold ${
@@ -2137,10 +2136,6 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                                   <Clock className="w-3.5 h-3.5 text-slate-400" />
                                   Every {cls.dayName}, {cls.startTime} - {cls.endTime}
                                 </span>
-                                <span className="flex items-center gap-1">
-                                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                                  {cls.classroom}
-                                </span>
                                 <span>• Tutor: {cls.tutorName}</span>
                               </div>
                             </div>
@@ -2213,7 +2208,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                                 <span className="text-[10px] text-slate-400 font-normal">({cls.code})</span>
                               </div>
                               <div className="text-[11px] text-slate-500 mt-0.5">
-                                {cls.dayName} {cls.startTime}-{cls.endTime} • {cls.classroom} • Tutor: {cls.tutorName}
+                                {cls.dayName} {cls.startTime}-{cls.endTime} • Tutor: {cls.tutorName}
                               </div>
                             </div>
                           </div>
