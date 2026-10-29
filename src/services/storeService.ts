@@ -20,10 +20,10 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v19',
-  CLASSES: 'dlc_classes_data_v9',
+  STUDENTS: 'dlc_students_data_v20',
+  CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v11',
+  INVOICES: 'dlc_invoices_data_v12',
   MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -279,6 +279,7 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v16');
     localStorage.removeItem('dlc_students_data_v17');
     localStorage.removeItem('dlc_students_data_v18');
+    localStorage.removeItem('dlc_students_data_v19');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
@@ -387,6 +388,7 @@ export const registerNewStudentProfile = (data: {
 export const loadStoredClasses = (): ClassItem[] => {
   try {
     localStorage.removeItem('dlc_classes_data_v8');
+    localStorage.removeItem('dlc_classes_data_v9');
     const raw = localStorage.getItem(STORAGE_KEYS.CLASSES);
     if (!raw) {
       localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
@@ -577,6 +579,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v8');
     localStorage.removeItem('dlc_invoices_data_v9');
     localStorage.removeItem('dlc_invoices_data_v10');
+    localStorage.removeItem('dlc_invoices_data_v11');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
