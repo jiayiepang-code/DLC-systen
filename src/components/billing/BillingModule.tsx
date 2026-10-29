@@ -269,9 +269,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
 
   // Month & Cycle Calculations
   const now = new Date();
-  const currentMonthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const currentMonthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
   const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const nextMonthName = nextMonthDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  const nextMonthName = nextMonthDate.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
   const nextMonthYearMonth = `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}`;
   const currentMonthYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
@@ -290,13 +290,13 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const formatBillingMonthDisplay = (monthVal: string): string => {
-    if (!monthVal) return `October ${new Date().getFullYear()}`;
+    if (!monthVal) return `OCTOBER ${new Date().getFullYear()}`;
     const mMatch = monthVal.match(/^(\d{4})-(\d{2})$/);
     if (mMatch) {
       const d = new Date(parseInt(mMatch[1], 10), parseInt(mMatch[2], 10) - 1, 1);
-      return d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      return d.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
     }
-    return monthVal;
+    return monthVal.toUpperCase().trim();
   };
 
   // Quick In-Row Status Changer (Allows user to toggle Paid / Pending / Overdue manually)
@@ -544,12 +544,39 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const formSubtotal = formItems.reduce((acc, item) => acc + item.totalPrice, 0);
   const formTotalDue = formSubtotal;
 
-  // Unique billing months from all invoices
-  const availableBillingMonths = Array.from(
-    new Set(invoices.map((inv) => inv.billingMonth).filter(Boolean))
+  // Helper to get sort key for month like "AUGUST 2026" -> 202608
+  const getMonthSortKey = (mStr: string): number => {
+    const monthsMap: Record<string, number> = {
+      JANUARY: 1, FEBRUARY: 2, MARCH: 3, APRIL: 4,
+      MAY: 5, JUNE: 6, JULY: 7, AUGUST: 8,
+      SEPTEMBER: 9, OCTOBER: 10, NOVEMBER: 11, DECEMBER: 12,
+    };
+    const upper = (mStr || '').toUpperCase().trim();
+    let m = 1;
+    for (const [k, v] of Object.entries(monthsMap)) {
+      if (upper.includes(k)) {
+        m = v;
+        break;
+      }
+    }
+    const yrMatch = upper.match(/\b(20\d\d)\b/);
+    const yr = yrMatch ? parseInt(yrMatch[1], 10) : 2026;
+    return yr * 100 + m;
+  };
+
+  // Unique billing months from all invoices, strictly normalized to UPPERCASE
+  const rawMonthSet = new Set<string>();
+  invoices.forEach((inv) => {
+    if (inv.billingMonth && inv.billingMonth.trim()) {
+      rawMonthSet.add(inv.billingMonth.trim().toUpperCase());
+    }
+  });
+  if (currentMonthName) rawMonthSet.add(currentMonthName.toUpperCase().trim());
+  if (nextMonthName) rawMonthSet.add(nextMonthName.toUpperCase().trim());
+
+  const availableBillingMonths = Array.from(rawMonthSet).sort(
+    (a, b) => getMonthSortKey(a) - getMonthSortKey(b)
   );
-  if (!availableBillingMonths.includes(currentMonthName)) availableBillingMonths.push(currentMonthName);
-  if (!availableBillingMonths.includes(nextMonthName)) availableBillingMonths.push(nextMonthName);
 
   // Student role only sees their own tuition invoice (std-1)
   const baseInvoices =
@@ -562,7 +589,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     if (statusFilter === 'PAID' && inv.status !== 'PAID') return false;
     if (statusFilter === 'PENDING' && inv.status !== 'PENDING' && inv.status !== 'ISSUED') return false;
     if (statusFilter === 'OVERDUE' && inv.status !== 'OVERDUE') return false;
-    if (monthFilter !== 'ALL' && inv.billingMonth !== monthFilter) return false;
+    if (monthFilter !== 'ALL' && (inv.billingMonth || '').toUpperCase().trim() !== monthFilter.toUpperCase().trim()) return false;
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();

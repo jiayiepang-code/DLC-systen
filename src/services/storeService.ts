@@ -627,6 +627,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
       }
       return {
         ...inv,
+        billingMonth: bMonth,
         invoiceNumber: invNum,
         receiptNumber: invNum,
         referenceId: (inv.referenceId && inv.referenceId !== 'PENDING') ? inv.referenceId : invNum,
