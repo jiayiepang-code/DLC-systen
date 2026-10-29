@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v23',
+  STUDENTS: 'dlc_students_data_v24',
   CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v16',
@@ -300,6 +300,47 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
     return s;
   });
 
+  // Ensure students taking Full Subject have all core weekday classes enrolled
+  currentList = currentList.map((s) => {
+    const pkgLower = (s.packageId || '').toLowerCase();
+    const slotLower = (s.preferredTimeSlot || '').toLowerCase();
+    const isFullSubject =
+      pkgLower.includes('full') ||
+      pkgLower.includes('penuh') ||
+      slotLower.includes('4 subjects') ||
+      slotLower.includes('5 subjects') ||
+      slotLower.includes('mon-fri') ||
+      slotLower.includes('mon:bc, tue:bm') ||
+      s.id === 'std-axel' ||
+      normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('axelazel');
+
+    if (isFullSubject && s.level) {
+      const fullClasses = INITIAL_CLASSES.filter(
+        (c) => c.level === s.level && c.dayOfWeek >= 1 && c.dayOfWeek <= 5
+      );
+      if (fullClasses.length > 0 && fullClasses.length > (s.enrolledClasses?.length || 0)) {
+        return {
+          ...s,
+          enrolledClasses: fullClasses.map((c) => c.id),
+          enrolledSubjects: Array.from(
+            new Set(
+              fullClasses.map((c) => {
+                const sub = c.subject.toLowerCase();
+                if (sub.includes('cina') || sub.includes('(bc)')) return 'bc';
+                if (sub.includes('melayu') || sub.includes('(bm)')) return 'bm';
+                if (sub.includes('inggeris') || sub.includes('(bi)')) return 'bi';
+                if (sub.includes('math')) return 'math';
+                if (sub.includes('sc') || sub.includes('sains')) return 'sci';
+                return 'bc';
+              })
+            )
+          ),
+        };
+      }
+    }
+    return s;
+  });
+
   return deduplicateStudents(currentList);
 };
 
@@ -323,6 +364,7 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v20');
     localStorage.removeItem('dlc_students_data_v21');
     localStorage.removeItem('dlc_students_data_v22');
+    localStorage.removeItem('dlc_students_data_v23');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));

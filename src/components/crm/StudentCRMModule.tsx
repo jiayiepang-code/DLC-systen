@@ -147,7 +147,7 @@ const INITIAL_GOOGLE_SHEET_RESPONSES: GoogleFormResponseRow[] = [
     parentName: 'Alice Jalipin',
     parentPhone: '0135446154',
     email: 'axel.azel@dlc.edu.my',
-    selectedClassIds: ['cls-mon-1pm-p5-bc', 'cls-tue-1pm-p5-bm'],
+    selectedClassIds: ['cls-mon-1pm-p5-bc', 'cls-tue-1pm-p5-bm', 'cls-thu-1pm-p5-math', 'cls-fri-1pm-p5-sci'],
     imported: true,
     tuitionPackage: 'Sk Full Subject - RM280/month',
     subject: 'Bahasa Cina Chinese, Bahasa Melayu Malay, Matematik Mathematics, Sains Science',
@@ -1226,6 +1226,18 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         ? 'PHYSICAL'
         : defaultMode;
 
+      let assignedClassIds = [matchedClass ? matchedClass.id : 'cls-1'];
+      const isFullPackage =
+        rawPackage.toLowerCase().includes('full') ||
+        rawPackage.toLowerCase().includes('penuh') ||
+        (rawSubject.toLowerCase().includes('bahasa cina') && rawSubject.toLowerCase().includes('matematik'));
+      if (isFullPackage) {
+        const fullLevelClasses = classes.filter((c) => c.level === level && c.dayOfWeek >= 1 && c.dayOfWeek <= 5);
+        if (fullLevelClasses.length > 0) {
+          assignedClassIds = fullLevelClasses.map((c) => c.id);
+        }
+      }
+
       results.push({
         id: `gform-live-${defaultMode.toLowerCase()}-${r}-${rawName.replace(/\s+/g, '-').toLowerCase()}`,
         timestamp:
@@ -1242,7 +1254,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         parentName: rawParentName || 'Parent / Guardian',
         parentPhone: rawPhone || '+60 12-345 6789',
         email: `${emailPrefix}@gmail.com`,
-        selectedClassIds: [matchedClass ? matchedClass.id : 'cls-1'],
+        selectedClassIds: assignedClassIds,
         imported: false,
         tuitionPackage: rawPackage,
         subject: rawSubject,

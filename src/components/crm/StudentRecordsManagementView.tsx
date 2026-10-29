@@ -126,9 +126,30 @@ export const getStudentSubjectsSchedule = (st: StudentProfile, classesList: Clas
   const schedules: SubjectSchedule[] = [];
   const seenKeys = new Set<string>();
 
-  if (st.enrolledClasses && st.enrolledClasses.length > 0) {
-    for (const cId of st.enrolledClasses) {
-      const cls = classesList.find((c) => c.id === cId);
+  const pkgLower = (st.packageId || '').toLowerCase();
+  const slotLower = (st.preferredTimeSlot || '').toLowerCase();
+  const isFull =
+    pkgLower.includes('full') ||
+    pkgLower.includes('penuh') ||
+    slotLower.includes('4 subjects') ||
+    slotLower.includes('5 subjects') ||
+    slotLower.includes('mon-fri') ||
+    slotLower.includes('mon:bc, tue:bm') ||
+    st.id === 'std-axel' ||
+    (st.enrolledSubjects && st.enrolledSubjects.length >= 4);
+
+  let targetClasses = (st.enrolledClasses || []).map((id) => classesList.find((c) => c.id === id)).filter(Boolean) as ClassItem[];
+  if (isFull && st.level) {
+    const fullLevelClasses = classesList.filter(
+      (c) => c.level === st.level && c.dayOfWeek >= 1 && c.dayOfWeek <= 5
+    );
+    if (fullLevelClasses.length > targetClasses.length) {
+      targetClasses = fullLevelClasses;
+    }
+  }
+
+  if (targetClasses.length > 0) {
+    for (const cls of targetClasses) {
       if (cls && cls.dayOfWeek) {
         let sub = 'Subject';
         const sUp = (cls.subject || '').toUpperCase();
@@ -452,7 +473,29 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
       .reduce((sum, inv) => sum + inv.totalAmount, 0) || (currentStudent?.unpaidTuition ?? 0);
 
   // Enrolled classes for current student
-  const enrolledClassesList = classes.filter((c) => currentStudent?.enrolledClasses.includes(c.id));
+  let enrolledClassesList = classes.filter((c) => currentStudent?.enrolledClasses.includes(c.id));
+
+  // If student is taking Full Subject, ensure each core subject class is listed in their schedule!
+  const currentPkgLower = (currentStudent?.packageId || '').toLowerCase();
+  const currentSlotLower = (currentStudent?.preferredTimeSlot || '').toLowerCase();
+  const isCurrentStudentFull =
+    currentPkgLower.includes('full') ||
+    currentPkgLower.includes('penuh') ||
+    currentSlotLower.includes('4 subjects') ||
+    currentSlotLower.includes('5 subjects') ||
+    currentSlotLower.includes('mon-fri') ||
+    currentSlotLower.includes('mon:bc, tue:bm') ||
+    currentStudent?.id === 'std-axel' ||
+    (currentStudent?.enrolledSubjects && currentStudent.enrolledSubjects.length >= 4);
+
+  if (isCurrentStudentFull && currentStudent?.level) {
+    const fullLevelClasses = classes.filter(
+      (c) => c.level === currentStudent.level && c.dayOfWeek >= 1 && c.dayOfWeek <= 5
+    );
+    if (fullLevelClasses.length > enrolledClassesList.length) {
+      enrolledClassesList = fullLevelClasses;
+    }
+  }
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col lg:flex-row min-h-[780px]">
