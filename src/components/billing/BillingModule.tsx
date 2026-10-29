@@ -399,6 +399,63 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       const dueDate = dueDateStr || `${yCode}-${mCode}-07`;
       const paidDate = `${yCode}-${mCode}-05 10:00:00`;
 
+      // Generate standard item title: e.g. PRIMARY SINGLE SUBJECT - BC & MATHS (2 SUBJECTS)
+      // or ONLINE 1 TO 1 (RM70/HOUR) - BC & MATHS (2 SUBJECTS)
+      const subjList: string[] = (std.enrolledSubjects && std.enrolledSubjects.length > 0)
+        ? std.enrolledSubjects.map((s) => {
+            const up = s.toUpperCase().trim();
+            if (up === 'MATH' || up === 'MATHS' || up === 'MATHEMATICS') return 'MATHS';
+            if (up === 'BC' || up === 'CHINESE') return 'BC';
+            if (up === 'BM' || up === 'MALAY') return 'BM';
+            if (up === 'BI' || up === 'ENGLISH') return 'BI';
+            if (up === 'SC' || up === 'SCIENCE') return 'SC';
+            return up;
+          })
+        : [];
+      const subjStr = subjList.length > 0 ? subjList.join(' & ') : '';
+      const subjCountStr = subjList.length > 0 ? ` (${subjList.length} SUBJECT${subjList.length > 1 ? 'S' : ''})` : '';
+
+      const isOnline = std.tuitionMode === 'ONLINE' || (std.id && std.id.startsWith('std-onl-'));
+      let itemTitle = std.packageId || 'MONTHLY TUITION PACKAGE';
+      let itemQty = 1;
+      let itemUnit = fee;
+
+      if (isOnline) {
+        if (std.id === 'std-onl-ara' || studentFullName.includes('ARA MARJORIE')) {
+          itemTitle = 'ONLINE 1 TO 1 (RM70/HOUR) - BC & MATHS (2 SUBJECTS)';
+          itemQty = 2;
+          itemUnit = 70;
+        } else if (std.id === 'std-onl-maryam' || studentFullName.includes('MARYAM MEDINA')) {
+          itemTitle = 'ONLINE 1 TO 1 (RM70/HOUR) - BC & BI (2 SUBJECTS)';
+          itemQty = 2;
+          itemUnit = 70;
+        } else if (std.id === 'std-onl-logan' || studentFullName.includes('LOGAN DAVID')) {
+          itemTitle = 'ONLINE 1 TO 1 (RM50/HOUR) - BC (1 SUBJECT)';
+          itemQty = 1;
+          itemUnit = 50;
+        } else if (subjStr) {
+          itemTitle = `ONLINE 1 TO 1 - ${subjStr}${subjCountStr}`;
+        }
+      } else {
+        const pkgLow = (std.packageId || '').toLowerCase();
+        let base = 'PRIMARY SINGLE SUBJECT';
+        if (pkgLow.includes('sjkc-full') || (pkgLow.includes('full') && std.syllabus === 'SJKC')) {
+          base = 'SJKC FULL SUBJECT';
+        } else if (pkgLow.includes('sk-full') || pkgLow.includes('full')) {
+          base = 'SK FULL SUBJECT';
+        } else if (std.level && std.level.startsWith('FORM')) {
+          base = 'SECONDARY SINGLE SUBJECT';
+        }
+
+        if (subjStr) {
+          itemTitle = `${base} - ${subjStr}${subjCountStr}`;
+          itemQty = subjList.length || 1;
+          itemUnit = Math.round(fee / (subjList.length || 1));
+        } else if (std.packageId) {
+          itemTitle = std.packageId.toUpperCase();
+        }
+      }
+
       return {
         id: `inv-auto-${Date.now()}-${idx}-${std.id}`,
         invoiceNumber: invNumber,
@@ -424,9 +481,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         items: [
           {
             id: '1',
-            title: std.packageId || 'Monthly Tuition Package',
-            quantity: 1,
-            unitPrice: fee,
+            title: itemTitle,
+            quantity: itemQty,
+            unitPrice: itemUnit,
             totalPrice: fee,
           },
         ],

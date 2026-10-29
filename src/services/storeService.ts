@@ -20,10 +20,10 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v21',
+  STUDENTS: 'dlc_students_data_v22',
   CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v15',
+  INVOICES: 'dlc_invoices_data_v16',
   MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -583,6 +583,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v12');
     localStorage.removeItem('dlc_invoices_data_v13');
     localStorage.removeItem('dlc_invoices_data_v14');
+    localStorage.removeItem('dlc_invoices_data_v15');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
@@ -625,8 +626,42 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
         if (yrMatch) y = yrMatch[1];
         invNum = `DLC-INV-${y}-${m}${String(idx + 1).padStart(2, '0')}`;
       }
+
+      let invItems = inv.items;
+      let sTotal = inv.subtotalAmount;
+      let tTotal = inv.totalAmount;
+      const sName = (inv.studentName || '').toUpperCase();
+      if (inv.studentId === 'std-onl-ara' || sName.includes('ARA MARJORIE')) {
+        sTotal = 140.0;
+        tTotal = 140.0;
+        invItems = [
+          {
+            id: 'item-ara-1',
+            title: 'ONLINE 1 TO 1 (RM70/HOUR) - BC & MATHS (2 SUBJECTS)',
+            quantity: 2,
+            unitPrice: 70.0,
+            totalPrice: 140.0,
+          },
+        ];
+      } else if (inv.studentId === 'std-onl-maryam' || sName.includes('MARYAM MEDINA')) {
+        sTotal = 140.0;
+        tTotal = 140.0;
+        invItems = [
+          {
+            id: 'item-maryam-1',
+            title: 'ONLINE 1 TO 1 (RM70/HOUR) - BC & BI (2 SUBJECTS)',
+            quantity: 2,
+            unitPrice: 70.0,
+            totalPrice: 140.0,
+          },
+        ];
+      }
+
       return {
         ...inv,
+        items: invItems,
+        subtotalAmount: sTotal,
+        totalAmount: tTotal,
         billingMonth: bMonth,
         invoiceNumber: invNum,
         receiptNumber: invNum,
