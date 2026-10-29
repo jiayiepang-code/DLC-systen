@@ -293,11 +293,11 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
     setIsAddModalOpen(true);
   };
 
-  // Check form conflict in real-time
+  // Check form conflict in real-time (Tutor and Time slot overlap)
   const formConflict = classes.find(
     (c) =>
       c.dayOfWeek === formDayOfWeek &&
-      c.classroom.trim().toLowerCase() === formClassroom.trim().toLowerCase() &&
+      c.tutorName?.trim().toLowerCase() === formTutorName?.trim().toLowerCase() &&
       formStartTime < c.endTime &&
       c.startTime < formEndTime
   );
@@ -1352,10 +1352,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                                     }}
                                   >
                                     {/* Top Badges */}
-                                    <div className="flex items-center justify-between gap-1 mb-1.5">
-                                      <span className="font-mono text-[10px] font-black bg-black/25 px-1.5 py-0.5 rounded tracking-wide">
-                                        {cls.code}
-                                      </span>
+                                    <div className="flex items-center justify-end gap-1 mb-1.5">
                                       <span className="font-mono text-[10px] font-black bg-white/20 px-1.5 py-0.5 rounded">
                                         RM {cls.monthlyFeeMYR}/mo
                                       </span>
@@ -1369,15 +1366,11 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                                       {cls.subject}
                                     </div>
 
-                                    {/* Time & Venue */}
+                                    {/* Time & Tutor */}
                                     <div className="mt-2 pt-2 border-t border-white/20 space-y-1 text-[10px] text-white/95">
                                       <div className="flex items-center gap-1 font-semibold">
                                         <Clock className="w-3 h-3 text-white/80 flex-shrink-0" />
                                         <span>{cls.startTime} - {cls.endTime}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1 truncate text-white/85">
-                                        <MapPin className="w-3 h-3 text-white/80 flex-shrink-0" />
-                                        <span className="truncate">{cls.classroom}</span>
                                       </div>
                                       <div className="flex items-center gap-1 truncate text-white/85">
                                         <User className="w-3 h-3 text-white/80 flex-shrink-0" />
@@ -1631,7 +1624,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                                 className="text-[10px] font-bold px-2 py-0.5 rounded text-white shadow-2xs"
                                 style={{ backgroundColor: cls.colorCode }}
                               >
-                                {cls.code}
+                                {cls.subject}
                               </span>
                               <div className="flex items-center gap-2">
                                 <span className="text-xs font-bold text-slate-600 font-mono">
@@ -1659,7 +1652,6 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                             </div>
 
                             <h4 className="font-bold text-slate-900 text-sm leading-snug">{cls.name}</h4>
-                            <div className="text-xs text-blue-600 font-medium">{cls.subject}</div>
 
                             <div className="space-y-1.5 text-xs text-slate-500 pt-1">
                               <div className="flex items-center gap-1.5 font-medium text-slate-700">
@@ -1667,10 +1659,6 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                                 <span>
                                   {cls.startTime} - {cls.endTime} (2 Hours)
                                 </span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                                <span>{cls.classroom}</span>
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <User className="w-3.5 h-3.5 text-slate-400" />
@@ -1723,10 +1711,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded">
-                    {selectedClassForDetail.code}
-                  </span>
-                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded">
                     RM {selectedClassForDetail.monthlyFeeMYR}/mo
                   </span>
                 </div>
@@ -1772,12 +1757,10 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Venue & Tutor</span>
-                  <div className="font-extrabold text-slate-900 text-xs mt-0.5 truncate">
-                    {selectedClassForDetail.classroom}
-                  </div>
-                  <div className="text-[11px] text-slate-600 truncate">
-                    {selectedClassForDetail.tutorName}
+                  <span className="text-[10px] text-slate-400 font-bold uppercase block">Assigned Tutor (带班导师)</span>
+                  <div className="font-extrabold text-slate-900 text-xs mt-0.5 truncate flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                    <span>{selectedClassForDetail.tutorName}</span>
                   </div>
                 </div>
               </div>
@@ -1833,7 +1816,7 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                   </span>
                 </div>
 
-                {/* Enrolled List */}
+                {/* Enrolled List (Sorted A-Z & Capitalized) */}
                 <div className="space-y-2 max-h-44 overflow-y-auto">
                   {students
                     .filter(
@@ -1842,36 +1825,45 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                           selectedClassForDetail.enrolledStudentIds.includes(s.id)) ||
                         (s.enrolledClasses && s.enrolledClasses.includes(selectedClassForDetail.id))
                     )
-                    .map((s) => (
-                      <div
-                        key={s.id}
-                        className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 font-black text-xs flex items-center justify-center">
-                            {s.user.firstName.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-900 text-xs">
-                              {s.user.lastName} {s.user.firstName}
+                    .slice()
+                    .sort((a, b) => {
+                      const nameA = `${a.user.lastName || ''} ${a.user.firstName || ''}`.trim().toUpperCase();
+                      const nameB = `${b.user.lastName || ''} ${b.user.firstName || ''}`.trim().toUpperCase();
+                      return nameA.localeCompare(nameB);
+                    })
+                    .map((s) => {
+                      const fullName = `${s.user.lastName || ''} ${s.user.firstName || ''}`.trim().toUpperCase();
+                      return (
+                        <div
+                          key={s.id}
+                          className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 font-black text-xs flex items-center justify-center">
+                              {s.user.firstName ? s.user.firstName.charAt(0).toUpperCase() : 'S'}
                             </div>
-                            <div className="text-[10px] text-slate-500 font-mono">
-                              {s.studentCode} • {s.schoolName}
+                            <div>
+                              <div className="font-black uppercase tracking-wide text-slate-900 text-xs">
+                                {fullName}
+                              </div>
+                              <div className="text-[10px] text-slate-500 font-mono">
+                                {s.studentCode} • {s.schoolName}
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        {currentRole !== 'STUDENT' && (
-                          <button
-                            onClick={() => handleManualUnenroll(selectedClassForDetail, s.id)}
-                            className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                            title="Remove student from class"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                          {currentRole !== 'STUDENT' && (
+                            <button
+                              onClick={() => handleManualUnenroll(selectedClassForDetail, s.id)}
+                              className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                              title="Remove student from class"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
 
                   {students.filter(
                     (s) =>
@@ -1891,9 +1883,9 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                     <select
                       value={manualEnrollStudentId}
                       onChange={(e) => setManualEnrollStudentId(e.target.value)}
-                      className="w-full sm:flex-1 p-2 rounded-xl border border-slate-200 bg-white text-slate-900 font-medium text-xs outline-none"
+                      className="w-full sm:flex-1 p-2 rounded-xl border border-slate-200 bg-white text-slate-900 font-bold uppercase text-xs outline-none"
                     >
-                      <option value="">-- Select Student to Enroll (选择学生) --</option>
+                      <option value="">-- SELECT STUDENT TO ENROLL (选择学生) --</option>
                       {students
                         .filter(
                           (s) =>
@@ -1903,11 +1895,20 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                               (s.enrolledClasses && s.enrolledClasses.includes(selectedClassForDetail.id))
                             )
                         )
-                        .map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.user.lastName} {s.user.firstName} ({s.studentCode})
-                          </option>
-                        ))}
+                        .slice()
+                        .sort((a, b) => {
+                          const nameA = `${a.user.lastName || ''} ${a.user.firstName || ''}`.trim().toUpperCase();
+                          const nameB = `${b.user.lastName || ''} ${b.user.firstName || ''}`.trim().toUpperCase();
+                          return nameA.localeCompare(nameB);
+                        })
+                        .map((s) => {
+                          const fullName = `${s.user.lastName || ''} ${s.user.firstName || ''}`.trim().toUpperCase();
+                          return (
+                            <option key={s.id} value={s.id}>
+                              {fullName} ({s.studentCode})
+                            </option>
+                          );
+                        })}
                     </select>
 
                     <button
@@ -3017,31 +3018,17 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Classroom Venue</label>
-                  <select
-                    value={editingClass.classroom}
-                    onChange={(e) => setEditingClass({ ...editingClass, classroom: e.target.value })}
-                    className="w-full p-2 rounded-xl border border-slate-200 font-medium"
-                  >
-                    {PRESET_ROOMS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Assigned Tutor</label>
-                  <select
-                    value={editingClass.tutorName}
-                    onChange={(e) => setEditingClass({ ...editingClass, tutorName: e.target.value })}
-                    className="w-full p-2 rounded-xl border border-slate-200 font-medium"
-                  >
-                    {PRESET_TUTORS.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">Assigned Tutor (带班导师)</label>
+                <select
+                  value={editingClass.tutorName}
+                  onChange={(e) => setEditingClass({ ...editingClass, tutorName: e.target.value })}
+                  className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-900 bg-white"
+                >
+                  {PRESET_TUTORS.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -3102,26 +3089,33 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
       )}
 
       {/* ========================================================
-          ADD CLASS SCHEDULE MODAL (手动添加排课表单)
+          ADD CLASS SCHEDULE MODAL (手动添加排课表单 - DLC REDESIGN)
           ======================================================== */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
-          <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <span className="p-2 bg-blue-500/20 text-blue-400 rounded-lg">
-                  <CalendarIcon className="w-4 h-4" />
-                </span>
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-md p-3 sm:p-6 overflow-y-auto flex items-center justify-center animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200/90 overflow-hidden my-auto animate-in zoom-in-95">
+            {/* Header: DLC signature deep navy gradient */}
+            <div className="bg-gradient-to-r from-[#0f2b5c] via-[#163b7c] to-[#0f2b5c] text-white px-6 py-5 flex items-center justify-between border-b border-blue-900/40 relative overflow-hidden">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center text-blue-200 shadow-inner">
+                  <CalendarIcon className="w-5 h-5 text-blue-200" />
+                </div>
                 <div>
-                  <h3 className="font-bold text-sm">Add Class Schedule (添加排课时间表)</h3>
-                  <p className="text-[11px] text-slate-400">
-                    Schedule weekly recurring tuition sessions with automatic conflict checking.
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-black text-base text-white tracking-tight">Add Class Schedule</h3>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-500/25 text-blue-200 border border-blue-400/30">
+                      添加排课时间表
+                    </span>
+                  </div>
+                  <p className="text-xs text-blue-200/80 mt-0.5">
+                    Schedule weekly recurring tuition sessions with automatic tutor allocation.
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3129,20 +3123,21 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
 
             <form onSubmit={handleSaveSchedule} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
               {formConflict && (
-                <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-900 flex items-start gap-2.5">
+                <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 text-amber-950 flex items-start gap-3 shadow-2xs">
                   <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold text-[11px]">Room / Time Overlap Detected! (排课冲突警告)</div>
+                    <div className="font-extrabold text-[11px] text-amber-900">Tutor Time Overlap Detected (排课冲突警告)</div>
                     <div className="text-[11px] text-amber-800 mt-0.5">
-                      This time overlaps with <strong>"{formConflict.name}"</strong> ({formConflict.startTime} - {formConflict.endTime}) in <strong>{formConflict.classroom}</strong>.
+                      <strong>{formConflict.tutorName}</strong> is already scheduled for <strong>"{formConflict.name}"</strong> ({formConflict.startTime} - {formConflict.endTime}).
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Class Name & Subject */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1">
                     Class Name (课程班级全称) *
                   </label>
                   <input
@@ -3150,14 +3145,14 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                     required
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
-                    placeholder="e.g. Primary 6 SJKC Bahasa Cina Mastery"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 font-semibold focus:ring-2 focus:ring-blue-500 outline-none"
+                    placeholder="e.g. Primary 5 SJKC Bahasa Cina"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white text-slate-900 font-bold text-xs focus:ring-2 focus:ring-[#0f2b5c] focus:border-transparent outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Subject & Category (科目方向) *
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1">
+                    Subject & Focus (科目方向) *
                   </label>
                   <input
                     type="text"
@@ -3165,18 +3160,18 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                     value={formSubject}
                     onChange={(e) => setFormSubject(e.target.value)}
                     placeholder="e.g. Bahasa Cina Chinese (BC)"
-                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 focus:bg-white text-slate-900 font-bold text-xs focus:ring-2 focus:ring-[#0f2b5c] focus:border-transparent outline-none transition"
                   />
                 </div>
               </div>
 
               {/* Day Selection & 1-Click Center Presets */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+              <div className="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-slate-700">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700">
                     Day of the Week (上课星期)
                   </label>
-                  <span className="text-[10px] text-blue-600 font-semibold">1-Click Center Presets:</span>
+                  <span className="text-[10px] text-blue-700 font-extrabold">1-Click Presets:</span>
                 </div>
 
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -3190,13 +3185,13 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                         setFormName(`${s.day.split(' ')[0]} - ${s.name}`);
                         setFormColorCode(s.color);
                       }}
-                      className={`px-2 py-1.5 rounded-lg text-[10px] font-bold text-left transition border ${
+                      className={`px-2 py-2 rounded-xl text-[10px] font-bold text-left transition border cursor-pointer ${
                         formDayOfWeek === s.dayOfWeek
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-[#0f2b5c] text-white border-[#0f2b5c] shadow-xs'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100/80 hover:border-slate-300'
                       }`}
                     >
-                      <div className="truncate">{s.day.split(' ')[0]}</div>
+                      <div className="truncate font-black">{s.day.split(' ')[0]}</div>
                       <div className="truncate text-[9px] opacity-80">{s.shortName}</div>
                     </button>
                   ))}
@@ -3206,10 +3201,10 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
               {/* Time Slots Selection */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11px] font-bold text-slate-700">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700">
                     Time Slot (2-Hour Sessions • 上课时间段)
                   </label>
-                  <span className="text-[10px] text-slate-500">Pick standard 2-hour slot:</span>
+                  <span className="text-[10px] text-slate-400 font-medium">Standard 2-hour slots:</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   {OFFICIAL_TIME_SLOTS.map((ts) => (
@@ -3220,99 +3215,97 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                         setFormStartTime(ts.startTime);
                         setFormEndTime(ts.endTime);
                       }}
-                      className={`p-2 rounded-xl text-center text-[10px] font-bold transition border ${
+                      className={`p-2 rounded-xl text-center text-[10px] font-bold transition border cursor-pointer ${
                         formStartTime === ts.startTime && formEndTime === ts.endTime
-                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
-                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                          ? 'bg-[#0f2b5c] text-white border-[#0f2b5c] shadow-xs'
+                          : 'bg-slate-50/80 hover:bg-slate-100 text-slate-700 border-slate-200'
                       }`}
                     >
                       <Clock className="w-3 h-3 mx-auto mb-0.5 opacity-80" />
-                      <div>{ts.startTime} - {ts.endTime}</div>
+                      <div className="font-mono font-bold">{ts.startTime} - {ts.endTime}</div>
                     </button>
                   ))}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">Start Time</label>
+                    <label className="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Start Time</label>
                     <input
                       type="time"
                       value={formStartTime}
                       onChange={(e) => setFormStartTime(e.target.value)}
-                      className="w-full p-2 rounded-xl border border-slate-200 font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-[#0f2b5c]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 mb-1">End Time</label>
+                    <label className="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">End Time</label>
                     <input
                       type="time"
                       value={formEndTime}
                       onChange={(e) => setFormEndTime(e.target.value)}
-                      className="w-full p-2 rounded-xl border border-slate-200 font-mono font-bold"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold text-xs bg-white text-slate-900 outline-none focus:ring-2 focus:ring-[#0f2b5c]"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Classroom & Tutor */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Assigned Tutor (No venue shown) & Max Capacity */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Classroom (课室地点)
-                  </label>
-                  <select
-                    value={formClassroom}
-                    onChange={(e) => setFormClassroom(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 text-slate-900 font-medium"
-                  >
-                    {PRESET_ROOMS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1">
                     Assigned Tutor (带班导师)
                   </label>
                   <select
                     value={formTutorName}
                     onChange={(e) => setFormTutorName(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-200 text-slate-900 font-medium"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 font-bold text-xs bg-white outline-none focus:ring-2 focus:ring-[#0f2b5c]"
                   >
                     {PRESET_TUTORS.map((t) => (
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
                 </div>
+
+                <div>
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1">
+                    Student Capacity (班级容量上限)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={formMaxCapacity}
+                    onChange={(e) => setFormMaxCapacity(Number(e.target.value) || 20)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold text-xs bg-white outline-none focus:ring-2 focus:ring-[#0f2b5c]"
+                  />
+                </div>
               </div>
 
-              {/* Fee, Capacity, Color */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {/* Fee & Theme Badge Color */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[11px] font-bold text-slate-700">
-                      Fee (MYR/mo)
+                    <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700">
+                      Fee (MYR/mo 学费)
                     </label>
                     <div className="flex gap-1">
                       <button
                         type="button"
                         onClick={() => setFormMonthlyFee(100)}
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 hover:bg-blue-200"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800 hover:bg-blue-200 transition cursor-pointer"
                       >
                         RM 100
                       </button>
                       <button
                         type="button"
                         onClick={() => setFormMonthlyFee(360)}
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer"
                       >
                         RM 360
                       </button>
                       <button
                         type="button"
                         onClick={() => setFormMonthlyFee(450)}
-                        className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 hover:bg-purple-200"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-purple-100 text-purple-800 hover:bg-purple-200 transition cursor-pointer"
                       >
                         RM 450
                       </button>
@@ -3324,35 +3317,22 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                     required
                     value={formMonthlyFee}
                     onChange={(e) => setFormMonthlyFee(Number(e.target.value) || 0)}
-                    className="w-full p-2 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold text-xs bg-white outline-none focus:ring-2 focus:ring-[#0f2b5c]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Capacity (课室容量上限)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={formMaxCapacity}
-                    onChange={(e) => setFormMaxCapacity(Number(e.target.value) || 20)}
-                    className="w-full p-2 rounded-xl border border-slate-200 text-slate-900 font-mono focus:ring-2 focus:ring-blue-500 outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  <label className="block text-[11px] font-black uppercase tracking-wider text-slate-700 mb-1">
                     Badge Color (班级主题色)
                   </label>
-                  <div className="flex items-center gap-1.5 pt-1">
+                  <div className="flex items-center gap-2 pt-1.5">
                     {PRESET_COLORS.map((c) => (
                       <button
                         type="button"
                         key={c.value}
                         onClick={() => setFormColorCode(c.value)}
-                        className={`w-6 h-6 rounded-full transition-transform ${
-                          formColorCode === c.value ? 'ring-2 ring-slate-900 scale-110' : 'opacity-80 hover:opacity-100'
+                        className={`w-7 h-7 rounded-full transition-transform cursor-pointer shadow-2xs ${
+                          formColorCode === c.value ? 'ring-2 ring-slate-900 ring-offset-2 scale-110' : 'opacity-80 hover:opacity-100 hover:scale-105'
                         }`}
                         style={{ backgroundColor: c.value }}
                         title={c.name}
@@ -3367,13 +3347,13 @@ export const TimetableModule: React.FC<TimetableModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs transition cursor-pointer"
+                  className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                  className="px-6 py-2.5 bg-[#0f2b5c] hover:bg-[#163b7c] text-white font-extrabold text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add to Timetable Schedule (确认加入时间表)</span>
