@@ -71,31 +71,77 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       .trim();
   };
 
-  // Helper: Format receipt number strictly as DLC-2026-01
+  // Helper: Format receipt number strictly according to invoice number
   const formatReceiptNo = (inv?: InvoiceRecord | null): string => {
-    if (!inv) return `DLC-${new Date().getFullYear()}-01`;
-    const year = new Date().getFullYear();
-    if (inv.receiptNumber) {
-      const dlcMatch = inv.receiptNumber.match(/^DLC-(\d{4})-(\d+)$/i);
-      if (dlcMatch) {
-        return `DLC-${dlcMatch[1]}-${String(dlcMatch[2]).padStart(2, '0')}`;
-      }
-      const numMatch = inv.receiptNumber.match(/(\d+)$/);
-      if (numMatch) {
-        const n = parseInt(numMatch[1], 10);
-        const seq = (n % 100) || 1;
-        return `DLC-${year}-${String(seq).padStart(2, '0')}`;
+    if (!inv) return 'DLC-INV-2026-0801';
+    if (inv.invoiceNumber && inv.invoiceNumber.trim()) {
+      return inv.invoiceNumber.trim();
+    }
+    if (inv.receiptNumber && inv.receiptNumber.trim()) {
+      return inv.receiptNumber.trim();
+    }
+    return 'DLC-INV-2026-0801';
+  };
+
+  // Helper: Get strictly accurate date based on billing month
+  const getInvoiceDateForDisplay = (inv?: InvoiceRecord | null): string => {
+    if (!inv) return '2026-11-05';
+    const bMonth = (inv.billingMonth || '').toUpperCase();
+    const monthsMap: Record<string, string> = {
+      JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
+      MAY: '05', JUNE: '06', JULY: '07', AUGUST: '08',
+      SEPTEMBER: '09', OCTOBER: '10', NOVEMBER: '11', DECEMBER: '12',
+    };
+    let y = '2026';
+    const yrMatch = bMonth.match(/\b(20\d\d)\b/);
+    if (yrMatch) y = yrMatch[1];
+    let m = '11';
+    for (const [mName, mNum] of Object.entries(monthsMap)) {
+      if (bMonth.includes(mName)) {
+        m = mNum;
+        break;
       }
     }
-    if (inv.invoiceNumber) {
-      const numMatch = inv.invoiceNumber.match(/(\d+)$/);
-      if (numMatch) {
-        const n = parseInt(numMatch[1], 10);
-        const seq = (n % 100) || 1;
-        return `DLC-${year}-${String(seq).padStart(2, '0')}`;
+
+    if (inv.paidAt && inv.paidAt.trim()) {
+      const pDate = inv.paidAt.trim().split(' ')[0];
+      if (pDate.startsWith(`${y}-${m}`)) {
+        return pDate;
       }
     }
-    return `DLC-${year}-01`;
+    if (inv.issueDate && inv.issueDate.trim()) {
+      const iDate = inv.issueDate.trim().split(' ')[0];
+      if (iDate.startsWith(`${y}-${m}`)) {
+        return iDate;
+      }
+    }
+    return `${y}-${m}-05`;
+  };
+
+  // Helper: Format invoice number as DLC-INV-YYYY-MMNN e.g. DLC-INV-2026-0801, DLC-INV-2026-1101
+  const formatDlcInvoiceNumber = (billingMonthStr: string, index1Based: number): string => {
+    const monthsMap: Record<string, string> = {
+      JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
+      MAY: '05', JUNE: '06', JULY: '07', AUGUST: '08',
+      SEPTEMBER: '09', OCTOBER: '10', NOVEMBER: '11', DECEMBER: '12',
+    };
+    const upper = (billingMonthStr || '').toUpperCase().trim();
+    let monthCode = '11';
+    for (const [mName, mNum] of Object.entries(monthsMap)) {
+      if (upper.includes(mName)) {
+        monthCode = mNum;
+        break;
+      }
+    }
+    let yearNum = '2026';
+    const yrMatch = upper.match(/\b(20\d\d)\b/);
+    if (yrMatch) {
+      yearNum = yrMatch[1];
+    } else {
+      yearNum = String(new Date().getFullYear());
+    }
+    const seqStr = String(index1Based).padStart(2, '0');
+    return `DLC-INV-${yearNum}-${monthCode}${seqStr}`;
   };
 
   // Helper: Format amount in words
@@ -326,19 +372,38 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       return;
     }
 
-    const year = new Date().getFullYear();
     const newInvoices: InvoiceRecord[] = missingStudents.map((std, idx) => {
-      const seq = String(invoices.length + idx + 1).padStart(2, '0');
+      const invNumber = formatDlcInvoiceNumber(targetMonth, idx + 1);
       const cleanParentName = std.parentName || 'Parent / Guardian';
       const fee = std.monthlyFee || 100;
       const studentFullName = `${std.user.firstName} ${std.user.lastName || ''}`.trim();
-      const issueDate = dueDateStr.substring(0, 7) + '-01';
+
+      const monthsMap: Record<string, string> = {
+        JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
+        MAY: '05', JUNE: '06', JULY: '07', AUGUST: '08',
+        SEPTEMBER: '09', OCTOBER: '10', NOVEMBER: '11', DECEMBER: '12',
+      };
+      const upper = (targetMonth || '').toUpperCase().trim();
+      let mCode = '11';
+      for (const [mName, mNum] of Object.entries(monthsMap)) {
+        if (upper.includes(mName)) {
+          mCode = mNum;
+          break;
+        }
+      }
+      let yCode = '2026';
+      const yrMatch = upper.match(/\b(20\d\d)\b/);
+      if (yrMatch) yCode = yrMatch[1];
+
+      const issueDate = `${yCode}-${mCode}-01`;
+      const dueDate = dueDateStr || `${yCode}-${mCode}-07`;
+      const paidDate = `${yCode}-${mCode}-05 10:00:00`;
 
       return {
         id: `inv-auto-${Date.now()}-${idx}-${std.id}`,
-        invoiceNumber: `DLC-INV-${Date.now().toString().slice(-4)}${String(idx + 1).padStart(2, '0')}`,
-        receiptNumber: `DLC-${year}-${seq}`,
-        referenceId: 'PENDING',
+        invoiceNumber: invNumber,
+        receiptNumber: invNumber,
+        referenceId: invNumber,
         payerName: cleanParentName,
         studentId: std.id,
         studentName: studentFullName,
@@ -346,7 +411,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         parentPhone: std.parentPhone || std.user.phoneNumber || '+60 11-6861 9946',
         billingMonth: targetMonth,
         issueDate,
-        dueDate: dueDateStr || `${dueDateStr.substring(0, 7)}-07`,
+        dueDate,
+        paidAt: paidDate,
         subtotalAmount: fee,
         discountAmount: 0,
         taxAmount: 0,
@@ -646,7 +712,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     const paymentMethodDisplay = invoice.paymentMethod === 'CASH'
       ? 'CASH PAYMENT'
       : (bankName ? `FPX ONLINE BANKING (${bankName})` : 'FPX ONLINE BANKING');
-    const cleanDateDisplay = (invoice.paidAt || '2026-08-05').split(' ')[0];
+    const cleanDateDisplay = getInvoiceDateForDisplay(invoice);
 
     pdf.setFontSize(8);
     pdf.setFont('helvetica', 'bold');
@@ -660,7 +726,10 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     pdf.text('Reference ID: ', 15, 73);
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(15, 23, 42);
-    pdf.text(invoice.referenceId || invoice.invoiceNumber, 38, 73);
+    const refIdDisplay = (invoice.referenceId && invoice.referenceId !== 'PENDING')
+      ? invoice.referenceId
+      : invoice.invoiceNumber;
+    pdf.text(refIdDisplay, 38, 73);
 
     pdf.setFont('helvetica', 'bold');
     pdf.setTextColor(71, 85, 105);
@@ -794,15 +863,16 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   };
 
   const handleConfirmGenerateReceipt = (andDownloadPdf: boolean) => {
-    const year = new Date().getFullYear();
-    const nextSeq = String(invoices.length + 1).padStart(2, '0');
-    const assignedReceiptNo = formReceiptNumber.trim() || `DLC-${year}-${nextSeq}`;
-    const assignedRefId = formReferenceId.trim() || `REF-${Date.now().toString().slice(-8)}`;
+    const targetMonthStr = formatBillingMonthDisplay(formBillingMonth);
+    const existingInMonth = invoices.filter((i) => (i.billingMonth || '').toUpperCase() === targetMonthStr.toUpperCase()).length;
+    const assignedInvNo = formatDlcInvoiceNumber(targetMonthStr, existingInMonth + 1);
+    const assignedReceiptNo = formReceiptNumber.trim() || assignedInvNo;
+    const assignedRefId = formReferenceId.trim() || assignedInvNo;
     const assignedPayerName = formPayerName.trim() || formParentName.trim() || formStudentName.trim();
 
     const newInvoice: InvoiceRecord = {
       id: `inv-${Date.now()}`,
-      invoiceNumber: `DLC-INV-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: assignedInvNo,
       receiptNumber: assignedReceiptNo,
       referenceId: assignedRefId,
       payerName: assignedPayerName,
@@ -810,15 +880,15 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       studentName: formStudentName.trim() || 'LOGAN',
       parentName: formParentName.trim() || 'ADELIA GEORGE GELIM',
       parentPhone: formParentPhone.trim() || '+60 19-860 8412',
-      billingMonth: formatBillingMonthDisplay(formBillingMonth),
-      issueDate: formBillingDate || new Date().toISOString().split('T')[0],
-      dueDate: formBillingDate || new Date().toISOString().split('T')[0],
+      billingMonth: targetMonthStr,
+      issueDate: formBillingDate || getInvoiceDateForDisplay({ billingMonth: targetMonthStr } as InvoiceRecord),
+      dueDate: formBillingDate || getInvoiceDateForDisplay({ billingMonth: targetMonthStr } as InvoiceRecord),
       subtotalAmount: formSubtotal,
       discountAmount: 0,
       taxAmount: 0,
       totalAmount: formSubtotal,
       status: 'PAID',
-      paidAt: formPaidAt || new Date().toISOString().replace('T', ' ').substring(0, 19),
+      paidAt: formPaidAt || `${getInvoiceDateForDisplay({ billingMonth: targetMonthStr } as InvoiceRecord)} 10:00:00`,
       paymentMethod: formPaymentMethod,
       recipientBank: formPaymentMethod === 'CASH' ? '' : (formRecipientBank.trim() || 'CIMB'),
       notes: formNotes.trim(),
@@ -1673,7 +1743,11 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-6 text-slate-600">
                     <div>
                       <strong className="font-bold text-slate-700">Reference ID: </strong>
-                      <span className="font-mono text-slate-900">{activeReceiptInvoice.referenceId || activeReceiptInvoice.invoiceNumber}</span>
+                      <span className="font-mono text-slate-900">
+                        {activeReceiptInvoice.referenceId && activeReceiptInvoice.referenceId !== 'PENDING'
+                          ? activeReceiptInvoice.referenceId
+                          : activeReceiptInvoice.invoiceNumber}
+                      </span>
                     </div>
                     <div className="sm:text-right">
                       <strong className="font-bold text-slate-700">Payment Method: </strong>
@@ -1691,7 +1765,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     </div>
                     <div className="sm:text-right">
                       <strong className="font-bold text-slate-700">Date: </strong>
-                      <span className="text-slate-900 font-semibold font-mono">{(activeReceiptInvoice.paidAt || '2026-08-05').split(' ')[0]}</span>
+                      <span className="text-slate-900 font-semibold font-mono">{getInvoiceDateForDisplay(activeReceiptInvoice)}</span>
                     </div>
                   </div>
                 </div>
@@ -2006,7 +2080,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                   />
                 </th>
                 <th className="py-3.5 px-4">{t.billing.invoiceNo}</th>
-                <th className="py-3.5 px-4">Reference ID (参考编号)</th>
                 <th className="py-3.5 px-4">{t.billing.student}</th>
                 <th className="py-3.5 px-4">{t.billing.amount}</th>
                 <th className="py-3.5 px-4">{t.billing.dueDate}</th>
@@ -2048,14 +2121,9 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     </td>
                     <td className="py-4 px-4 font-mono font-bold text-slate-900">
                       <div>{inv.invoiceNumber}</div>
-                      {inv.receiptNumber && (
+                      {inv.receiptNumber && inv.receiptNumber !== inv.invoiceNumber && (
                         <div className="text-[10px] text-slate-400 font-sans">{inv.receiptNumber}</div>
                       )}
-                    </td>
-                    <td className="py-4 px-4 font-mono">
-                      <span className="bg-white/90 text-slate-800 font-bold px-2 py-1 rounded border border-slate-200 text-xs shadow-2xs">
-                        {inv.referenceId || inv.invoiceNumber}
-                      </span>
                     </td>
                     <td className="py-4 px-4">
                       <div className="font-bold text-slate-900">{inv.studentName}</div>

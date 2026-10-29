@@ -23,7 +23,7 @@ const STORAGE_KEYS = {
   STUDENTS: 'dlc_students_data_v20',
   CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v12',
+  INVOICES: 'dlc_invoices_data_v14',
   MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -580,6 +580,8 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v9');
     localStorage.removeItem('dlc_invoices_data_v10');
     localStorage.removeItem('dlc_invoices_data_v11');
+    localStorage.removeItem('dlc_invoices_data_v12');
+    localStorage.removeItem('dlc_invoices_data_v13');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
@@ -588,32 +590,51 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     }
     const parsed = JSON.parse(raw);
     const hasLegacy = Array.isArray(parsed) && parsed.some((p: InvoiceRecord) =>
-      p.id === 'inv-emma-1' || p.id === 'inv-1' || p.id === 'inv-2' || p.id === 'inv-3'
+      p.id === 'inv-emma-1' || p.id === 'inv-1' || p.id === 'inv-2' || p.id === 'inv-3' ||
+      /DLC-INV-\d{6}$/.test(p.invoiceNumber)
     );
     if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
       localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
       return INITIAL_INVOICES;
     }
 
-    // Ensure all INITIAL_INVOICES (including online student invoices) are present
+    // Ensure all INITIAL_INVOICES are present
     const missingInvoices = INITIAL_INVOICES.filter(
       (init) => !parsed.some((p: InvoiceRecord) => p.id === init.id)
     );
     let invoiceList = missingInvoices.length > 0 ? [...parsed, ...missingInvoices] : parsed;
-    if (missingInvoices.length > 0) {
-      localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(invoiceList));
-    }
 
-    return invoiceList.map((inv: InvoiceRecord) => {
-      if (inv.notes && (inv.notes.startsWith('PAID IN FULL') || inv.notes.startsWith('PACKAGE FEE') || inv.notes.includes('Monthly tuition fee for'))) {
-        const bMonth = (inv.billingMonth || 'AUGUST 2026').toUpperCase();
-        return {
-          ...inv,
-          notes: bMonth.includes('TUITION FEE') ? bMonth : `${bMonth} TUITION FEE`,
+    // Normalization safeguard: ensure every invoice strictly has receiptNumber === invoiceNumber
+    // and invoiceNumber formatted as DLC-INV-YYYY-MMNN
+    const cleaned = invoiceList.map((inv: InvoiceRecord, idx: number) => {
+      const bMonth = (inv.billingMonth || 'NOVEMBER 2026').toUpperCase();
+      let invNum = inv.invoiceNumber;
+      if (!invNum || /DLC-INV-\d{6}$/.test(invNum)) {
+        const monthsMap: Record<string, string> = {
+          JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
+          MAY: '05', JUNE: '06', JULY: '07', AUGUST: '08',
+          SEPTEMBER: '09', OCTOBER: '10', NOVEMBER: '11', DECEMBER: '12',
         };
+        let m = '11';
+        for (const [mName, mCode] of Object.entries(monthsMap)) {
+          if (bMonth.includes(mName)) { m = mCode; break; }
+        }
+        let y = '2026';
+        const yrMatch = bMonth.match(/\b(20\d\d)\b/);
+        if (yrMatch) y = yrMatch[1];
+        invNum = `DLC-INV-${y}-${m}${String(idx + 1).padStart(2, '0')}`;
       }
-      return inv;
+      return {
+        ...inv,
+        invoiceNumber: invNum,
+        receiptNumber: invNum,
+        referenceId: (inv.referenceId && inv.referenceId !== 'PENDING') ? inv.referenceId : invNum,
+        notes: bMonth.includes('TUITION FEE') ? bMonth : `${bMonth} TUITION FEE`,
+      };
     });
+
+    localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(cleaned));
+    return cleaned;
   } catch {
     return INITIAL_INVOICES;
   }
