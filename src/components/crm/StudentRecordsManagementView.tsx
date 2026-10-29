@@ -202,6 +202,29 @@ export const getFirstFourDates = (year: number, monthIndex: number, dayOfWeek: n
   return dates.map((d) => `${d} ${monthShort}`);
 };
 
+export const getDisplaySubjectName = (cls: { subject?: string; name?: string }): string => {
+  if (cls.subject && cls.subject.trim().length > 0) {
+    const s = cls.subject.trim();
+    const sLow = s.toLowerCase();
+    if (sLow === 'bc' || sLow.includes('bahasa cina') || sLow.includes('(bc)')) return 'Bahasa Cina (BC)';
+    if (sLow === 'math' || sLow === 'maths' || sLow.includes('mathematics') || sLow.includes('matematik') || sLow.includes('(maths)')) return 'Mathematics (Maths)';
+    if (sLow === 'bi' || sLow === 'eng' || sLow.includes('bahasa inggeris') || sLow.includes('english') || sLow.includes('(bi)')) return 'Bahasa Inggeris (BI)';
+    if (sLow === 'bm' || sLow.includes('bahasa melayu') || sLow.includes('malay') || sLow.includes('(bm)')) return 'Bahasa Melayu (BM)';
+    if (sLow === 'sc' || sLow === 'sci' || sLow.includes('sains') || sLow.includes('science') || sLow.includes('(sc)')) return 'Sains (SC)';
+    return s;
+  }
+  if (cls.name) {
+    const n = cls.name;
+    if (n.includes('Bahasa Cina') || n.includes('(BC)')) return 'Bahasa Cina (BC)';
+    if (n.includes('Mathematics') || n.includes('Maths') || n.includes('(Maths)')) return 'Mathematics (Maths)';
+    if (n.includes('Bahasa Inggeris') || n.includes('English') || n.includes('(BI)')) return 'Bahasa Inggeris (BI)';
+    if (n.includes('Bahasa Melayu') || n.includes('(BM)')) return 'Bahasa Melayu (BM)';
+    if (n.includes('Sains') || n.includes('Science') || n.includes('(SC)')) return 'Sains (SC)';
+    return n;
+  }
+  return 'Bahasa Cina (BC)';
+};
+
 export const formatLevelName = (level?: string): string => {
   if (!level) return 'Darjah 1';
   if (level.includes('TADIKA')) return 'Tadika';
@@ -1249,35 +1272,19 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                   {enrolledClassesList.map((cls) => (
                     <div
                       key={cls.id}
-                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-2 relative overflow-hidden"
+                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs relative overflow-hidden"
                     >
                       <div
                         className="absolute left-0 top-0 bottom-0 w-1.5"
                         style={{ backgroundColor: cls.colorCode || '#2563eb' }}
                       />
                       <div className="pl-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                            {cls.code}
-                          </span>
-                          <span className="text-xs font-bold text-slate-900 font-mono">
-                            RM {cls.monthlyFeeMYR}/mo
-                          </span>
+                        <h4 className="text-sm font-black text-slate-900">
+                          {getDisplaySubjectName(cls)}
+                        </h4>
+                        <div className="text-xs text-slate-600 font-semibold mt-1">
+                          {cls.dayName} {cls.startTime} - {cls.endTime}
                         </div>
-
-                        <h4 className="text-sm font-black text-slate-900 mt-1">{cls.name}</h4>
-
-                        <div className="text-xs text-slate-500 space-y-1 mt-2">
-                          <div className="flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            <span>
-                              {cls.dayName} {cls.startTime} - {cls.endTime}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{cls.tutorName}</span>
-                          </div>
 
                           {cls.meetingUrl && (
                             <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
@@ -1310,7 +1317,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                               </div>
                             </div>
                           )}
-                        </div>
                       </div>
                     </div>
                   ))}
