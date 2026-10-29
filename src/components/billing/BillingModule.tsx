@@ -83,9 +83,27 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     return 'DLC-INV-2026-0801';
   };
 
-  // Helper: Get strictly accurate date based on billing month
+  // Helper: Get strictly accurate date based on actual payment date or billing month
   const getInvoiceDateForDisplay = (inv?: InvoiceRecord | null): string => {
     if (!inv) return '2026-11-05';
+
+    // 1. If paidAt is set (e.g. from payment date in edit modal or payment record), prioritize actual payment date!
+    if (inv.paidAt && inv.paidAt.trim()) {
+      const pDate = inv.paidAt.trim().split(' ')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(pDate)) {
+        return pDate;
+      }
+    }
+
+    // 2. If issueDate is provided, use issueDate
+    if (inv.issueDate && inv.issueDate.trim()) {
+      const iDate = inv.issueDate.trim().split(' ')[0];
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iDate)) {
+        return iDate;
+      }
+    }
+
+    // 3. Fallback to billing month
     const bMonth = (inv.billingMonth || '').toUpperCase();
     const monthsMap: Record<string, string> = {
       JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
@@ -100,19 +118,6 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       if (bMonth.includes(mName)) {
         m = mNum;
         break;
-      }
-    }
-
-    if (inv.paidAt && inv.paidAt.trim()) {
-      const pDate = inv.paidAt.trim().split(' ')[0];
-      if (pDate.startsWith(`${y}-${m}`)) {
-        return pDate;
-      }
-    }
-    if (inv.issueDate && inv.issueDate.trim()) {
-      const iDate = inv.issueDate.trim().split(' ')[0];
-      if (iDate.startsWith(`${y}-${m}`)) {
-        return iDate;
       }
     }
     return `${y}-${m}-05`;
@@ -546,9 +551,16 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   const handleSaveEditInvoice = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingInvoice) return;
-    onUpdateInvoice?.(editingInvoice);
+    const toSave: InvoiceRecord = {
+      ...editingInvoice,
+      paidAt: editingInvoice.paidAt ? editingInvoice.paidAt.trim() : editingInvoice.paidAt,
+    };
+    onUpdateInvoice?.(toSave);
+    if (activeReceiptInvoice && activeReceiptInvoice.id === toSave.id) {
+      setActiveReceiptInvoice(toSave);
+    }
     setIsEditModalOpen(false);
-    setPdfToast(`Updated Receipt & Reference ID for ${editingInvoice.invoiceNumber} successfully!`);
+    setPdfToast(`Updated Receipt & Reference ID for ${toSave.invoiceNumber} successfully!`);
     setTimeout(() => setPdfToast(null), 3000);
   };
 
@@ -2465,7 +2477,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     <input
                       type="date"
                       required
-                      value={(editingInvoice.paidAt || '2026-10-04').split(' ')[0]}
+                      value={(editingInvoice.paidAt || editingInvoice.issueDate || getInvoiceDateForDisplay(editingInvoice)).split(' ')[0]}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, paidAt: e.target.value })}
                       className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 text-xs focus:ring-2 focus:ring-emerald-500 outline-none bg-white cursor-pointer font-medium"
                     />
