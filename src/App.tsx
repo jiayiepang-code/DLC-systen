@@ -92,7 +92,18 @@ const MainApplication: React.FC = () => {
     try {
       const saved = localStorage.getItem(AUTH_STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const u = JSON.parse(saved);
+        if (u && (u.role === 'SUPER_ADMIN' || u.email === 'admin@dlc.edu.my')) {
+          const updatedAdmin: User = {
+            ...u,
+            firstName: 'Chloe',
+            lastName: 'Admin (林校长)',
+            phoneNumber: '+60 11-6861 9946',
+          };
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updatedAdmin));
+          return updatedAdmin;
+        }
+        return u;
       }
     } catch {
       // fallback

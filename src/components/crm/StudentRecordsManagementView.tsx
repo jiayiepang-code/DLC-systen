@@ -1543,6 +1543,17 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
 
             {/* Body */}
             <div className="p-6 space-y-4 text-xs">
+              {/* Admin Sender Info Banner */}
+              <div className="flex items-center justify-between text-[11px] bg-emerald-50 text-emerald-900 px-3.5 py-2 rounded-xl border border-emerald-200 shadow-2xs">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Official Admin Sender: <strong>Admin Chloe (+60 11-6861 9946)</strong></span>
+                </div>
+                <span className="text-[10px] text-emerald-700 font-bold bg-white px-2 py-0.5 rounded-md border border-emerald-200">
+                  DLC Admin
+                </span>
+              </div>
+
               {/* Controls Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Month Selector */}

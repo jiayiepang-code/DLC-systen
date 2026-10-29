@@ -10,7 +10,7 @@ export interface StoredAccount {
   createdAt?: string;
 }
 
-const STORAGE_KEY = 'dlc_system_accounts_v4';
+const STORAGE_KEY = 'dlc_system_accounts_v5';
 const RESET_TOKENS_KEY = 'dlc_reset_tokens_v4';
 
 // Official pre-configured credentials
@@ -21,9 +21,9 @@ const DEFAULT_ACCOUNTS: StoredAccount[] = [
       id: 'usr-admin-1',
       email: 'admin@dlc.edu.my',
       role: 'SUPER_ADMIN',
-      firstName: 'Kuan Yew',
-      lastName: 'Principal Lim (林校长)',
-      phoneNumber: '+60 12-888 9900',
+      firstName: 'Chloe',
+      lastName: 'Admin (林校长)',
+      phoneNumber: '+60 11-6861 9946',
       preferredLang: 'zh-CN',
     },
     password: 'admin123',
