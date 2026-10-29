@@ -20,10 +20,10 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v20',
+  STUDENTS: 'dlc_students_data_v21',
   CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
-  INVOICES: 'dlc_invoices_data_v14',
+  INVOICES: 'dlc_invoices_data_v15',
   MATERIALS: 'dlc_materials_data_v4',
   ASSIGNMENTS: 'dlc_assignments_data_v3',
   SUBMISSIONS: 'dlc_submissions_data_v3',
@@ -582,6 +582,7 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
     localStorage.removeItem('dlc_invoices_data_v11');
     localStorage.removeItem('dlc_invoices_data_v12');
     localStorage.removeItem('dlc_invoices_data_v13');
+    localStorage.removeItem('dlc_invoices_data_v14');
 
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
     if (!raw) {
