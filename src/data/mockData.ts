@@ -699,7 +699,7 @@ export const INITIAL_STUDENTS: StudentProfile[] = [
     packageId: '1 to 1 online RM70',
     enrolledClasses: ['cls-onl-mon-7pm-p4-bc', 'cls-onl-thu-7pm-p4-math'],
     enrolledSubjects: ['bc', 'math'],
-    preferredTimeSlot: 'Khamis Thursday - Maths, 7PM-8PM',
+    preferredTimeSlot: 'Monday - BC 7PM-8PM, Thursday - Maths 7PM-8PM',
     attendanceRate: 100,
     monthlyFee: 140,
     status: 'Active',
