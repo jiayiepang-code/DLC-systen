@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v18',
+  STUDENTS: 'dlc_students_data_v19',
   CLASSES: 'dlc_classes_data_v9',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v11',
@@ -278,6 +278,7 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v15');
     localStorage.removeItem('dlc_students_data_v16');
     localStorage.removeItem('dlc_students_data_v17');
+    localStorage.removeItem('dlc_students_data_v18');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
