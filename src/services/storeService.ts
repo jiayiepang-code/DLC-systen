@@ -20,7 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEYS = {
-  STUDENTS: 'dlc_students_data_v22',
+  STUDENTS: 'dlc_students_data_v23',
   CLASSES: 'dlc_classes_data_v10',
   ATTENDANCE: 'dlc_attendance_data_v8',
   INVOICES: 'dlc_invoices_data_v16',
@@ -260,6 +260,46 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
     }
   }
 
+  // Ensure students whose schedule is Saturday / Sabtu (especially Khayla Fatmah Zahra) are enrolled into their matching Saturday class
+  currentList = currentList.map((s) => {
+    const slotLower = (s.preferredTimeSlot || '').toLowerCase();
+    const isSaturdaySchedule =
+      slotLower.includes('sabtu') ||
+      slotLower.includes('saturday') ||
+      slotLower.includes('01168619946') ||
+      slotLower.includes('confirm on subject');
+    const isKhayla =
+      s.id === 'std-khayla' ||
+      s.user?.email?.toLowerCase().includes('khayla') ||
+      normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('khayla');
+
+    if (isKhayla || isSaturdaySchedule) {
+      const satClass =
+        INITIAL_CLASSES.find((c) => c.dayOfWeek === 6 && c.level === s.level && c.syllabus === s.syllabus) ||
+        INITIAL_CLASSES.find((c) => c.dayOfWeek === 6 && c.level === s.level) ||
+        INITIAL_CLASSES.find((c) => c.id === 'cls-sat-9am-p3-bm');
+
+      if (satClass) {
+        return {
+          ...s,
+          enrolledClasses: [satClass.id],
+          enrolledSubjects:
+            satClass.subject.toLowerCase().includes('cina') || satClass.subject.toLowerCase().includes('(bc)')
+              ? ['bc']
+              : satClass.subject.toLowerCase().includes('melayu') || satClass.subject.toLowerCase().includes('(bm)')
+              ? ['bm']
+              : satClass.subject.toLowerCase().includes('inggeris') || satClass.subject.toLowerCase().includes('(bi)')
+              ? ['bi']
+              : satClass.subject.toLowerCase().includes('math')
+              ? ['math']
+              : ['bm'],
+          preferredTimeSlot: s.preferredTimeSlot || 'Sabtu Saturday (please contact 01168619946 to confirm on subject)',
+        };
+      }
+    }
+    return s;
+  });
+
   return deduplicateStudents(currentList);
 };
 
@@ -280,6 +320,9 @@ export const loadStoredStudents = (): StudentProfile[] => {
     localStorage.removeItem('dlc_students_data_v17');
     localStorage.removeItem('dlc_students_data_v18');
     localStorage.removeItem('dlc_students_data_v19');
+    localStorage.removeItem('dlc_students_data_v20');
+    localStorage.removeItem('dlc_students_data_v21');
+    localStorage.removeItem('dlc_students_data_v22');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
     if (!raw) {
       const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));

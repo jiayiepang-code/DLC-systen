@@ -111,7 +111,7 @@ const INITIAL_GOOGLE_SHEET_RESPONSES: GoogleFormResponseRow[] = [
     imported: true,
     tuitionPackage: 'Primary Single Subject (group tuition) - RM80/month',
     subject: 'Bahasa Melayu Malay',
-    schedule: 'Sabtu Saturday 9AM-11AM',
+    schedule: 'Sabtu Saturday (please contact 01168619946 to confirm on subject)',
     tuitionMode: 'PHYSICAL',
   },
   {
@@ -1187,10 +1187,34 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
 
       const emailPrefix = rawName.toLowerCase().replace(/[^a-z0-9]/g, '') || `student${r}`;
 
-      // Pick matching class based on subject / level if possible
+      // Pick matching class based on schedule day, syllabus, level, and subject
+      const scheduleLower = `${rawSchedule} ${rawTime}`.toLowerCase();
+      const isSaturday = scheduleLower.includes('sabtu') || scheduleLower.includes('saturday') || scheduleLower.includes('01168619946') || scheduleLower.includes('confirm on subject');
+      const isMonday = !isSaturday && (scheduleLower.includes('isnin') || scheduleLower.includes('monday') || scheduleLower.includes('mon:'));
+      const isTuesday = !isSaturday && (scheduleLower.includes('selasa') || scheduleLower.includes('tuesday') || scheduleLower.includes('tue:'));
+      const isWednesday = !isSaturday && (scheduleLower.includes('rabu') || scheduleLower.includes('wednesday') || scheduleLower.includes('wed:'));
+      const isThursday = !isSaturday && (scheduleLower.includes('khamis') || scheduleLower.includes('thursday') || scheduleLower.includes('thu:'));
+      const isFriday = !isSaturday && (scheduleLower.includes('jumaat') || scheduleLower.includes('friday') || scheduleLower.includes('fri:'));
+
       const matchedClass = classes.find((c) => {
+        if (isSaturday) {
+          if (c.dayOfWeek !== 6) return false;
+          if (c.level === level && c.syllabus === syllabus) return true;
+          if (c.level === level) return true;
+          return false;
+        }
+        if (isMonday && c.dayOfWeek !== 1) return false;
+        if (isTuesday && c.dayOfWeek !== 2) return false;
+        if (isWednesday && c.dayOfWeek !== 3) return false;
+        if (isThursday && c.dayOfWeek !== 4) return false;
+        if (isFriday && c.dayOfWeek !== 5) return false;
+
         const subLower = rawSubject.toLowerCase();
-        return subLower.includes(c.subject.toLowerCase()) || c.level === level;
+        if (subLower && subLower.length > 2 && c.subject.toLowerCase().includes(subLower)) return true;
+        return c.level === level && c.syllabus === syllabus;
+      }) || classes.find((c) => {
+        if (isSaturday) return c.dayOfWeek === 6;
+        return c.level === level;
       });
 
       const modeString = `${rawGrade} ${rawSchool} ${rawPackage} ${rawSubject} ${rawSchedule}`.toLowerCase();
