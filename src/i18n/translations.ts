@@ -226,7 +226,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
       settings: 'Center Settings',
     },
     dashboard: {
-      welcome: 'Welcome back to Dream Learning Center Portal',
+      welcome: 'Welcome back, Chloe',
       overview: 'Here is what is happening across your tuition branches today.',
       activeStudents: 'Active Enrolled Students',
       monthlyRevenue: 'Monthly Tuition Collected',

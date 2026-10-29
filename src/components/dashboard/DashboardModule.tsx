@@ -282,16 +282,8 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
       {/* Welcome Hero Banner */}
       <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="p-1.5 bg-blue-100 text-blue-700 rounded-lg">
-              <Sparkles className="w-5 h-5" />
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-              DLC Principal & Admin Control Suite
-            </span>
-          </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">
-            {t.dashboard.welcome}
+            Welcome back, {currentUser?.firstName || 'Chloe'}
           </h1>
           <p className="text-slate-500 text-sm mt-1 max-w-2xl">
             {t.dashboard.overview}
