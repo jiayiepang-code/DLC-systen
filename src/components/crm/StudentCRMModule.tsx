@@ -557,7 +557,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   // Active student detail view modal
   const [activeStudent, setActiveStudent] = useState<StudentProfile | null>(() => students[0] || null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'package_dates' | 'timetable' | 'enroll' | 'edit'>('package_dates');
+  const [activeTab, setActiveTab] = useState<'package_dates' | 'timetable' | 'enroll' | 'edit'>('enroll');
 
   // Package & Date Auto-Assign state for active student
   const [crmPackageId, setCrmPackageId] = useState<string>('pkg-sjkc-full');
@@ -644,7 +644,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const GOOGLE_FORM_EMBED_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScds9xZ0hDJwCDhnaKT1UOOrcnpFj9vjwW_jazGPwZfpW0mnQ/viewform?embedded=true';
   const GOOGLE_SHEET_NAME = 'Dream Learning Centre Registration Form (Responses)';
 
-  const openStudentDetail = (st: StudentProfile, tab: 'package_dates' | 'timetable' | 'enroll' | 'edit' = 'package_dates') => {
+  const openStudentDetail = (st: StudentProfile, tab: 'package_dates' | 'timetable' | 'enroll' | 'edit' = 'enroll') => {
     setActiveStudent(st);
     setActiveTab(tab);
     setIsDetailModalOpen(true);
@@ -1642,41 +1642,22 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto flex items-center justify-center">
           <div className="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 text-white p-6 flex flex-wrap items-center justify-between gap-4">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-[#0f2b5c] via-[#163b7c] to-[#0f2b5c] text-white p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 mb-1">
-                  {activeStudent.studentCode && activeStudent.studentCode !== '-' ? (
-                    <span className="px-2.5 py-0.5 bg-white/20 text-white text-[10px] font-bold rounded-full">
-                      {activeStudent.studentCode}
-                    </span>
-                  ) : (
-                    <span className="px-2.5 py-0.5 bg-purple-500/80 text-white text-[10px] font-bold rounded-full">
-                      Online (No Student Code)
-                    </span>
-                  )}
-                  <span className="px-2 py-0.5 bg-white/10 text-white text-[10px] font-medium rounded-md">
-                    IC: {activeStudent.icOrPassport}
-                  </span>
-                </div>
                 <h2 className="text-xl sm:text-2xl font-black">
                   {activeStudent.user.lastName} {activeStudent.user.firstName}
                 </h2>
-                <p className="text-blue-100 text-xs mt-0.5">
+                <p className="text-blue-200/80 text-xs mt-1">
                   {activeStudent.schoolName} • {activeStudent.syllabus} • {activeStudent.level.replace('_', ' ')}
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setStudentToDelete(activeStudent)}
-                  className="px-3 py-1.5 bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 border border-rose-400/40 rounded-xl text-xs font-bold transition flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Delete
-                </button>
-                <button
                   onClick={() => setIsDetailModalOpen(false)}
-                  className="p-1.5 text-white/70 hover:text-white rounded-lg hover:bg-white/10 cursor-pointer"
+                  className="p-2 text-white/80 hover:text-white rounded-xl hover:bg-white/10 transition cursor-pointer"
+                  title="Close modal"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1686,48 +1667,26 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
             {/* Modal Tabs Bar */}
             <div className="flex border-b border-slate-200 bg-slate-50 px-6 text-xs font-bold overflow-x-auto scrollbar-none">
               <button
-                onClick={() => setActiveTab('package_dates')}
-                className={`py-3 px-4 border-b-2 flex items-center gap-1.5 transition whitespace-nowrap ${
-                  activeTab === 'package_dates'
-                    ? 'border-blue-600 text-blue-600 bg-white'
+                onClick={() => setActiveTab('enroll')}
+                className={`py-3.5 px-5 border-b-2 flex items-center gap-2 transition whitespace-nowrap cursor-pointer ${
+                  activeTab === 'enroll' || activeTab === 'package_dates'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] font-black bg-white rounded-t-xl'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <CalendarDays className="w-4 h-4 text-purple-600" />
-                Package & Date Schedule ({activeStudent.scheduledDateSessions?.length || 0})
+                <Layers className="w-4 h-4 text-emerald-600" />
+                <span>All Classes Roster (Assign Schedule)</span>
               </button>
               <button
                 onClick={() => setActiveTab('timetable')}
-                className={`py-3 px-4 border-b-2 flex items-center gap-1.5 transition whitespace-nowrap ${
+                className={`py-3.5 px-5 border-b-2 flex items-center gap-2 transition whitespace-nowrap cursor-pointer ${
                   activeTab === 'timetable'
-                    ? 'border-blue-600 text-blue-600 bg-white'
+                    ? 'border-[#0f2b5c] text-[#0f2b5c] font-black bg-white rounded-t-xl'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <Calendar className="w-4 h-4" />
-                Weekly Timetable ({activeStudent.enrolledClasses.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('enroll')}
-                className={`py-3 px-4 border-b-2 flex items-center gap-1.5 transition whitespace-nowrap ${
-                  activeTab === 'enroll'
-                    ? 'border-blue-600 text-blue-600 bg-white'
-                    : 'border-transparent text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-                All Classes Roster
-              </button>
-              <button
-                onClick={() => setActiveTab('edit')}
-                className={`py-3 px-4 border-b-2 flex items-center gap-1.5 transition whitespace-nowrap ${
-                  activeTab === 'edit'
-                    ? 'border-blue-600 text-blue-600 bg-white'
-                    : 'border-transparent text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <Edit3 className="w-4 h-4" />
-                Edit Profile Details
+                <Calendar className="w-4 h-4 text-blue-600" />
+                <span>Weekly Timetable ({activeStudent.enrolledClasses.length})</span>
               </button>
             </div>
 
@@ -2199,7 +2158,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                     </div>
                     <div className="text-right">
                       <span className="text-[10px] text-slate-400 uppercase font-bold block">Current Tuition:</span>
-                      <span className="text-base font-black text-blue-600 font-mono">
+                      <span className="text-base font-black text-[#0f2b5c] font-mono">
                         RM {activeStudent.monthlyFee}/month
                       </span>
                     </div>
@@ -2215,7 +2174,7 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                           onClick={() => handleToggleClassEnrollment(cls.id)}
                           className={`p-3.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
                             isEnrolled
-                              ? 'border-blue-500 bg-blue-50/40 shadow-xs'
+                              ? 'border-[#0f2b5c] bg-blue-50/50 shadow-xs ring-1 ring-[#0f2b5c]/30'
                               : 'border-slate-200 hover:border-slate-300 bg-white'
                           }`}
                         >
@@ -2224,15 +2183,19 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                               type="checkbox"
                               checked={isEnrolled}
                               onChange={() => {}} // handled by row click
-                              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 pointer-events-none"
+                              className="w-4 h-4 rounded text-[#0f2b5c] focus:ring-[#0f2b5c] pointer-events-none"
                             />
                             <div>
-                              <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                                <span>{cls.name}</span>
-                                <span className="text-[10px] text-slate-400 font-normal">({cls.code})</span>
+                              <div className="font-bold text-slate-900 text-xs flex items-center gap-2">
+                                <span>{cls.name.replace(/\s*\(MON-[^)]+\)|\s*\(TUE-[^)]+\)|\s*\(WED-[^)]+\)|\s*\(THU-[^)]+\)|\s*\(FRI-[^)]+\)|\s*\(SAT-[^)]+\)/gi, '')}</span>
+                                <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-600">
+                                  {cls.subject || 'Tuition'}
+                                </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5">
-                                {cls.dayName} {cls.startTime}-{cls.endTime} • Tutor: {cls.tutorName}
+                              <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
+                                <Clock className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                                <span>{cls.dayName} {cls.startTime} - {cls.endTime}</span>
+                                <span>• Tutor: {cls.tutorName}</span>
                               </div>
                             </div>
                           </div>
@@ -2241,11 +2204,15 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                             <span className="font-bold text-slate-900 text-xs font-mono">
                               RM {cls.monthlyFeeMYR}/mo
                             </span>
-                            <div className="text-[10px] font-bold">
+                            <div className="text-[10px] font-bold mt-0.5">
                               {isEnrolled ? (
-                                <span className="text-blue-600">Enrolled ✓</span>
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold">
+                                  Enrolled ✓
+                                </span>
                               ) : (
-                                <span className="text-slate-400">Click to Enroll</span>
+                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-medium">
+                                  Click to Enroll
+                                </span>
                               )}
                             </div>
                           </div>
