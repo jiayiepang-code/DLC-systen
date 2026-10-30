@@ -64,11 +64,16 @@ export const mapSyllabus = (rawGrade: string): SyllabusType => {
  * All other students belong strictly to Physical Tuition.
  */
 export const isOnlineStudentName = (firstName?: string, lastName?: string, id?: string): boolean => {
-  if (id && (id.startsWith('std-onl-') || id === 'std-onl-ara' || id === 'std-onl-maryam' || id === 'std-onl-logan')) {
+  if (id === 'std-onl-ara' || id === 'std-onl-maryam' || id === 'std-onl-logan') {
     return true;
   }
   const combined = `${firstName || ''} ${lastName || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return combined.includes('aramarjorie') || combined.includes('maryammedina') || combined.includes('logandavid');
+  return (
+    combined.includes('aramarjorie') ||
+    combined.includes('maryammedina') ||
+    combined.includes('logandavid') ||
+    combined.includes('loganutz')
+  );
 };
 
 /**
@@ -260,6 +265,48 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
     }
   }
 
+  // Enforce Felicia (strictly physical with Tadika classes, NO online class)
+  currentList = currentList.map((s) => {
+    const isFelicia =
+      s.id === 'std-felicia' ||
+      normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('felicia');
+    if (isFelicia) {
+      return {
+        ...s,
+        tuitionMode: 'PHYSICAL',
+        syllabus: 'SJKC',
+        level: 'TADIKA_6YO',
+        enrolledClasses: [
+          'cls-mon-1pm-tadika-bc',
+          'cls-tue-1pm-tadika-bm',
+          'cls-wed-1pm-tadika-bi',
+          'cls-thu-1pm-tadika-math',
+          'cls-fri-1pm-tadika-sci',
+        ],
+        preferredTimeSlot: 'Mon-Fri 1PM-3PM',
+      };
+    }
+    // Enforce Logan Friday 7PM-8PM Online Class
+    const isLogan =
+      s.id === 'std-onl-logan' ||
+      normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('logandavid') ||
+      normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('loganutz');
+    if (isLogan) {
+      return {
+        ...s,
+        tuitionMode: 'ONLINE',
+        preferredTimeSlot: 'Friday - Bahasa Cina, 7PM-8PM',
+        enrolledClasses: ['cls-onl-fri-7pm-p2-bc'],
+      };
+    }
+    // Strictly guarantee ONLY Ara Marjorie, Logan, and Maryam have tuitionMode: 'ONLINE'
+    const isOnline = isOnlineStudentName(s.user?.firstName, s.user?.lastName, s.id);
+    return {
+      ...s,
+      tuitionMode: isOnline ? 'ONLINE' : 'PHYSICAL',
+    };
+  });
+
   // Ensure students whose schedule is Saturday / Sabtu (especially Khayla Fatmah Zahra) are enrolled into their matching Saturday class
   currentList = currentList.map((s) => {
     const slotLower = (s.preferredTimeSlot || '').toLowerCase();
@@ -314,7 +361,7 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
       s.id === 'std-axel' ||
       normalizeStudentName(s.user?.firstName, s.user?.lastName).includes('axelazel');
 
-    if (isFullSubject && s.level) {
+    if (isFullSubject && s.level && s.id !== 'std-felicia') {
       const fullClasses = INITIAL_CLASSES.filter(
         (c) => c.level === s.level && c.dayOfWeek >= 1 && c.dayOfWeek <= 5
       );
@@ -509,7 +556,21 @@ export const loadStoredClasses = (): ClassItem[] => {
       return p;
     });
     const missing = INITIAL_CLASSES.filter((init) => !merged.some((p: ClassItem) => p.id === init.id));
-    const finalList = missing.length > 0 ? [...merged, ...missing] : merged;
+    const combined = missing.length > 0 ? [...merged, ...missing] : merged;
+    // Strictly enforce: Teacher Chloe for ALL physical classes, Teacher Olivia for ALL online classes
+    const finalList = combined.map((cls) => {
+      const isOnline = Boolean(
+        cls.id.startsWith('cls-onl') ||
+        cls.code.startsWith('ONL') ||
+        cls.classroom?.includes('VooV') ||
+        cls.meetingUrl
+      );
+      return {
+        ...cls,
+        tutorId: isOnline ? 't-olivia' : 't-chloe',
+        tutorName: isOnline ? 'Teacher Olivia' : 'Teacher Chloe',
+      };
+    });
     localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(finalList));
     return finalList;
   } catch {

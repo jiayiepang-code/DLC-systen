@@ -41,17 +41,23 @@ import type { StudentProfile, ClassItem, InvoiceRecord } from '../../types';
 import { deduplicateStudents } from '../../services/storeService';
 import { useI18n } from '../../i18n/I18nContext';
 
-export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
+export const isOnlineStudent = (st?: StudentProfile | null): boolean => {
+  if (!st) return false;
+  // Strictly ONLY Ara Marjorie, Logan, and Maryam have online class. Felicia and all others have NO online class.
+  if (st.id === 'std-onl-ara' || st.id === 'std-onl-maryam' || st.id === 'std-onl-logan') {
+    return true;
+  }
   const normName = `${st.user?.firstName || ''} ${st.user?.lastName || ''}`.toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (
-    st.id?.startsWith('std-onl-') ||
+  return (
     normName.includes('aramarjorie') ||
     normName.includes('maryammedina') ||
-    normName.includes('logandavid')
-  ) {
-    return 'ONLINE';
-  }
-  return 'PHYSICAL';
+    normName.includes('logandavid') ||
+    normName.includes('loganutz')
+  );
+};
+
+export const getTuitionMode = (st: StudentProfile): 'PHYSICAL' | 'ONLINE' => {
+  return isOnlineStudent(st) ? 'ONLINE' : 'PHYSICAL';
 };
 
 export const isInvoiceForStudent = (inv: InvoiceRecord, st?: StudentProfile | null): boolean => {
@@ -330,7 +336,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
   const [searchQuery, setSearchQuery] = useState('');
   const [syllabusFilter, setSyllabusFilter] = useState<'ALL' | 'TADIKA' | 'SJKC' | 'SK' | 'SMK'>('ALL');
   const [tuitionModeFilter, setTuitionModeFilter] = useState<'ALL' | 'PHYSICAL' | 'ONLINE'>('ALL');
-  const [detailTab, setDetailTab] = useState<'profile' | 'enrolment' | 'billing' | 'timetable'>('profile');
+  const [detailTab, setDetailTab] = useState<'profile' | 'timetable' | 'billing'>('profile');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // WhatsApp Schedule Modal State
@@ -939,15 +945,15 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               </button>
 
               <button
-                onClick={() => setDetailTab('enrolment')}
+                onClick={() => setDetailTab('timetable')}
                 className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  detailTab === 'enrolment'
+                  detailTab === 'timetable'
                     ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <Calendar className="w-4 h-4 text-emerald-600" />
-                <span>Schedule</span>
+                <Calendar className="w-4 h-4 text-purple-600" />
+                <span>Timetable & Dates</span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#0f2b5c]">
                   {enrolledClassesList.length}
                 </span>
@@ -968,18 +974,6 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
                     MYR {unpaidBalance.toFixed(2)}
                   </span>
                 )}
-              </button>
-
-              <button
-                onClick={() => setDetailTab('timetable')}
-                className={`py-3.5 px-4 text-xs font-black border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-                  detailTab === 'timetable'
-                    ? 'border-[#0f2b5c] text-[#0f2b5c] bg-white rounded-t-xl'
-                    : 'border-transparent text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <Calendar className="w-4 h-4 text-purple-600" />
-                <span>Timetable & Dates</span>
               </button>
             </div>
 
@@ -1284,94 +1278,7 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
               </div>
             )}
 
-            {/* ================================================================= */}
-            {/* 2. ENROLMENT TAB                                                  */}
-            {/* ================================================================= */}
-            {detailTab === 'enrolment' && (
-              <div className="space-y-6 animate-in fade-in">
-                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">
-                      Scheduled Classes ({enrolledClassesList.length})
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Total Monthly Tuition: <strong className="text-blue-700 font-mono">RM {currentStudent.monthlyFee}</strong>
-                    </p>
-                  </div>
-                  <button
-                    onClick={() =>
-                      onEnrollClassesClick
-                        ? onEnrollClassesClick(currentStudent)
-                        : onEditStudentClick(currentStudent)
-                    }
-                    className="px-3.5 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-bold hover:bg-blue-900 transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Manage Classes</span>
-                  </button>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {enrolledClassesList.map((cls) => (
-                    <div
-                      key={cls.id}
-                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs relative overflow-hidden"
-                    >
-                      <div
-                        className="absolute left-0 top-0 bottom-0 w-1.5"
-                        style={{ backgroundColor: cls.colorCode || '#2563eb' }}
-                      />
-                      <div className="pl-2">
-                        <h4 className="text-sm font-black text-slate-900">
-                          {getDisplaySubjectName(cls)}
-                        </h4>
-                        <div className="text-xs text-slate-600 font-semibold mt-1">
-                          {cls.dayName} {cls.startTime} - {cls.endTime}
-                        </div>
-
-                          {cls.meetingUrl && (
-                            <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
-                              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-xl p-2.5 space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[10px] font-black uppercase text-blue-900 flex items-center gap-1">
-                                    <Video className="w-3.5 h-3.5 text-blue-600" />
-                                    <span>VooV Meeting (腾讯会议)</span>
-                                  </span>
-                                  <a
-                                    href={cls.meetingUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="px-2.5 py-1 rounded-lg bg-[#0f2b5c] hover:bg-blue-800 text-white font-extrabold text-[10px] flex items-center gap-1 shadow-2xs transition cursor-pointer"
-                                  >
-                                    <span>Join VooV Live</span>
-                                    <ExternalLink className="w-2.5 h-2.5 text-amber-300" />
-                                  </a>
-                                </div>
-                                <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
-                                  <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
-                                    <span className="text-slate-500 font-sans font-medium">Meeting ID:</span>
-                                    <strong className="text-blue-950 font-bold select-all">{cls.meetingId || '454-099-4938'}</strong>
-                                  </div>
-                                  <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
-                                    <span className="text-slate-500 font-sans font-medium">Password:</span>
-                                    <strong className="text-blue-950 font-bold select-all">{cls.meetingPassword || '816933'}</strong>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                      </div>
-                    </div>
-                  ))}
-
-                  {enrolledClassesList.length === 0 && (
-                    <div className="col-span-2 p-8 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                      No classes currently enrolled. Click "Manage Classes" to enroll this student.
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* ================================================================= */}
             {/* 3. BILLING TAB                                                    */}
@@ -1478,78 +1385,181 @@ export const StudentRecordsManagementView: React.FC<StudentRecordsManagementView
             )}
 
             {/* ================================================================= */}
-            {/* 4. TIMETABLE TAB                                                  */}
+            {/* 3. TIMETABLE & DATES TAB (Combined with Schedule)                  */}
             {/* ================================================================= */}
             {detailTab === 'timetable' && (
               <div className="space-y-6 animate-in fade-in">
-                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                {/* 1. Scheduled Classes Action Bar */}
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">
-                      Weekly Timetable & Schedule Sessions
+                      Scheduled Classes ({enrolledClassesList.length})
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Time slot: {currentStudent.preferredTimeSlot || '09:00 - 11:00'}
+                      Total Monthly Tuition: <strong className="text-blue-700 font-mono">RM {currentStudent.monthlyFee}</strong>
+                      {' • '}
+                      <span>Tuition Days: <strong className="text-slate-800">{currentStudent.preferredTimeSlot || 'Standard Class Hours'}</strong></span>
                     </p>
                   </div>
-                  {onOpenTimetable && (
+                  <div className="flex items-center gap-2">
+                    {onOpenTimetable && (
+                      <button
+                        onClick={() => onOpenTimetable(currentStudent)}
+                        className="px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-100 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Center Timetable</span>
+                      </button>
+                    )}
                     <button
-                      onClick={() => onOpenTimetable(currentStudent)}
-                      className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl text-xs font-bold hover:shadow-md transition flex items-center gap-1.5 cursor-pointer"
+                      onClick={() =>
+                        onEnrollClassesClick
+                          ? onEnrollClassesClick(currentStudent)
+                          : onEditStudentClick(currentStudent)
+                      }
+                      className="px-3.5 py-2 bg-[#0f2b5c] text-white rounded-xl text-xs font-bold hover:bg-blue-900 transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                     >
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>Full Schedule Calendar</span>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Manage Classes</span>
                     </button>
-                  )}
+                  </div>
                 </div>
 
-                {/* Day sessions */}
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-                  {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((day, idx) => {
-                    const dayClasses = enrolledClassesList.filter((c) => c.dayOfWeek === idx + 1);
-
-                    return (
+                {/* Individual Subject Class Boxes */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {enrolledClassesList.map((cls) => (
+                    <div
+                      key={cls.id}
+                      className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs relative overflow-hidden"
+                    >
                       <div
-                        key={day}
-                        className="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs space-y-2"
-                      >
-                        <div className="text-xs font-black text-slate-900 border-b border-slate-100 pb-1.5">
-                          {day}
+                        className="absolute left-0 top-0 bottom-0 w-1.5"
+                        style={{ backgroundColor: cls.colorCode || '#2563eb' }}
+                      />
+                      <div className="pl-2">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-sm font-black text-slate-900">
+                            {getDisplaySubjectName(cls)}
+                          </h4>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                            {cls.tutorName}
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-600 font-semibold mt-1">
+                          {cls.dayName} {cls.startTime} - {cls.endTime}
                         </div>
 
-                        {dayClasses.map((c) => (
-                          <div
-                            key={c.id}
-                            className="p-2 rounded-xl text-[11px] font-bold text-white shadow-2xs space-y-1"
-                            style={{ backgroundColor: c.colorCode || '#2563eb' }}
-                          >
-                            <div className="truncate">{c.name}</div>
-                            <div className="text-[10px] font-normal opacity-90">
-                              {c.startTime} - {c.endTime}
+                        {cls.meetingUrl && (
+                          <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col gap-2">
+                            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-xl p-2.5 space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-black uppercase text-blue-900 flex items-center gap-1">
+                                  <Video className="w-3.5 h-3.5 text-blue-600" />
+                                  <span>VooV Meeting (腾讯会议)</span>
+                                </span>
+                                <a
+                                  href={cls.meetingUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-2.5 py-1 rounded-lg bg-[#0f2b5c] hover:bg-blue-800 text-white font-extrabold text-[10px] flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                                >
+                                  <span>Join VooV Live</span>
+                                  <ExternalLink className="w-2.5 h-2.5 text-amber-300" />
+                                </a>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                                <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
+                                  <span className="text-slate-500 font-sans font-medium">Meeting ID:</span>
+                                  <strong className="text-blue-950 font-bold select-all">{cls.meetingId || '454-099-4938'}</strong>
+                                </div>
+                                <div className="bg-white px-2 py-1 rounded-md border border-blue-100 flex items-center justify-between shadow-2xs">
+                                  <span className="text-slate-500 font-sans font-medium">Password:</span>
+                                  <strong className="text-blue-950 font-bold select-all">{cls.meetingPassword || '816933'}</strong>
+                                </div>
+                              </div>
                             </div>
-                            <div className="text-[9px] opacity-75 truncate">{c.tutorName}</div>
-                            {c.meetingUrl && (
-                              <a
-                                href={c.meetingUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-1 inline-flex items-center gap-1 text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-white/25 hover:bg-white/40 text-white transition shadow-2xs"
-                              >
-                                <Video className="w-2.5 h-2.5" />
-                                <span>Join VooV</span>
-                                <ExternalLink className="w-2 h-2" />
-                              </a>
-                            )}
-                          </div>
-                        ))}
-
-                        {dayClasses.length === 0 && (
-                          <div className="text-[10px] text-slate-300 italic text-center py-4">
-                            No class
                           </div>
                         )}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
+
+                  {enrolledClassesList.length === 0 && (
+                    <div className="col-span-2 p-8 text-center text-slate-400 text-xs bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                      No classes currently enrolled. Click "Manage Classes" to enroll this student.
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Weekly Timetable Grid with Saturday Column */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-purple-600" />
+                      <span>Weekly Schedule Calendar (Monday – Saturday)</span>
+                    </h3>
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      Student Slot: <strong>{currentStudent.preferredTimeSlot || 'Standard Class Hours'}</strong>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((day, idx) => {
+                      const dayClasses = enrolledClassesList.filter((c) => c.dayOfWeek === idx + 1);
+
+                      return (
+                        <div
+                          key={day}
+                          className="bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs space-y-2 flex flex-col justify-between"
+                        >
+                          <div>
+                            <div className="text-xs font-black text-slate-900 border-b border-slate-100 pb-1.5 flex items-center justify-between">
+                              <span>{day}</span>
+                              {day === 'Saturday' && (
+                                <span className="text-[9px] px-1.5 py-0.2 bg-amber-50 text-amber-700 rounded font-bold border border-amber-200">
+                                  Morning
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="space-y-2 mt-2">
+                              {dayClasses.map((c) => (
+                                <div
+                                  key={c.id}
+                                  className="p-2 rounded-xl text-[11px] font-bold text-white shadow-2xs space-y-1"
+                                  style={{ backgroundColor: c.colorCode || '#2563eb' }}
+                                >
+                                  <div className="truncate">{getDisplaySubjectName(c)}</div>
+                                  <div className="text-[10px] font-normal opacity-90">
+                                    {c.startTime} - {c.endTime}
+                                  </div>
+                                  <div className="text-[9px] opacity-75 truncate">{c.tutorName}</div>
+                                  {c.meetingUrl && (
+                                    <a
+                                      href={c.meetingUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="mt-1 inline-flex items-center gap-1 text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-white/25 hover:bg-white/40 text-white transition shadow-2xs"
+                                    >
+                                      <Video className="w-2.5 h-2.5" />
+                                      <span>Join VooV</span>
+                                      <ExternalLink className="w-2 h-2" />
+                                    </a>
+                                  )}
+                                </div>
+                              ))}
+
+                              {dayClasses.length === 0 && (
+                                <div className="text-[10px] text-slate-300 italic text-center py-4">
+                                  No class
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}
