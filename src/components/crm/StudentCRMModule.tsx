@@ -568,6 +568,12 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
   const [crmShowAutoAssignPanel, setCrmShowAutoAssignPanel] = useState<boolean>(false);
   const [crmShowAddSinglePanel, setCrmShowAddSinglePanel] = useState<boolean>(false);
 
+  // Class Roster Assignment Filters (Click by Day, Time Offered, Subject, and Relevant to Grade & Mode)
+  const [rosterDayFilter, setRosterDayFilter] = useState<string>('ALL');
+  const [rosterTimeFilter, setRosterTimeFilter] = useState<string>('ALL');
+  const [rosterSubjectFilter, setRosterSubjectFilter] = useState<string>('ALL');
+  const [rosterOnlyRelevant, setRosterOnlyRelevant] = useState<boolean>(true);
+
   // Single session state
   const [crmNewDate, setCrmNewDate] = useState<string>('2026-10-12');
   const [crmNewSubject, setCrmNewSubject] = useState<string>('bc');
@@ -2156,84 +2162,265 @@ export const StudentCRMModule: React.FC<StudentCRMModuleProps> = ({
                 </div>
               )}
 
-              {/* TAB 2: SET / ASSIGN CLASSES */}
-              {activeTab === 'enroll' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900">
-                        Set Class Enrollments & Subject Schedule
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Toggle classes to assign or remove them from this student's timetable.
-                      </p>
+              {/* TAB 2: SET / ASSIGN CLASSES (ROSTER) */}
+              {activeTab === 'enroll' && (() => {
+                const getCleanSubjectName = (cls: ClassItem) => {
+                  if (cls.subject && cls.subject.trim()) {
+                    return cls.subject.trim();
+                  }
+                  return cls.name
+                    .replace(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*-\s*/i, '')
+                    .replace(/(Primary|Standard|Tingkatan|Form|Tadika|Kindergarten)\s*\d*\s*(SJKC|SK|SMK)?\s*/gi, '')
+                    .replace(/\s*\(MON-[^)]+\)|\s*\(TUE-[^)]+\)|\s*\(WED-[^)]+\)|\s*\(THU-[^)]+\)|\s*\(FRI-[^)]+\)|\s*\(SAT-[^)]+\)/gi, '')
+                    .trim() || 'Tuition';
+                };
+
+                const filteredRosterClasses = classes.filter((cls) => {
+                  // 1. Relevance to Student Grade and Tuition Mode
+                  if (rosterOnlyRelevant && activeStudent) {
+                    const isStudentOnline = activeStudent.tuitionMode === 'ONLINE';
+                    const isClassOnline =
+                      cls.classroom?.toLowerCase().includes('online') ||
+                      cls.classroom?.toLowerCase().includes('voov') ||
+                      Boolean(cls.meetingUrl) ||
+                      cls.name?.toLowerCase().includes('online') ||
+                      cls.tutorId === 't-olivia';
+
+                    if (isStudentOnline && !isClassOnline) return false;
+                    if (!isStudentOnline && isClassOnline) return false;
+
+                    // Grade relevance
+                    if (activeStudent.level && cls.level) {
+                      if (cls.level !== activeStudent.level) {
+                        return false;
+                      }
+                    }
+                  }
+
+                  // 2. Click Filter: Day
+                  if (rosterDayFilter !== 'ALL') {
+                    if (cls.dayName.toLowerCase() !== rosterDayFilter.toLowerCase() && String(cls.dayOfWeek) !== rosterDayFilter) {
+                      return false;
+                    }
+                  }
+
+                  // 3. Click Filter: Time Offered
+                  if (rosterTimeFilter !== 'ALL') {
+                    const slotString = `${cls.startTime} - ${cls.endTime}`;
+                    if (!slotString.includes(rosterTimeFilter) && !cls.startTime.startsWith(rosterTimeFilter.split('-')[0].trim())) {
+                      return false;
+                    }
+                  }
+
+                  // 4. Click Filter: Subject
+                  if (rosterSubjectFilter !== 'ALL') {
+                    const subNorm = (cls.subject || cls.name).toLowerCase();
+                    const filterNorm = rosterSubjectFilter.toLowerCase();
+                    if (!subNorm.includes(filterNorm)) {
+                      return false;
+                    }
+                  }
+
+                  return true;
+                });
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Set Class Enrollments & Subject Schedule
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Toggle classes to assign or remove them from this student's timetable.
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold block">Current Tuition:</span>
+                        <span className="text-base font-black text-[#0f2b5c] font-mono">
+                          RM {activeStudent.monthlyFee}/month
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Current Tuition:</span>
-                      <span className="text-base font-black text-[#0f2b5c] font-mono">
-                        RM {activeStudent.monthlyFee}/month
-                      </span>
-                    </div>
-                  </div>
 
-                  <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
-                    {classes.map((cls) => {
-                      const isEnrolled = activeStudent.enrolledClasses.includes(cls.id);
+                    {/* Quick Click Filters: Days, Time Offered, Subject & Relevance */}
+                    <div className="bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/90 space-y-2.5 text-xs">
+                      {/* 1. Days Click Filter */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-blue-600" /> Day (星期):
+                        </span>
+                        {['ALL', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setRosterDayFilter(d)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                              rosterDayFilter === d
+                                ? 'bg-[#0f2b5c] text-white shadow-2xs'
+                                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {d === 'ALL' ? 'All Days' : d}
+                          </button>
+                        ))}
+                      </div>
 
-                      return (
-                        <div
-                          key={cls.id}
-                          onClick={() => handleToggleClassEnrollment(cls.id)}
-                          className={`p-3.5 rounded-xl border transition flex items-center justify-between cursor-pointer ${
-                            isEnrolled
-                              ? 'border-[#0f2b5c] bg-blue-50/50 shadow-xs ring-1 ring-[#0f2b5c]/30'
-                              : 'border-slate-200 hover:border-slate-300 bg-white'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <input
-                              type="checkbox"
-                              checked={isEnrolled}
-                              onChange={() => {}} // handled by row click
-                              className="w-4 h-4 rounded text-[#0f2b5c] focus:ring-[#0f2b5c] pointer-events-none"
-                            />
-                            <div>
-                              <div className="font-bold text-slate-900 text-xs flex items-center gap-2">
-                                <span>{cls.name.replace(/\s*\(MON-[^)]+\)|\s*\(TUE-[^)]+\)|\s*\(WED-[^)]+\)|\s*\(THU-[^)]+\)|\s*\(FRI-[^)]+\)|\s*\(SAT-[^)]+\)/gi, '')}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-600">
-                                  {cls.subject || 'Tuition'}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-2">
-                                <Clock className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                                <span>{cls.dayName} {cls.startTime} - {cls.endTime}</span>
-                                <span>• Tutor: {cls.tutorName}</span>
-                              </div>
-                            </div>
-                          </div>
+                      {/* 2. Time Offered Click Filter */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-blue-600" /> Time (时段):
+                        </span>
+                        {['ALL', '13:00 - 15:00', '15:00 - 17:00', '09:00 - 11:00'].map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setRosterTimeFilter(t)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold font-mono transition cursor-pointer ${
+                              rosterTimeFilter === t
+                                ? 'bg-[#0f2b5c] text-white shadow-2xs'
+                                : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            {t === 'ALL' ? 'All Times' : t}
+                          </button>
+                        ))}
+                      </div>
 
-                          <div className="text-right">
-                            <span className="font-bold text-slate-900 text-xs font-mono">
-                              RM {cls.monthlyFeeMYR}/mo
-                            </span>
-                            <div className="text-[10px] font-bold mt-0.5">
-                              {isEnrolled ? (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold">
-                                  Enrolled ✓
-                                </span>
-                              ) : (
-                                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-medium">
-                                  Click to Enroll
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                      {/* 3. Subject Click Filter & Relevance Toggle */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-1 flex items-center gap-1">
+                            <BookOpen className="w-3 h-3 text-blue-600" /> Subject (科目):
+                          </span>
+                          {['ALL', 'Bahasa Cina', 'Bahasa Melayu', 'Bahasa Inggeris', 'Matematik', 'Science'].map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => setRosterSubjectFilter(s)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                rosterSubjectFilter === s
+                                  ? 'bg-[#0f2b5c] text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'
+                              }`}
+                            >
+                              {s === 'ALL' ? 'All Subjects' : s}
+                            </button>
+                          ))}
                         </div>
-                      );
-                    })}
+
+                        {/* Relevance Mode Toggle Badge */}
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setRosterOnlyRelevant(!rosterOnlyRelevant)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition flex items-center gap-1 cursor-pointer ${
+                              rosterOnlyRelevant
+                                ? 'bg-blue-100 text-blue-900 border-blue-300 shadow-2xs'
+                                : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+                            }`}
+                            title="Toggle between showing only classes relevant to this student's grade & mode or showing all classes"
+                          >
+                            <span>{rosterOnlyRelevant ? '✓' : '○'}</span>
+                            <span>
+                              {rosterOnlyRelevant
+                                ? `Relevant to ${activeStudent?.level?.replace('_', ' ') || 'Grade'} • ${activeStudent?.tuitionMode || 'PHYSICAL'}`
+                                : 'Showing All Grades & Modes'}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Classes List */}
+                    <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                      {filteredRosterClasses.map((cls) => {
+                        const isEnrolled = activeStudent.enrolledClasses.includes(cls.id);
+                        const isClassOnline =
+                          cls.classroom?.toLowerCase().includes('online') ||
+                          cls.classroom?.toLowerCase().includes('voov') ||
+                          Boolean(cls.meetingUrl) ||
+                          cls.name?.toLowerCase().includes('online') ||
+                          cls.tutorId === 't-olivia';
+
+                        return (
+                          <div
+                            key={cls.id}
+                            onClick={() => handleToggleClassEnrollment(cls.id)}
+                            className={`p-3.5 rounded-2xl border transition flex items-center justify-between cursor-pointer ${
+                              isEnrolled
+                                ? 'border-[#0f2b5c] bg-blue-50/60 shadow-xs ring-1 ring-[#0f2b5c]/30'
+                                : 'border-slate-200 hover:border-slate-300 bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={isEnrolled}
+                                onChange={() => {}} // handled by row click
+                                className="w-4 h-4 rounded text-[#0f2b5c] focus:ring-[#0f2b5c] pointer-events-none"
+                              />
+                              <div>
+                                <div className="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                                  <span>{getCleanSubjectName(cls)}</span>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                    {isClassOnline ? 'Online Class' : 'Physical Class'}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 mt-1 flex flex-wrap items-center gap-2.5">
+                                  <span className="flex items-center gap-1 font-bold text-slate-700">
+                                    <Clock className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                                    <span>{cls.dayName} {cls.startTime} - {cls.endTime}</span>
+                                  </span>
+                                  <span>•</span>
+                                  <span>Tutor: <strong className="text-slate-800">{cls.tutorName}</strong></span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="text-right">
+                              <span className="font-bold text-slate-900 text-xs font-mono">
+                                RM {cls.monthlyFeeMYR}/mo
+                              </span>
+                              <div className="text-[10px] font-bold mt-0.5">
+                                {isEnrolled ? (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-extrabold">
+                                    Enrolled ✓
+                                  </span>
+                                ) : (
+                                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-medium">
+                                    Click to Enroll
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {filteredRosterClasses.length === 0 && (
+                        <div className="p-8 text-center text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-2">
+                          <p className="text-xs font-semibold text-slate-600">
+                            No classes matched the selected filters ({rosterDayFilter !== 'ALL' ? rosterDayFilter : ''} {rosterSubjectFilter !== 'ALL' ? rosterSubjectFilter : ''}).
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRosterDayFilter('ALL');
+                              setRosterTimeFilter('ALL');
+                              setRosterSubjectFilter('ALL');
+                              setRosterOnlyRelevant(false);
+                            }}
+                            className="px-3.5 py-1.5 bg-[#0f2b5c] text-white text-xs font-bold rounded-xl shadow-xs hover:bg-[#163b7c] cursor-pointer"
+                          >
+                            Reset Filters & Show All Classes
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* TAB 3: EDIT STUDENT DETAILS */}
               {activeTab === 'edit' && (
