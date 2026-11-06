@@ -233,7 +233,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
           monthAbbr = monthNamesAbbr[d.getMonth()] || 'OCT';
           yearStr = String(d.getFullYear());
         }
-      } catch {}
+      } catch { }
     }
 
     let studentFirstName = 'Student';
@@ -408,14 +408,14 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       // or ONLINE 1 TO 1 (RM70/HOUR) - BC & MATHS (2 SUBJECTS)
       const subjList: string[] = (std.enrolledSubjects && std.enrolledSubjects.length > 0)
         ? std.enrolledSubjects.map((s) => {
-            const up = s.toUpperCase().trim();
-            if (up === 'MATH' || up === 'MATHS' || up === 'MATHEMATICS') return 'MATHS';
-            if (up === 'BC' || up === 'CHINESE') return 'BC';
-            if (up === 'BM' || up === 'MALAY') return 'BM';
-            if (up === 'BI' || up === 'ENGLISH') return 'BI';
-            if (up === 'SC' || up === 'SCIENCE') return 'SC';
-            return up;
-          })
+          const up = s.toUpperCase().trim();
+          if (up === 'MATH' || up === 'MATHS' || up === 'MATHEMATICS') return 'MATHS';
+          if (up === 'BC' || up === 'CHINESE') return 'BC';
+          if (up === 'BM' || up === 'MALAY') return 'BM';
+          if (up === 'BI' || up === 'ENGLISH') return 'BI';
+          if (up === 'SC' || up === 'SCIENCE') return 'SC';
+          return up;
+        })
         : [];
       const subjStr = subjList.length > 0 ? subjList.join(' & ') : '';
       const subjCountStr = subjList.length > 0 ? ` (${subjList.length} SUBJECT${subjList.length > 1 ? 'S' : ''})` : '';
@@ -437,7 +437,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         } else if (std.id === 'std-onl-logan' || studentFullName.includes('LOGAN DAVID')) {
           itemTitle = 'ONLINE 1 TO 1 (RM50/HOUR) - BC (1 SUBJECT)';
           itemQty = 1;
-          itemUnit = 50;
+          itemUnit = 200;
         } else if (subjStr) {
           itemTitle = `ONLINE 1 TO 1 - ${subjStr}${subjCountStr}`;
         }
@@ -698,7 +698,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         try {
           document.body.removeChild(link);
           window.URL.revokeObjectURL(blobUrl);
-        } catch {}
+        } catch { }
       }, 1500);
       return;
     } catch (blobErr) {
@@ -724,7 +724,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
       setTimeout(() => {
         try {
           document.body.removeChild(link);
-        } catch {}
+        } catch { }
       }, 1500);
     } catch (uriErr) {
       console.error('All PDF download triggers failed:', uriErr);
@@ -738,7 +738,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     // Header Logo
     try {
       pdf.addImage(LOGO_BASE64, 'JPEG', 15, 14, 20, 20);
-    } catch {}
+    } catch { }
 
     // Center Name & Details
     pdf.setFont('helvetica', 'bold');
@@ -1203,11 +1203,10 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         {/* Pending / Unpaid */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'PENDING' ? 'ALL' : 'PENDING')}
-          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
-            statusFilter === 'PENDING'
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${statusFilter === 'PENDING'
               ? 'border-amber-400 ring-2 ring-amber-400/20 bg-amber-50/20'
               : 'border-slate-200/80 hover:border-amber-300'
-          }`}
+            }`}
         >
           <div className="flex items-center justify-between text-amber-800 text-xs font-semibold">
             <span>Pending (待付款)</span>
@@ -1224,11 +1223,10 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         {/* Paid / Collected */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'PAID' ? 'ALL' : 'PAID')}
-          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
-            statusFilter === 'PAID'
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${statusFilter === 'PAID'
               ? 'border-emerald-400 ring-2 ring-emerald-400/20 bg-emerald-50/20'
               : 'border-slate-200/80 hover:border-emerald-300'
-          }`}
+            }`}
         >
           <div className="flex items-center justify-between text-emerald-800 text-xs font-semibold">
             <span>Paid / Collected (已收款)</span>
@@ -1245,11 +1243,10 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         {/* Overdue */}
         <div
           onClick={() => setStatusFilter(statusFilter === 'OVERDUE' ? 'ALL' : 'OVERDUE')}
-          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${
-            statusFilter === 'OVERDUE'
+          className={`bg-white p-4 sm:p-5 rounded-2xl border transition shadow-2xs space-y-1 cursor-pointer ${statusFilter === 'OVERDUE'
               ? 'border-rose-400 ring-2 ring-rose-400/20 bg-rose-50/20'
               : 'border-slate-200/80 hover:border-rose-300'
-          }`}
+            }`}
         >
           <div className="flex items-center justify-between text-rose-800 text-xs font-semibold">
             <span>Overdue (已逾期)</span>
@@ -1270,43 +1267,39 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           <button
             onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              statusFilter === 'ALL'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${statusFilter === 'ALL'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
+              }`}
           >
             All Invoices ({baseInvoices.length})
           </button>
           <button
             onClick={() => setStatusFilter('PENDING')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              statusFilter === 'PENDING'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${statusFilter === 'PENDING'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
+              }`}
           >
             <Clock className="w-3.5 h-3.5" />
             <span>Pending ({pendingInvoices.length})</span>
           </button>
           <button
             onClick={() => setStatusFilter('PAID')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              statusFilter === 'PAID'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${statusFilter === 'PAID'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
+              }`}
           >
             <CheckCircle className="w-3.5 h-3.5" />
             <span>Paid ({paidInvoices.length})</span>
           </button>
           <button
             onClick={() => setStatusFilter('OVERDUE')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-              statusFilter === 'OVERDUE'
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${statusFilter === 'OVERDUE'
                 ? 'bg-[#0f2b5c] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
+              }`}
           >
             <AlertCircle className="w-3.5 h-3.5" />
             <span>Overdue ({overdueInvoices.length})</span>
@@ -1851,8 +1844,8 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         {activeReceiptInvoice.paymentMethod === 'CASH'
                           ? 'CASH PAYMENT'
                           : (activeReceiptInvoice.recipientBank
-                              ? `FPX ONLINE BANKING (${activeReceiptInvoice.recipientBank})`
-                              : 'FPX ONLINE BANKING')}
+                            ? `FPX ONLINE BANKING (${activeReceiptInvoice.recipientBank})`
+                            : 'FPX ONLINE BANKING')}
                       </span>
                     </div>
                     <div>
@@ -1889,6 +1882,60 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Editable Tuition Fee & Package Section Under Table */}
+              <div className="no-print bg-blue-50/70 border border-blue-200/90 rounded-xl p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between text-blue-900">
+                  <span className="font-bold uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Fee & Package Details (学费金额与项目 - 点击直接修改):</span>
+                  </span>
+                  <span className="text-[10px] text-blue-600 font-semibold">Immediate live update on receipt & PDF</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2">
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Package (课程项目)</label>
+                    <input
+                      type="text"
+                      value={activeReceiptInvoice.items[0]?.title || ''}
+                      onChange={(e) => {
+                        const newTitle = e.target.value.toUpperCase();
+                        const updatedItems = activeReceiptInvoice.items.length > 0
+                          ? activeReceiptInvoice.items.map((it, idx) => (idx === 0 ? { ...it, title: newTitle } : it))
+                          : [{ id: '1', title: newTitle, quantity: 1, unitPrice: activeReceiptInvoice.totalAmount, totalPrice: activeReceiptInvoice.totalAmount }];
+                        const updated = { ...activeReceiptInvoice, items: updatedItems };
+                        setActiveReceiptInvoice(updated);
+                        onUpdateInvoice?.(updated);
+                      }}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-bold uppercase text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-500 font-bold block mb-1">Fee & Total Fee (学费及总额 RM)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={activeReceiptInvoice.totalAmount}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        const updatedItems = activeReceiptInvoice.items.length > 0
+                          ? activeReceiptInvoice.items.map((it, idx) => (idx === 0 ? { ...it, unitPrice: val, totalPrice: val } : it))
+                          : [{ id: '1', title: '1-TO-1 ONLINE TUITION (RM50/HOUR)', quantity: 1, unitPrice: val, totalPrice: val }];
+                        const updated = {
+                          ...activeReceiptInvoice,
+                          items: updatedItems,
+                          subtotalAmount: val,
+                          totalAmount: val,
+                        };
+                        setActiveReceiptInvoice(updated);
+                        onUpdateInvoice?.(updated);
+                      }}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-900 font-mono font-bold text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Editable Bank Details Section Under Table (Only for non-cash payments) */}
@@ -2193,10 +2240,10 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                 const rowBgClass = isSelected
                   ? 'bg-blue-50/70 hover:bg-blue-100/60'
                   : isOverdue
-                  ? 'bg-rose-50/75 hover:bg-rose-100/70'
-                  : isPending
-                  ? 'bg-amber-50/75 hover:bg-amber-100/70'
-                  : 'bg-white hover:bg-slate-50/70';
+                    ? 'bg-rose-50/75 hover:bg-rose-100/70'
+                    : isPending
+                      ? 'bg-amber-50/75 hover:bg-amber-100/70'
+                      : 'bg-white hover:bg-slate-50/70';
 
                 return (
                   <tr
@@ -2235,13 +2282,12 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                           <select
                             value={inv.status === 'ISSUED' ? 'PENDING' : inv.status}
                             onChange={(e) => handleQuickStatusChange(inv, e.target.value as InvoiceStatus)}
-                            className={`font-extrabold text-[11px] rounded-lg pl-2.5 pr-6 py-1.5 border appearance-none cursor-pointer outline-none transition shadow-2xs font-sans ${
-                              inv.status === 'PAID'
+                            className={`font-extrabold text-[11px] rounded-lg pl-2.5 pr-6 py-1.5 border appearance-none cursor-pointer outline-none transition shadow-2xs font-sans ${inv.status === 'PAID'
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
                                 : inv.status === 'OVERDUE'
-                                ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
-                                : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-                            }`}
+                                  ? 'bg-rose-50 text-rose-800 border-rose-300 hover:bg-rose-100'
+                                  : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                              }`}
                             title="Click to toggle / set status: Paid, Pending, or Overdue"
                           >
                             <option value="PENDING">PENDING (待付款)</option>
@@ -2254,13 +2300,12 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                         </div>
                       ) : (
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
-                            inv.status === 'PAID'
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${inv.status === 'PAID'
                               ? 'bg-emerald-100 text-emerald-800'
                               : inv.status === 'OVERDUE'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
                         >
                           {inv.status === 'PAID' ? (
                             <>
@@ -2429,6 +2474,32 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
                       value={editingInvoice.dueDate || ''}
                       onChange={(e) => setEditingInvoice({ ...editingInvoice, dueDate: e.target.value })}
                       className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 focus:ring-2 focus:ring-blue-500 outline-none bg-white cursor-pointer text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5 h-4 leading-4 truncate">
+                      Fee & Total Fee (学费及总额 RM) *
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={editingInvoice.totalAmount}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        const newItems = (editingInvoice.items && editingInvoice.items.length > 0)
+                          ? editingInvoice.items.map((it, idx) => (idx === 0 ? { ...it, unitPrice: val, totalPrice: val } : it))
+                          : [{ id: '1', title: '1-TO-1 ONLINE TUITION (RM50/HOUR)', quantity: 1, unitPrice: val, totalPrice: val }];
+                        setEditingInvoice({
+                          ...editingInvoice,
+                          subtotalAmount: val,
+                          totalAmount: val,
+                          items: newItems,
+                        });
+                      }}
+                      className="h-10 w-full px-3 py-2 rounded-xl border border-slate-200 text-slate-900 font-mono font-bold text-xs focus:ring-2 focus:ring-blue-500 outline-none bg-white"
                     />
                   </div>
                 </div>

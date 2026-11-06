@@ -297,6 +297,7 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
         tuitionMode: 'ONLINE',
         preferredTimeSlot: 'Friday - Bahasa Cina, 7PM-8PM',
         enrolledClasses: ['cls-onl-fri-7pm-p2-bc'],
+        monthlyFee: 200,
       };
     }
     // Strictly guarantee ONLY Ara Marjorie, Logan, and Maryam have tuitionMode: 'ONLINE'
@@ -801,6 +802,24 @@ export const loadStoredInvoices = (): InvoiceRecord[] => {
             totalPrice: 140.0,
           },
         ];
+      } else if (inv.studentId === 'std-onl-logan' || sName.includes('LOGAN DAVID')) {
+        sTotal = 200.0;
+        tTotal = 200.0;
+        invItems = (inv.items && inv.items.length > 0)
+          ? inv.items.map((it) => ({
+              ...it,
+              unitPrice: 200.0,
+              totalPrice: 200.0,
+            }))
+          : [
+              {
+                id: 'item-logan-1',
+                title: '1-TO-1 ONLINE TUITION (RM50/HOUR)',
+                quantity: 1,
+                unitPrice: 200.0,
+                totalPrice: 200.0,
+              },
+            ];
       }
 
       return {
