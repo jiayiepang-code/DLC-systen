@@ -1,0 +1,53 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth;
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb DEFAULT '{}');
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;`);
+const root=new URL('../',import.meta.url);
+await db.exec(fs.readFileSync(new URL('supabase_schema.sql',root),'utf8'));
+await db.exec(fs.readFileSync(new URL('supabase/management-upgrade.sql',root),'utf8'));
+const admin='11111111-1111-4111-8111-111111111111',teacher='22222222-2222-4222-8222-222222222222',studentA='33333333-3333-4333-8333-333333333333',studentB='44444444-4444-4444-8444-444444444444';
+const teacherB='55555555-5555-4555-8555-555555555555';
+for(const [id,email] of [[admin,'admin@example.test'],[teacher,'teacher@example.test'],[studentA,'a@example.test'],[studentB,'b@example.test']])await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[id,email]);
+await db.query("UPDATE profiles SET role='SUPER_ADMIN' WHERE id=$1",[admin]);await db.query("UPDATE profiles SET role='TUTOR' WHERE id=$1",[teacher]);
+await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[teacherB,'teacher-b@example.test']);await db.query("UPDATE profiles SET role='TUTOR' WHERE id=$1",[teacherB]);
+await db.exec('GRANT USAGE ON SCHEMA public,auth TO authenticated,anon; GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated,anon;');
+async function act(id){await db.exec(`SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','${id}',false);`)}
+await act(admin);
+async function invoice(id,student,status='PENDING',monthly=false){return db.query(`INSERT INTO invoices(id,invoice_number,student_id,student_name,billing_month,subtotal_amount,discount_amount,tax_amount,total_amount,status,paid_at,is_monthly) VALUES($1,'AUTO',$2,'Student','2026-11',100,0,0,100,$3,$4,$5) RETURNING invoice_number`,[id,`std-${student}`,status,status==='PAID'?'2026-11-09':null,monthly])}
+const first=await invoice('i1',studentA,'PAID');const second=await invoice('i2',studentB);
+assert.notEqual(first.rows[0].invoice_number,second.rows[0].invoice_number);
+await db.query("UPDATE invoices SET status='PENDING',paid_at=null WHERE id='i1'");
+assert.equal((await db.query("SELECT paid_at FROM invoices WHERE id='i1'")).rows[0].paid_at,'2026-11-09');
+assert.equal((await db.query("SELECT count(*)::int AS n FROM invoice_history WHERE invoice_id='i1'")).rows[0].n,2);
+await invoice('monthly',studentA,'PENDING',true);
+await assert.rejects(()=>invoice('monthly-duplicate',studentA,'PENDING',true),/duplicate key/);
+// Same ID upsert must retain its already allocated invoice number.
+const stable=await db.query(`INSERT INTO invoices(id,invoice_number,student_id,student_name,billing_month,subtotal_amount,total_amount,status) VALUES('i2','AUTO',$1,'Student','2026-11',100,100,'PENDING') ON CONFLICT(id) DO UPDATE SET total_amount=excluded.total_amount RETURNING invoice_number`,[`std-${studentB}`]);
+assert.equal(stable.rows[0].invoice_number,second.rows[0].invoice_number);
+await act(studentA);
+const mine=await db.query('SELECT id FROM invoices');assert(mine.rows.every(row=>['i1','monthly'].includes(row.id)));assert.equal(mine.rows.length,2);
+assert.equal((await db.query("SELECT id FROM invoice_history WHERE invoice_id='i2'")).rows.length,0);
+await assert.rejects(()=>db.query("INSERT INTO invoice_history(invoice_id,action) VALUES('i1','FORGED')"),/row-level security/);
+await assert.rejects(()=>invoice('forged',studentB),/row-level security/);
+await act(teacher);assert.equal((await db.query('SELECT * FROM invoices')).rows.length,0);
+await db.exec("SET ROLE anon; SELECT set_config('request.jwt.claim.sub','',false)");assert.equal((await db.query('SELECT * FROM invoices')).rows.length,0);
+await act(admin);
+await db.query(`INSERT INTO classes(id,name,subject,syllabus,level,tutor_id,tutor_name,day_of_week,start_time,end_time,classroom) VALUES('c1','First','Math','SJKC','PRIMARY_1',$1,'Teacher',1,'09:00','10:00','A')`,[teacher]);
+await assert.rejects(()=>db.query(`INSERT INTO classes(id,name,subject,syllabus,level,tutor_id,day_of_week,start_time,end_time,classroom) VALUES('c2','Overlap','Math','SJKC','PRIMARY_1',$1,1,'09:30','10:30','B')`,[teacher]),/Teacher conflict/);
+await db.query(`INSERT INTO classes(id,name,subject,syllabus,level,tutor_id,day_of_week,start_time,end_time,classroom) VALUES('c3','Adjacent','Math','SJKC','PRIMARY_1',$1,1,'10:00','11:00','A')`,[teacher]);
+await db.query(`INSERT INTO classes(id,name,subject,syllabus,level,tutor_id,day_of_week,start_time,end_time,classroom,max_capacity) VALUES('c4','Other teacher','English','SJKC','PRIMARY_1',$1,1,'10:00','11:00','B',1)`,[teacherB]);
+await assert.rejects(()=>db.query("UPDATE students SET enrolled_classes='[\"c3\",\"c4\"]' WHERE user_id=$1",[studentA]),/Student classes overlap/);
+await db.query("UPDATE students SET enrolled_classes='[\"c4\"]' WHERE user_id=$1",[studentA]);
+await assert.rejects(()=>db.query("UPDATE students SET enrolled_classes='[\"c4\"]' WHERE user_id=$1",[studentB]),/Class is full/);
+await db.query("UPDATE students SET enrolled_classes='[\"c1\"]',details='{\"enrolledClasses\":[\"c1\"]}' WHERE user_id=$1",[studentA]);
+await db.query("DELETE FROM classes WHERE id='c1'");assert.deepEqual((await db.query('SELECT enrolled_classes FROM students WHERE user_id=$1',[studentA])).rows[0].enrolled_classes,[]);
+await db.query("DELETE FROM invoices WHERE id='i1'");assert.equal((await db.query("SELECT action FROM invoice_history WHERE invoice_id='i1' ORDER BY id DESC LIMIT 1")).rows[0].action,'DELETE');
+await db.exec('RESET ROLE');
+// Migrations must also run a second time without erasing data or failing.
+await db.exec(fs.readFileSync(new URL('supabase_schema.sql',root),'utf8'));
+await db.exec(fs.readFileSync(new URL('supabase/management-upgrade.sql',root),'utf8'));
+console.log('PASS: PostgreSQL migrations, repeat execution, invoice numbering/upsert, monthly duplicates, immutable history, student isolation, anonymous and teacher restrictions, teacher overlaps, adjacent lessons, class cleanup and deletion history.');
+await db.close();

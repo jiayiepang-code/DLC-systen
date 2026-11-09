@@ -10,6 +10,11 @@ import type {
 } from '../types';
 
 export const dbSync = {
+  async deleteRecord(table: 'students' | 'classes' | 'invoices', id: string): Promise<boolean> {
+    if (!isSupabaseConfigured()) return false;
+    const { error } = await supabase.from(table).delete().eq('id', id);
+    return !error;
+  },
   // -------------------------------------------------------------
   // STUDENTS SYNC
   // -------------------------------------------------------------
@@ -20,6 +25,7 @@ export const dbSync = {
       if (error || !data) return null;
 
       return data.map((row: any) => ({
+        ...row.details,
         id: row.id,
         userId: row.user_id,
         user: {
@@ -41,7 +47,7 @@ export const dbSync = {
         parentPhone: row.parent_phone || '',
         enrolledClasses: Array.isArray(row.enrolled_classes) ? row.enrolled_classes : [],
         enrolledSubjects: Array.isArray(row.enrolled_subjects) ? row.enrolled_subjects : [],
-        attendanceRate: Number(row.attendance_rate) || 100,
+        attendanceRate: Number(row.attendance_rate ?? 100),
         monthlyFee: Number(row.monthly_fee) || 0,
         status: row.status || 'Active',
         preferredTimeSlot: row.preferred_time_slot,
@@ -62,6 +68,7 @@ export const dbSync = {
     if (!isSupabaseConfigured() || students.length === 0) return false;
     try {
       const records = students.map((s) => ({
+        details: s,
         id: s.id,
         user_id: s.userId || s.user.id,
         first_name: s.user.firstName,
@@ -122,11 +129,11 @@ export const dbSync = {
         tutorId: row.tutor_id || 'usr-teacher-cindy',
         tutorName: row.tutor_name || 'Teacher Cindy Wong',
         classroom: row.classroom || row.room || 'Room A-101',
-        dayOfWeek: Number(row.day_of_week) || 1,
+        dayOfWeek: Number(row.day_of_week ?? 1),
         dayName: row.day_name || 'Monday',
         startTime: row.start_time || '15:00',
         endTime: row.end_time || '16:30',
-        monthlyFeeMYR: Number(row.monthly_fee_myr) || 160,
+        monthlyFeeMYR: Number(row.monthly_fee_myr ?? 160),
         maxCapacity: Number(row.max_capacity) || 30,
         enrolledCount: Number(row.enrolled_count) || 0,
         colorCode: row.color_code || '#3B82F6',
@@ -140,6 +147,7 @@ export const dbSync = {
     if (!isSupabaseConfigured() || classes.length === 0) return false;
     try {
       const records = classes.map((c) => ({
+        details: c,
         id: c.id,
         code: c.code,
         name: c.name,
@@ -184,13 +192,15 @@ export const dbSync = {
         parentName: row.parent_name || '',
         parentPhone: row.parent_phone || '',
         billingMonth: row.billing_month,
-        subtotalAmount: Number(row.subtotal_amount || row.total_amount || row.total_amount_myr || 0),
+        subtotalAmount: Number(row.subtotal_amount ?? row.total_amount ?? row.total_amount_myr ?? 0),
         discountAmount: Number(row.discount_amount || 0),
         taxAmount: Number(row.tax_amount || 0),
-        totalAmount: Number(row.total_amount || row.total_amount_myr || 0),
+        totalAmount: Number(row.total_amount ?? row.total_amount_myr ?? 0),
         status: row.status || 'PENDING',
         issueDate: row.issue_date || '',
         dueDate: row.due_date || '',
+        isMonthly: row.is_monthly ?? row.details?.isMonthly ?? false,
+        paidAt: row.paid_at,
         paymentMethod: row.payment_method,
         receiptNumber: row.receipt_number,
         items: Array.isArray(row.items) ? row.items : [],
@@ -204,8 +214,11 @@ export const dbSync = {
     if (!isSupabaseConfigured() || invoices.length === 0) return false;
     try {
       const records = invoices.map((inv) => ({
+        details: inv,
         id: inv.id,
         invoice_number: inv.invoiceNumber,
+        billing_period: /^\d{4}-\d{2}$/.test(inv.billingMonth) ? inv.billingMonth : null,
+        is_monthly: inv.isMonthly || false,
         student_id: inv.studentId,
         student_name: inv.studentName,
         parent_name: inv.parentName,
@@ -218,6 +231,7 @@ export const dbSync = {
         status: inv.status,
         issue_date: inv.issueDate,
         due_date: inv.dueDate,
+        paid_at: inv.paidAt || null,
         payment_method: inv.paymentMethod || null,
         receipt_number: inv.receiptNumber || null,
         items: inv.items,

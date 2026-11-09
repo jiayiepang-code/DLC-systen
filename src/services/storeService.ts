@@ -397,54 +397,20 @@ export const ensureXiaobaiStudent = (list: StudentProfile[]): StudentProfile[] =
 // -----------------------------------------------------------------------------
 export const loadStoredStudents = (): StudentProfile[] => {
   try {
-    localStorage.removeItem('dlc_students_data_v8');
-    localStorage.removeItem('dlc_students_data_v9');
-    localStorage.removeItem('dlc_students_data_v10');
-    localStorage.removeItem('dlc_students_data_v11');
-    localStorage.removeItem('dlc_students_data_v12');
-    localStorage.removeItem('dlc_students_data_v13');
-    localStorage.removeItem('dlc_students_data_v14');
-    localStorage.removeItem('dlc_students_data_v15');
-    localStorage.removeItem('dlc_students_data_v16');
-    localStorage.removeItem('dlc_students_data_v17');
-    localStorage.removeItem('dlc_students_data_v18');
-    localStorage.removeItem('dlc_students_data_v19');
-    localStorage.removeItem('dlc_students_data_v20');
-    localStorage.removeItem('dlc_students_data_v21');
-    localStorage.removeItem('dlc_students_data_v22');
-    localStorage.removeItem('dlc_students_data_v23');
     const raw = localStorage.getItem(STORAGE_KEYS.STUDENTS);
-    if (!raw) {
-      const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
-      return seeded;
-    }
-    const parsed: StudentProfile[] = JSON.parse(raw);
-    const hasLegacy = Array.isArray(parsed) && parsed.some(
-      (s) => s.enrolledClasses?.includes('cls-6') || s.enrolledClasses?.includes('cls-1') || s.enrolledClasses?.includes('cls-5')
-    );
-    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
-      const seeded = deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
-      localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(seeded));
-      return seeded;
-    }
-    let verified = deduplicateStudents(ensureXiaobaiStudent(parsed));
-    // Safe guard: guarantee the 3 online students from the online Google Sheet are never lost
-    const hasOnline = verified.some((s) => isOnlineStudentName(s.user?.firstName, s.user?.lastName, s.id));
-    if (!hasOnline) {
-      const onlineFromMock = INITIAL_STUDENTS.filter((s) => isOnlineStudentName(s.user?.firstName, s.user?.lastName, s.id));
-      verified = deduplicateStudents([...verified, ...onlineFromMock]);
-    }
-    localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(verified));
-    return verified;
-  } catch {
-    return deduplicateStudents(ensureXiaobaiStudent(INITIAL_STUDENTS));
+    if (raw === null) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Invalid saved students');
+    return parsed;
+  } catch (error) {
+    console.error('Cannot read saved students; original storage preserved.', error);
+    return [];
   }
 };
 
 export const saveStoredStudents = (students: StudentProfile[]) => {
   try {
-    const cleaned = deduplicateStudents(students);
+    const cleaned = students;
     localStorage.setItem(STORAGE_KEYS.STUDENTS, JSON.stringify(cleaned));
   } catch (e) {
     console.error('Failed to save students to localStorage:', e);
@@ -520,62 +486,14 @@ export const registerNewStudentProfile = (data: {
 // -----------------------------------------------------------------------------
 export const loadStoredClasses = (): ClassItem[] => {
   try {
-    localStorage.removeItem('dlc_classes_data_v8');
-    localStorage.removeItem('dlc_classes_data_v9');
     const raw = localStorage.getItem(STORAGE_KEYS.CLASSES);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
-      return INITIAL_CLASSES;
-    }
+    if (raw === null) return [];
     const parsed = JSON.parse(raw);
-    const hasLegacy = Array.isArray(parsed) && parsed.some(
-      (c) =>
-        c.id === 'cls-1' ||
-        c.id === 'cls-mon-bc-1' ||
-        c.tutorId === 't-cindy' ||
-        c.tutorId === 't-lily' ||
-        c.tutorId === 't-farah' ||
-        c.tutorId === 't-david'
-    );
-    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(INITIAL_CLASSES));
-      return INITIAL_CLASSES;
-    }
-    // Ensure all online classes are present and sync meeting details
-    const merged = parsed.map((p: ClassItem) => {
-      const match = INITIAL_CLASSES.find((init) => init.id === p.id);
-      if (match && match.meetingUrl) {
-        return {
-          ...p,
-          classroom: match.classroom,
-          meetingUrl: match.meetingUrl,
-          meetingId: match.meetingId,
-          meetingPassword: match.meetingPassword,
-          meetingPlatform: match.meetingPlatform,
-        };
-      }
-      return p;
-    });
-    const missing = INITIAL_CLASSES.filter((init) => !merged.some((p: ClassItem) => p.id === init.id));
-    const combined = missing.length > 0 ? [...merged, ...missing] : merged;
-    // Strictly enforce: Teacher Chloe for ALL physical classes, Teacher Olivia for ALL online classes
-    const finalList = combined.map((cls) => {
-      const isOnline = Boolean(
-        cls.id.startsWith('cls-onl') ||
-        cls.code.startsWith('ONL') ||
-        cls.classroom?.includes('VooV') ||
-        cls.meetingUrl
-      );
-      return {
-        ...cls,
-        tutorId: isOnline ? 't-olivia' : 't-chloe',
-        tutorName: isOnline ? 'Teacher Olivia' : 'Teacher Chloe',
-      };
-    });
-    localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(finalList));
-    return finalList;
-  } catch {
-    return INITIAL_CLASSES;
+    if (!Array.isArray(parsed)) throw new Error('Invalid saved classes');
+    return parsed;
+  } catch (error) {
+    console.error('Cannot read saved classes; original storage preserved.', error);
+    return [];
   }
 };
 
@@ -719,126 +637,14 @@ export const saveStoredAttendance = (att: AttendanceEntry[]) => {
 
 export const loadStoredInvoices = (): InvoiceRecord[] => {
   try {
-    // Clean up older legacy storage keys if present
-    localStorage.removeItem('dlc_invoices_data_v3');
-    localStorage.removeItem('dlc_invoices_data_v4');
-    localStorage.removeItem('dlc_invoices_data_v5');
-    localStorage.removeItem('dlc_invoices_data_v8');
-    localStorage.removeItem('dlc_invoices_data_v9');
-    localStorage.removeItem('dlc_invoices_data_v10');
-    localStorage.removeItem('dlc_invoices_data_v11');
-    localStorage.removeItem('dlc_invoices_data_v12');
-    localStorage.removeItem('dlc_invoices_data_v13');
-    localStorage.removeItem('dlc_invoices_data_v14');
-    localStorage.removeItem('dlc_invoices_data_v15');
-
     const raw = localStorage.getItem(STORAGE_KEYS.INVOICES);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
-      return INITIAL_INVOICES;
-    }
+    if (raw === null) return [];
     const parsed = JSON.parse(raw);
-    const hasLegacy = Array.isArray(parsed) && parsed.some((p: InvoiceRecord) =>
-      p.id === 'inv-emma-1' || p.id === 'inv-1' || p.id === 'inv-2' || p.id === 'inv-3' ||
-      /DLC-INV-\d{6}$/.test(p.invoiceNumber)
-    );
-    if (hasLegacy || !Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(INITIAL_INVOICES));
-      return INITIAL_INVOICES;
-    }
-
-    // Ensure all INITIAL_INVOICES are present
-    const missingInvoices = INITIAL_INVOICES.filter(
-      (init) => !parsed.some((p: InvoiceRecord) => p.id === init.id)
-    );
-    let invoiceList = missingInvoices.length > 0 ? [...parsed, ...missingInvoices] : parsed;
-
-    // Normalization safeguard: ensure every invoice strictly has receiptNumber === invoiceNumber
-    // and invoiceNumber formatted as DLC-INV-YYYY-MMNN
-    const cleaned = invoiceList.map((inv: InvoiceRecord, idx: number) => {
-      const bMonth = (inv.billingMonth || 'NOVEMBER 2026').toUpperCase();
-      let invNum = inv.invoiceNumber;
-      if (!invNum || /DLC-INV-\d{6}$/.test(invNum)) {
-        const monthsMap: Record<string, string> = {
-          JANUARY: '01', FEBRUARY: '02', MARCH: '03', APRIL: '04',
-          MAY: '05', JUNE: '06', JULY: '07', AUGUST: '08',
-          SEPTEMBER: '09', OCTOBER: '10', NOVEMBER: '11', DECEMBER: '12',
-        };
-        let m = '11';
-        for (const [mName, mCode] of Object.entries(monthsMap)) {
-          if (bMonth.includes(mName)) { m = mCode; break; }
-        }
-        let y = '2026';
-        const yrMatch = bMonth.match(/\b(20\d\d)\b/);
-        if (yrMatch) y = yrMatch[1];
-        invNum = `DLC-INV-${y}-${m}${String(idx + 1).padStart(2, '0')}`;
-      }
-
-      let invItems = inv.items;
-      let sTotal = inv.subtotalAmount;
-      let tTotal = inv.totalAmount;
-      const sName = (inv.studentName || '').toUpperCase();
-      if (inv.studentId === 'std-onl-ara' || sName.includes('ARA MARJORIE')) {
-        sTotal = 140.0;
-        tTotal = 140.0;
-        invItems = [
-          {
-            id: 'item-ara-1',
-            title: 'ONLINE 1 TO 1 (RM70/HOUR) - BC & MATHS (2 SUBJECTS)',
-            quantity: 2,
-            unitPrice: 70.0,
-            totalPrice: 140.0,
-          },
-        ];
-      } else if (inv.studentId === 'std-onl-maryam' || sName.includes('MARYAM MEDINA')) {
-        sTotal = 140.0;
-        tTotal = 140.0;
-        invItems = [
-          {
-            id: 'item-maryam-1',
-            title: 'ONLINE 1 TO 1 (RM70/HOUR) - BC & BI (2 SUBJECTS)',
-            quantity: 2,
-            unitPrice: 70.0,
-            totalPrice: 140.0,
-          },
-        ];
-      } else if (inv.studentId === 'std-onl-logan' || sName.includes('LOGAN DAVID')) {
-        sTotal = 200.0;
-        tTotal = 200.0;
-        invItems = (inv.items && inv.items.length > 0)
-          ? inv.items.map((it) => ({
-              ...it,
-              unitPrice: 200.0,
-              totalPrice: 200.0,
-            }))
-          : [
-              {
-                id: 'item-logan-1',
-                title: '1-TO-1 ONLINE TUITION (RM50/HOUR)',
-                quantity: 1,
-                unitPrice: 200.0,
-                totalPrice: 200.0,
-              },
-            ];
-      }
-
-      return {
-        ...inv,
-        items: invItems,
-        subtotalAmount: sTotal,
-        totalAmount: tTotal,
-        billingMonth: bMonth,
-        invoiceNumber: invNum,
-        receiptNumber: invNum,
-        referenceId: (inv.referenceId && inv.referenceId !== 'PENDING') ? inv.referenceId : invNum,
-        notes: bMonth.includes('TUITION FEE') ? bMonth : `${bMonth} TUITION FEE`,
-      };
-    });
-
-    localStorage.setItem(STORAGE_KEYS.INVOICES, JSON.stringify(cleaned));
-    return cleaned;
-  } catch {
-    return INITIAL_INVOICES;
+    if (!Array.isArray(parsed)) throw new Error('Invalid saved invoices');
+    return parsed;
+  } catch (error) {
+    console.error('Cannot read saved invoices; original storage preserved.', error);
+    return [];
   }
 };
 

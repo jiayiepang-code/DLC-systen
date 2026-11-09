@@ -1,14 +1,18 @@
+import { getAuthenticatedUser } from './services/authService';
+import { supabase } from './services/supabaseClient';
 import React, { useState, useEffect } from 'react';
 import { I18nProvider, useI18n } from './i18n/I18nContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { LoginPage } from './components/auth/LoginPage';
-import { DashboardModule } from './components/dashboard/DashboardModule';
+import { DashboardModule } from './components/management/Dashboard';
+import { Students } from './components/management/Students';
+import './components/management/management.css';
 import { HomeworkModule } from './components/homework/HomeworkModule';
 import { AttendanceModule } from './components/attendance/AttendanceModule';
 import { StudentCRMModule } from './components/crm/StudentCRMModule';
-import { TimetableModule } from './components/timetable/TimetableModule';
-import { BillingModule } from './components/billing/BillingModule';
+import { TimetableModule } from './components/management/Schedule';
+import { BillingModule } from './components/management/Billing';
 import { MaterialsModule } from './components/lms/MaterialsModule';
 import {
   INITIAL_STUDENTS,
@@ -88,114 +92,68 @@ const MainApplication: React.FC = () => {
   const { t } = useI18n();
 
   // Authentication State
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    try {
-      const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (saved) {
-        const u = JSON.parse(saved);
-        if (u && (u.role === 'SUPER_ADMIN' || u.email === 'admin@dlc.edu.my')) {
-          const updatedAdmin: User = {
-            ...u,
-            firstName: 'Chloe',
-            lastName: 'Admin (林校长)',
-            phoneNumber: '+60 11-6861 9946',
-          };
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updatedAdmin));
-          return updatedAdmin;
-        }
-        return u;
-      }
-    } catch {
-      // fallback
-    }
-    // If no active session saved, direct to Smart Login portal
-    return null;
-  });
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getAuthenticatedUser().then(user => { if (active) setCurrentUser(user); }).catch(() => { if (active) setCurrentUser(null); }).finally(() => { if (active) setAuthReady(true); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') { setCurrentUser(null); setStudents([]); setClasses([]); setInvoices([]); }
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
 
   // Active Role is strictly locked to the authenticated user's role (Strict RBAC)
   const currentRole: UserRole = currentUser ? currentUser.role : 'SUPER_ADMIN';
 
   // Active Navigation Module
+  const [billingStudentId, setBillingStudentId] = useState<string | undefined>();
+  const [savingCount, setSavingCount] = useState(0);
   const [currentModule, setCurrentModule] = useState<string>('dashboard');
   const [crmSubView, setCrmSubView] = useState<'directory' | 'sheets_sync' | 'registration'>('directory');
 
   // Core Reactive Data Store with LocalStorage Persistence
-  const [students, setStudents] = useState<StudentProfile[]>(() => deduplicateStudents(loadStoredStudents()));
-  const [classes, setClasses] = useState<ClassItem[]>(() => loadStoredClasses());
+  const [students, setStudents] = useState<StudentProfile[]>(() => []);
+  const [classes, setClasses] = useState<ClassItem[]>(() => []);
   const [attendance, setAttendance] = useState<AttendanceEntry[]>(() => loadStoredAttendance());
-  const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => loadStoredInvoices());
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>(() => []);
   const [materials, setMaterials] = useState<MaterialItem[]>(() => loadStoredMaterials());
   const [assignments, setAssignments] = useState<AssignmentItem[]>(() => loadStoredAssignments());
   const [submissions, setSubmissions] = useState<HomeworkSubmissionItem[]>(() => loadStoredSubmissions());
 
-  // Initial sync with Supabase cloud database
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [dataReady, setDataReady] = useState(false);
   useEffect(() => {
-    let isMounted = true;
-    const fetchCloudData = async () => {
-      try {
-        const cloudStudents = await dbSync.fetchStudents();
-        if (isMounted && cloudStudents && cloudStudents.length > 0) {
-          setStudents(deduplicateStudents(cloudStudents));
-        } else if (students.length > 0) {
-          dbSync.saveStudents(deduplicateStudents(students));
-        }
-
-        const cloudClasses = await dbSync.fetchClasses();
-        if (isMounted && cloudClasses && cloudClasses.length > 0) {
-          setClasses(cloudClasses);
-        } else if (classes.length > 0) {
-          dbSync.saveClasses(classes);
-        }
-
-        const cloudInvoices = await dbSync.fetchInvoices();
-        if (isMounted && cloudInvoices && cloudInvoices.length > 0) {
-          setInvoices(cloudInvoices);
-        } else if (invoices.length > 0) {
-          dbSync.saveInvoices(invoices);
-        }
-      } catch (err) {
-        console.warn('Initial Supabase sync notice:', err);
-      }
-    };
-
-    fetchCloudData();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // Automatically persist reactive store updates to LocalStorage and Supabase Cloud
-  useEffect(() => {
-    saveStoredStudents(students);
-    dbSync.saveStudents(students);
-  }, [students]);
-
-  useEffect(() => {
-    saveStoredClasses(classes);
-    dbSync.saveClasses(classes);
-  }, [classes]);
-
-  useEffect(() => {
-    saveStoredMaterials(materials);
-  }, [materials]);
-
-  useEffect(() => {
-    saveStoredAssignments(assignments);
-  }, [assignments]);
-
-  useEffect(() => {
-    saveStoredSubmissions(submissions);
-  }, [submissions]);
-
-  useEffect(() => {
-    saveStoredInvoices(invoices);
-    dbSync.saveInvoices(invoices);
-  }, [invoices]);
-
-  useEffect(() => {
-    saveStoredAttendance(attendance);
-  }, [attendance]);
-
+    setDataReady(false);
+    if (!currentUser) return;
+    let active = true;
+    Promise.all([dbSync.fetchStudents(), dbSync.fetchClasses(), dbSync.fetchInvoices()]).then(([ss, cc, ii]) => {
+      if (!active) return;
+      if (ss === null || cc === null || ii === null) { setSyncError('Cloud data could not be loaded. Reload after checking your connection and database setup.'); return; }
+      setStudents(ss); setClasses(cc); setInvoices(ii); setSyncError(null); setDataReady(true);
+    });
+    return () => { active = false; };
+  }, [currentUser?.id]);
+  const mutate = async (task: () => Promise<boolean>, refresh: () => Promise<void>) => {
+    if (!dataReady || currentRole !== 'SUPER_ADMIN') throw new Error('Admin access and loaded cloud records are required.');
+    setSavingCount(count => count + 1);
+    try {
+      if (!await task()) throw new Error('Cloud save failed. Check the connection and updated database setup, then try again.');
+      await refresh();
+      setSyncError(null);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Cloud change failed.';
+      setSyncError(message);
+      throw new Error(message);
+    } finally { setSavingCount(count => count - 1); }
+  };
+  const refreshStudents = async () => { const rows = await dbSync.fetchStudents(); if (!rows) throw new Error('Saved data could not be reloaded. Retry or reload the page.'); setStudents(rows); };
+  const refreshClasses = async () => { const rows = await dbSync.fetchClasses(); if (!rows) throw new Error('Saved classes could not be reloaded.'); setClasses(rows); };
+  const refreshInvoices = async () => { const rows = await dbSync.fetchInvoices(); if (!rows) throw new Error('Saved invoices could not be reloaded.'); setInvoices(rows); };
+  useEffect(() => { if (currentUser) saveStoredAttendance(attendance); }, [attendance]);
+  useEffect(() => { if (currentUser) saveStoredMaterials(materials); }, [materials]);
+  useEffect(() => { if (currentUser) saveStoredAssignments(assignments); }, [assignments]);
+  useEffect(() => { if (currentUser) saveStoredSubmissions(submissions); }, [submissions]);
   // Compute student-specific profile and enrolled classes for isolation
   const currentStudentProfile =
     students.find(
@@ -224,14 +182,12 @@ const MainApplication: React.FC = () => {
   const handleLogin = (user: User) => {
     setCurrentUser(user);
     setCurrentModule('dashboard');
-    try {
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-    } catch (e) {
-      console.error(e);
-    }
+
   };
 
   const handleLogout = () => {
+    void supabase.auth.signOut();
+    setStudents([]); setClasses([]); setInvoices([]);
     setCurrentUser(null);
     setCurrentModule('dashboard');
     try {
@@ -242,6 +198,7 @@ const MainApplication: React.FC = () => {
   };
 
   const handleNavigate = (targetModule: string) => {
+    if (targetModule === 'billing') setBillingStudentId(undefined);
     const allowed = ROLE_ALLOWED_MODULES[currentRole] || [];
     if (allowed.includes(targetModule)) {
       setCurrentModule(targetModule);
@@ -264,85 +221,18 @@ const MainApplication: React.FC = () => {
     setMaterials((prev) => [newMat, ...prev]);
   };
 
-  const handleAddStudent = (newStudent: StudentProfile) => {
-    setStudents((prev) => [newStudent, ...prev]);
-  };
-
-  const handleUpdateStudent = (updated: StudentProfile) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === updated.id ? updated : s))
-    );
-  };
-
-  const handleDeleteStudent = (studentId: string) => {
-    setStudents((prev) => prev.filter((s) => s.id !== studentId));
-  };
-
-  const handleSyncGoogleSheetStudents = (syncedStudents: StudentProfile[]) => {
-    setStudents((prev) => {
-      // 1. Preserve online students if syncedStudents only contains physical, and vice-versa
-      const hasOnlineInSynced = syncedStudents.some((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
-      const onlineToKeep = hasOnlineInSynced
-        ? []
-        : prev.filter((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
-      const finalOnline = onlineToKeep.length > 0
-        ? onlineToKeep
-        : INITIAL_STUDENTS.filter((s) => isOnlineStudentName(s.user.firstName, s.user.lastName, s.id));
-
-      // 2. Combine all students directly according to Google Sheet + preserved online + Xiaobai
-      const combined = [
-        ...syncedStudents,
-        ...finalOnline,
-        ...prev.filter((s) => s.user.email.toLowerCase() === 'haowhao0725@gmail.com' || s.user.firstName.toLowerCase() === 'xiaobai'),
-      ];
-
-      // 3. Strictly deduplicate every student so each student appears exactly ONCE
-      return deduplicateStudents(ensureXiaobaiStudent(combined));
-    });
-  };
-
-  const handleMarkInvoicePaid = (invoiceId: string) => {
-    setInvoices((prev) =>
-      prev.map((inv) =>
-        inv.id === invoiceId
-          ? {
-              ...inv,
-              status: 'PAID',
-              paidAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
-              receiptNumber: `DLC-RCP-${Date.now().toString().slice(-6)}`,
-            }
-          : inv
-      )
-    );
-  };
-
-  const handleAddInvoice = (newInv: InvoiceRecord) => {
-    setInvoices((prev) => [newInv, ...prev]);
-  };
-
-  const handleBatchAddInvoices = (newInvs: InvoiceRecord[]) => {
-    setInvoices((prev) => [...newInvs, ...prev]);
-  };
-
-  const handleUpdateInvoice = (updated: InvoiceRecord) => {
-    setInvoices((prev) => prev.map((inv) => (inv.id === updated.id ? updated : inv)));
-  };
-
-  const handleDeleteInvoice = (invoiceId: string) => {
-    setInvoices((prev) => prev.filter((inv) => inv.id !== invoiceId));
-  };
-
-  const handleAddClass = (newCls: ClassItem) => {
-    setClasses((prev) => [...prev, newCls]);
-  };
-
-  const handleUpdateClass = (updated: ClassItem) => {
-    setClasses((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-  };
-
-  const handleDeleteClass = (classId: string) => {
-    setClasses((prev) => prev.filter((c) => c.id !== classId));
-  };
+  const handleAddStudent = async (student: StudentProfile) => { await mutate(() => dbSync.saveStudents([student]), refreshStudents); };
+  const handleUpdateStudent = async (student: StudentProfile) => { await mutate(() => dbSync.saveStudents([student]), refreshStudents); };
+  const handleDeleteStudent = async (id: string) => { await mutate(() => dbSync.deleteRecord('students', id), async () => { await refreshStudents(); await refreshClasses(); }); };
+  const handleSyncGoogleSheetStudents = async (rows: StudentProfile[]) => { await mutate(() => dbSync.saveStudents(rows), refreshStudents); };
+  const handleMarkInvoicePaid = async (id: string) => { const item = invoices.find(row => row.id === id); if (item) await mutate(() => dbSync.saveInvoices([{ ...item, status: 'PAID', paidAt: new Date().toISOString() }]), refreshInvoices); };
+  const handleAddInvoice = async (item: InvoiceRecord) => { await mutate(() => dbSync.saveInvoices([item]), refreshInvoices); };
+  const handleBatchAddInvoices = async (rows: InvoiceRecord[]) => { await mutate(() => dbSync.saveInvoices(rows), refreshInvoices); };
+  const handleUpdateInvoice = async (item: InvoiceRecord) => { await mutate(() => dbSync.saveInvoices([item]), refreshInvoices); };
+  const handleDeleteInvoice = async (id: string) => { await mutate(() => dbSync.deleteRecord('invoices', id), refreshInvoices); };
+  const handleAddClass = async (item: ClassItem) => { await mutate(() => dbSync.saveClasses([item]), refreshClasses); };
+  const handleUpdateClass = async (item: ClassItem) => { await mutate(() => dbSync.saveClasses([item]), refreshClasses); };
+  const handleDeleteClass = async (id: string) => { await mutate(() => dbSync.deleteRecord('classes', id), async () => { await refreshClasses(); await refreshStudents(); }); };
 
   const handleAddAssignment = (newAsg: AssignmentItem) => {
     setAssignments((prev) => [newAsg, ...prev]);
@@ -384,6 +274,7 @@ const MainApplication: React.FC = () => {
   };
 
   // If not logged in, render the dedicated LoginPage
+  if (!authReady) return <div className="p-8">Checking your session…</div>;
   if (!currentUser) {
     return <LoginPage onLogin={handleLogin} />;
   }
@@ -414,6 +305,9 @@ const MainApplication: React.FC = () => {
         />
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+          {savingCount > 0 && <div role="status" className="p-3 mb-4 bg-slate-100 text-slate-800">Saving changes…</div>}
+          {syncError && <div role="alert" className="p-4 mb-4 bg-red-50 text-red-800">{syncError}</div>}
+          {!dataReady && !syncError && <p>Loading cloud records…</p>}
           {/* Mobile Navigation Pills */}
           <div className="md:hidden flex overflow-x-auto gap-2 pb-3 mb-4 scrollbar-none">
             {getMobileNavPills().map((item) => (
@@ -561,7 +455,8 @@ const MainApplication: React.FC = () => {
                 />
               )}
 
-              {currentModule === 'crm' && currentRole === 'SUPER_ADMIN' && (
+              {currentModule === 'crm' && currentRole === 'SUPER_ADMIN' && crmSubView !== 'sheets_sync' && (<Students students={students} classes={classes} invoices={invoices} onAddStudent={handleAddStudent} onUpdateStudent={handleUpdateStudent} onDeleteStudent={handleDeleteStudent} onNavigateToBilling={id => { setBillingStudentId(id); setCurrentModule('billing'); }} />)}
+              {currentModule === 'crm' && currentRole === 'SUPER_ADMIN' && crmSubView === 'sheets_sync' && (
                 <StudentCRMModule
                   currentRole={currentRole}
                   students={students}
@@ -573,7 +468,7 @@ const MainApplication: React.FC = () => {
                   onSyncStudents={handleSyncGoogleSheetStudents}
                   onAddClass={handleAddClass}
                   onUpdateClass={handleUpdateClass}
-                  onNavigateToBilling={(_stdId) => setCurrentModule('billing')}
+                  onNavigateToBilling={id => { setBillingStudentId(id); setCurrentModule('billing'); }}
                   activeSubView={crmSubView}
                   onSubViewChange={setCrmSubView}
                 />
@@ -581,13 +476,13 @@ const MainApplication: React.FC = () => {
 
               {currentModule === 'timetable' && (
                 <TimetableModule
+                  currentUser={currentUser}
                   currentRole={currentRole}
-                  classes={classes}
-                  students={students}
+                  classes={currentRole === 'STUDENT' ? studentEnrolledClasses : classes}
+                  students={currentRole === 'STUDENT' ? students.filter(item => item.id === currentStudentProfile?.id) : students}
                   onAddClass={handleAddClass}
                   onUpdateClass={handleUpdateClass}
                   onDeleteClass={handleDeleteClass}
-                  onUpdateStudent={handleUpdateStudent}
                   onTakeAttendance={(_clsId) => {
                     if (currentRole !== 'STUDENT') {
                       setCurrentModule('attendance');
@@ -599,8 +494,10 @@ const MainApplication: React.FC = () => {
               {currentModule === 'billing' && currentRole !== 'TUTOR' && (
                 <BillingModule
                   currentRole={currentRole}
-                  invoices={invoices}
-                  students={students}
+                  initialStudentId={billingStudentId}
+                  studentId={currentStudentProfile?.id}
+                  invoices={currentRole === 'STUDENT' ? invoices.filter(i => i.studentId === currentStudentProfile?.id) : invoices}
+                  students={currentRole === 'STUDENT' ? students.filter(s => s.id === currentStudentProfile?.id) : students}
                   onAddInvoice={handleAddInvoice}
                   onBatchAddInvoices={handleBatchAddInvoices}
                   onUpdateInvoice={handleUpdateInvoice}

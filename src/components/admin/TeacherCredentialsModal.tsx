@@ -50,8 +50,8 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
-  const reload = () => {
-    setTeachers(getAdminTeacherCredentials());
+  const reload = async () => {
+    try { setTeachers(await getAdminTeacherCredentials()); } catch (error) { setErrorMsg(error instanceof Error ? error.message : 'Cannot load teachers'); }
   };
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
   if (!isOpen) return null;
 
   const handleCopyDetails = (teacher: StoredAccount) => {
-    const text = `Dream Learning Centre (DLC) - Teacher Portal Login\nTeacher: ${teacher.user.lastName} ${teacher.user.firstName}\nEmail: ${teacher.user.email}\nPassword: ${teacher.password}\nPortal Link: ${window.location.origin}`;
+    const text = `Dream Learning Centre (DLC) - Teacher Portal Login\nTeacher: ${teacher.user.lastName} ${teacher.user.firstName}\nEmail: ${teacher.user.email}\nPassword: Contact the administrator for your preset password\nPortal Link: ${window.location.origin}`;
     navigator.clipboard.writeText(text);
     setCopiedId(teacher.user.id);
     setSuccessToast(`Copied login credentials for ${teacher.user.lastName}!`);
@@ -79,36 +79,37 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
 
   const handleStartEdit = (t: StoredAccount) => {
     setEditingId(t.user.id);
-    setEditPassword(t.password);
+    setEditPassword('');
     setEditEmail(t.user.email);
     setErrorMsg(null);
   };
 
-  const handleSaveEdit = (userId: string) => {
-    if (!editPassword || editPassword.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+  const handleSaveEdit = async (userId: string) => {
+    if (editPassword && editPassword.length < 8) {
+      setErrorMsg('Password must be at least 8 characters.');
       return;
     }
-    updateTeacherPresetCredential(userId, {
+    const result = await updateTeacherPresetCredential(userId, {
       email: editEmail,
-      password: editPassword,
+      password: editPassword || undefined,
     });
+    if (!result.success) { setErrorMsg(result.error || 'Update failed'); return; }
     setEditingId(null);
     reload();
     setSuccessToast('Teacher credentials updated successfully!');
     setTimeout(() => setSuccessToast(null), 2500);
   };
 
-  const handleAddNewTeacher = (e: React.FormEvent) => {
+  const handleAddNewTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (newPassword.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+    if (newPassword.length < 8) {
+      setErrorMsg('Password must be at least 8 characters.');
       return;
     }
 
-    const res = createTeacherPresetByAdmin({
+    const res = await createTeacherPresetByAdmin({
       fullName: newName,
       email: newEmail,
       password: newPassword,
@@ -336,7 +337,7 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] font-bold text-slate-500 mb-0.5">Password</label>
+                          <label className="block text-[10px] font-bold text-slate-500 mb-0.5">New password (leave blank to keep)</label>
                           <input
                             type="text"
                             value={editPassword}
@@ -371,7 +372,7 @@ export const TeacherCredentialsModal: React.FC<TeacherCredentialsModalProps> = (
                       <div className="flex items-center justify-between bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-100 font-mono text-[11px] text-slate-700">
                         <div className="flex items-center gap-1.5">
                           <Lock className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                          <span>{isPasswordVisible ? t.password : '••••••••'}</span>
+                          <span>Password hidden; admin can reset it.</span>
                         </div>
                         <button
                           type="button"

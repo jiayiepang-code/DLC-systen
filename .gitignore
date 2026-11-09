@@ -24,3 +24,8 @@ package-lock.json
 *.njsproj
 *.sln
 *.sw?
+
+.env
+.env.*
+!.env.example
+!package-lock.json

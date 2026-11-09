@@ -1,0 +1,23 @@
+import React,{useState} from 'react';
+import type { User,UserRole,StudentProfile,ClassItem,InvoiceRecord,HomeworkSubmissionItem,MaterialItem } from '../../types';
+import { localDate,monthKey,monthLabel,money,invoiceStatus,classOccursOn } from '../../services/management';
+import { StudentDashboardView } from '../student/StudentDashboardView';
+import { useLabels } from './shared';
+interface Props {currentRole:UserRole;currentUser:User|null;students:StudentProfile[];classes:ClassItem[];invoices?:InvoiceRecord[];submissions:HomeworkSubmissionItem[];materials?:MaterialItem[];onNavigate:(module:string)=>void;}
+export function DashboardModule(props:Props) {
+  const {currentRole,currentUser,students,classes,invoices=[],materials=[],onNavigate}=props;
+  const text=useLabels();
+  const [period,setPeriod]=useState(localDate().slice(0,7));
+  if(currentRole==='STUDENT') return <StudentDashboardView {...props} materials={materials}/>;
+  const scoped=invoices.filter(invoice=>monthKey(invoice.billingMonth)===period && !['DRAFT','CANCELLED'].includes(invoice.status));
+  const billed=scoped.reduce((sum,item)=>sum+item.totalAmount,0), collected=scoped.filter(item=>item.status==='PAID').reduce((sum,item)=>sum+item.totalAmount,0);
+  const ownClasses=currentRole==='TUTOR'?classes.filter(item=>item.tutorId===currentUser?.id):classes;
+  const todaysClasses=ownClasses.filter(item=>classOccursOn(item,localDate())).sort((a,b)=>a.startTime.localeCompare(b.startTime));
+  const overdue=scoped.filter(item=>invoiceStatus(item)==='OVERDUE');
+  return <div className="management">
+    <header className="heading"><div><h1>{text('Dashboard','总览','Papan pemuka')}</h1><p className="muted">{currentRole==='TUTOR'?text('Your classes and teaching tasks.','您的课程与教学任务。','Kelas dan tugasan mengajar anda.'):text('Students, collections and classes at a glance.','学生、收款与课程概况。','Ringkasan pelajar, kutipan dan kelas.')}</p></div>{currentRole==='SUPER_ADMIN'&&<label>{text('Reporting month','报告月份','Bulan laporan')}<input type="month" required aria-label={text('Reporting month','报告月份','Bulan laporan')} value={period} onChange={e=>{if(e.target.value)setPeriod(e.target.value)}}/></label>}</header>
+    {currentRole==='SUPER_ADMIN'?<><div className="stats"><div className="stat"><span className="muted">{text('Active students','在读学生','Pelajar aktif')}</span><strong>{students.filter(item=>(item.status||'Active')==='Active').length}</strong></div><div className="stat"><span className="muted">{text('Collected','已收款','Dikutip')}</span><strong className="amount">{money(collected)}</strong><span className="muted">{monthLabel(period,text('en-MY','zh-CN','ms-MY'))}</span></div><div className="stat"><span className="muted">{text('Outstanding','未收款','Belum dibayar')}</span><strong className="amount">{money(scoped.filter(item=>item.status!=='PAID').reduce((sum,item)=>sum+item.totalAmount,0))}</strong><span className="muted">{text('Invoiced','已开账单','Diinvois')}: {money(billed)}</span></div><div className="stat"><span className="muted">{text('Overdue invoices','逾期账单','Invois tertunggak')}</span><strong>{overdue.length}</strong><button className="link" onClick={()=>onNavigate('billing')}>{text('Open billing','查看账单','Buka bil')}</button></div></div></>:<div className="stats"><div className="stat"><span className="muted">{text('My classes','我的课程','Kelas saya')}</span><strong>{ownClasses.length}</strong></div><div className="stat"><span className="muted">{text('Today’s classes','今日课程','Kelas hari ini')}</span><strong>{todaysClasses.length}</strong></div></div>}
+    <section className="panel"><div className="toolbar"><h2>{text('Today’s schedule','今日课表','Jadual hari ini')}</h2><span className="muted">{localDate()}</span><button className="link ml-auto" onClick={()=>onNavigate('timetable')}>{text('Open schedule','查看课表','Buka jadual')}</button></div>{todaysClasses.length?<div className="table-scroll"><table><thead><tr><th>{text('Time','时间','Masa')}</th><th>{text('Class','课程','Kelas')}</th><th>{text('Teacher','老师','Guru')}</th><th>{text('Room','教室','Bilik')}</th></tr></thead><tbody>{todaysClasses.map(item=><tr key={item.id}><td className="amount">{item.startTime}–{item.endTime}</td><td>{item.name}</td><td>{item.tutorName}</td><td>{item.classroom}</td></tr>)}</tbody></table></div>:<p className="panel-body muted">{text('No classes scheduled today.','今天没有课程。','Tiada kelas hari ini.')}</p>}</section>
+    <div className="flex gap-3 flex-wrap"><button className="button" onClick={()=>onNavigate('homework')}>{text('Grade homework','批改作业','Semak kerja rumah')}</button>{currentRole==='SUPER_ADMIN'&&<button className="button" onClick={()=>onNavigate('crm')}>{text('Manage students','管理学生','Urus pelajar')}</button>}</div>
+  </div>;
+}

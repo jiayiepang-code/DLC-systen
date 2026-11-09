@@ -63,22 +63,7 @@ export const StudentMessengerView: React.FC<StudentMessengerViewProps> = ({
     setConversations(updatedConversations);
     setInputText('');
 
-    // Simulated Teacher auto-reply after 1.5s
-    setTimeout(() => {
-      const teacherReply: ChatMessageItem = {
-        id: `msg-rep-${Date.now()}`,
-        sender: 'TEACHER',
-        senderName: activeConv.teacherName,
-        senderAvatar: activeConv.teacherAvatar,
-        text: 'Received! Let me review this and get back to you shortly.',
-        timestamp: 'Just now',
-        read: true,
-      };
 
-      setConversations((prev) =>
-        prev.map((c) => (c.id === activeConvId ? { ...c, messages: [...c.messages, teacherReply] } : c))
-      );
-    }, 1500);
   };
 
   const quickChips = [
@@ -90,6 +75,7 @@ export const StudentMessengerView: React.FC<StudentMessengerViewProps> = ({
 
   return (
     <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xl overflow-hidden flex flex-col min-h-[750px] max-h-[85vh] animate-in fade-in">
+      <div role="status" className="p-3 bg-amber-50 text-amber-900 text-sm">Demo messenger: messages stay in this view and are not delivered to teachers.</div>
       {/* 1. Messenger Header matching Screenshot 2 */}
       <div className="p-4 sm:p-5 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">

@@ -146,6 +146,7 @@ export const StudentDiscussionView: React.FC<StudentDiscussionViewProps> = ({
 
   return (
     <div className="space-y-5 animate-in fade-in pb-12">
+      <div role="status" className="p-3 bg-amber-50 text-amber-900 text-sm">Demo discussion: posts are not shared with other users.</div>
       {/* 1. Header Banner matching SimTrain Eco with DLC Navy & Blue */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#0f2b5c] via-[#1e3a8a] to-[#2563eb] text-white p-6 sm:p-8 shadow-xl">
         <div className="relative z-10 max-w-2xl space-y-3">

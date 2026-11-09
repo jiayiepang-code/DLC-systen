@@ -35,6 +35,7 @@ import { OFFICIAL_COURSE_PACKAGES } from '../../data/mockData';
 
 interface BillingModuleProps {
   currentRole: UserRole;
+  studentId?: string;
   invoices: InvoiceRecord[];
   students?: StudentProfile[];
   onAddInvoice?: (newInvoice: InvoiceRecord) => void;
@@ -46,6 +47,7 @@ interface BillingModuleProps {
 
 export const BillingModule: React.FC<BillingModuleProps> = ({
   currentRole,
+  studentId,
   invoices,
   students = [],
   onAddInvoice,
@@ -514,7 +516,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
     const currentMonthLabel = today.toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const lastAutoMonth = localStorage.getItem('dlc_last_auto_billed_month');
 
-    if (today.getDate() === 1 && lastAutoMonth !== currentMonthLabel && students.length > 0) {
+    if (currentRole === 'SUPER_ADMIN' && today.getDate() === 1 && lastAutoMonth !== currentMonthLabel && students.length > 0) {
       const yearMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
       handleConductBatchBilling(currentMonthLabel, `${yearMonth}-07`, true);
       localStorage.setItem('dlc_last_auto_billed_month', currentMonthLabel);
@@ -650,7 +652,7 @@ export const BillingModule: React.FC<BillingModuleProps> = ({
   // Student role only sees their own tuition invoice (std-1)
   const baseInvoices =
     currentRole === 'STUDENT'
-      ? invoices.filter((inv) => inv.studentId === 'std-1')
+      ? invoices.filter((inv) => Boolean(studentId) && inv.studentId === studentId)
       : invoices;
 
   // Filtered invoices

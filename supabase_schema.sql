@@ -1,3 +1,4 @@
+BEGIN;
 -- DLC Tuition Management System Schema
 -- Run this script in the Supabase SQL Editor (SQL Editor -> New Query -> Run)
 
@@ -128,25 +129,95 @@ CREATE TABLE IF NOT EXISTS public.submissions (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
 );
 
--- Disable Row Level Security (RLS) for public development read/write
--- (Or grant public access so Netlify app can read and write without login roadblocks)
+
+-- Compatible with existing installations; no business records are removed.
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS details jsonb DEFAULT '{}';
+ALTER TABLE public.classes ADD COLUMN IF NOT EXISTS details jsonb DEFAULT '{}';
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS details jsonb DEFAULT '{}';
+ALTER TABLE public.classes ADD COLUMN IF NOT EXISTS code text;
+ALTER TABLE public.classes ADD COLUMN IF NOT EXISTS tutor_id text;
+ALTER TABLE public.classes ADD COLUMN IF NOT EXISTS classroom text;
+ALTER TABLE public.classes ADD COLUMN IF NOT EXISTS day_name text;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS subtotal_amount numeric;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS discount_amount numeric DEFAULT 0;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS tax_amount numeric DEFAULT 0;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS total_amount numeric;
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS paid_at text;
+UPDATE public.invoices SET total_amount = total_amount_myr WHERE total_amount IS NULL;
+CREATE TABLE IF NOT EXISTS public.profiles (
+ id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+ role text NOT NULL DEFAULT 'STUDENT' CHECK(role IN ('SUPER_ADMIN','TUTOR','STUDENT','PARENT')),
+ first_name text NOT NULL DEFAULT '', last_name text NOT NULL DEFAULT '',
+ phone_number text DEFAULT '', subject text DEFAULT ''
+);
+CREATE OR REPLACE FUNCTION public.dlc_role() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
+AS $$ SELECT role FROM public.profiles WHERE id = auth.uid() $$;
+REVOKE ALL ON FUNCTION public.dlc_role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.dlc_role() TO authenticated;
+CREATE OR REPLACE FUNCTION public.dlc_new_user() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+ INSERT INTO public.profiles(id, first_name, phone_number)
+ VALUES(NEW.id, coalesce(NEW.raw_user_meta_data->>'full_name',''), coalesce(NEW.raw_user_meta_data->>'phone_number',''));
+ INSERT INTO public.students(id,user_id,first_name,email,phone_number,level)
+ VALUES('std-'||NEW.id::text,NEW.id::text,coalesce(NEW.raw_user_meta_data->>'full_name',''),NEW.email,coalesce(NEW.raw_user_meta_data->>'phone_number',''),'PRIMARY_6');
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS dlc_auth_user_created ON auth.users;
+CREATE TRIGGER dlc_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.dlc_new_user();
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS profiles_read ON public.profiles;
+CREATE POLICY profiles_read ON public.profiles FOR SELECT TO authenticated USING(id=auth.uid() OR public.dlc_role()='SUPER_ADMIN');
+-- Profiles have no client write policy: users cannot promote themselves.
+
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to students" ON public.students FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to students" ON public.students;
+DROP POLICY IF EXISTS dlc_admin ON public.students;
+CREATE POLICY dlc_admin ON public.students FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.students;
+CREATE POLICY dlc_read ON public.students FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (user_id=auth.uid()::text));
 
 ALTER TABLE public.classes ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to classes" ON public.classes FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to classes" ON public.classes;
+DROP POLICY IF EXISTS dlc_admin ON public.classes;
+CREATE POLICY dlc_admin ON public.classes FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.classes;
+CREATE POLICY dlc_read ON public.classes FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (true));
 
 ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to invoices" ON public.invoices FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to invoices" ON public.invoices;
+DROP POLICY IF EXISTS dlc_admin ON public.invoices;
+CREATE POLICY dlc_admin ON public.invoices FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.invoices;
+CREATE POLICY dlc_read ON public.invoices FOR SELECT TO authenticated USING((EXISTS(SELECT 1 FROM public.students s WHERE s.id=student_id AND s.user_id=auth.uid()::text)));
 
 ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to attendance" ON public.attendance FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to attendance" ON public.attendance;
+DROP POLICY IF EXISTS dlc_admin ON public.attendance;
+CREATE POLICY dlc_admin ON public.attendance FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.attendance;
+CREATE POLICY dlc_read ON public.attendance FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (EXISTS(SELECT 1 FROM public.students s WHERE s.id=student_id AND s.user_id=auth.uid()::text)));
 
 ALTER TABLE public.materials ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to materials" ON public.materials FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to materials" ON public.materials;
+DROP POLICY IF EXISTS dlc_admin ON public.materials;
+CREATE POLICY dlc_admin ON public.materials FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.materials;
+CREATE POLICY dlc_read ON public.materials FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (true));
 
 ALTER TABLE public.assignments ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to assignments" ON public.assignments FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to assignments" ON public.assignments;
+DROP POLICY IF EXISTS dlc_admin ON public.assignments;
+CREATE POLICY dlc_admin ON public.assignments FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.assignments;
+CREATE POLICY dlc_read ON public.assignments FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (true));
 
 ALTER TABLE public.submissions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Public full access to submissions" ON public.submissions FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "Public full access to submissions" ON public.submissions;
+DROP POLICY IF EXISTS dlc_admin ON public.submissions;
+CREATE POLICY dlc_admin ON public.submissions FOR ALL TO authenticated USING(public.dlc_role()='SUPER_ADMIN') WITH CHECK(public.dlc_role()='SUPER_ADMIN');
+DROP POLICY IF EXISTS dlc_read ON public.submissions;
+CREATE POLICY dlc_read ON public.submissions FOR SELECT TO authenticated USING(public.dlc_role()='TUTOR' OR (EXISTS(SELECT 1 FROM public.students s WHERE s.id=student_id AND s.user_id=auth.uid()::text)));
+
+COMMIT;

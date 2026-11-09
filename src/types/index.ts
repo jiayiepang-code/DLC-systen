@@ -145,6 +145,7 @@ export interface InvoiceItem {
 }
 
 export interface InvoiceRecord {
+  isMonthly?: boolean;
   id: string;
   invoiceNumber: string;
   studentId: string;
